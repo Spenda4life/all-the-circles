@@ -683,10 +683,7 @@ namespace AllTheCircles.Sim
             float g = Math.Min((a.Acceleration + new Vector3(0, SimMath.G, 0)).Length() / (LockDef.FlarePullG * SimMath.G), 1f);
             float alpha = a.Body.InStall ? 0f : Math.Abs(a.Body.Alpha), fixedPull = a.Body.PullLimit;
             // By how far the stick is back, or a quarter of it would count as the full turn wherever that is a gentle one.
-            // A gamepad stick is round: all of it back and to the side is 0.71 of each, and still a full pull.
-            var stick = a.Body.Input;
-            float back = SimMath.Clamp01(stick.Pitch), whole = Math.Min(back * MathF.Sqrt(2f), MathF.Sqrt(back * back + stick.Roll * stick.Roll));
-            float full = Math.Max(SimMath.Lerp(fixedPull, a.Body.PullNow, Math.Min(whole, 1f)), 0.02f);
+            float full = Math.Max(SimMath.Lerp(fixedPull, a.Body.PullNow, a.Body.Input.FullStick), 0.02f);
             float past = SimMath.InverseLerp(fixedPull, a.Body.Frame.Lift.CriticalAngle, alpha);
             if (past > 0f) return SimMath.Lerp(1f, k.FlareOver, past);
             float share = Math.Max(Math.Min(alpha / full, 1f), g);
@@ -957,7 +954,7 @@ namespace AllTheCircles.Sim
                             remove = true;
                             SpentRounds.Add((b.OwnerId, b.Serial, Ticks));
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
-                            Damage(a, g.Damage, Get(b.OwnerId), "guns");
+                            Damage(a, g.Damage * TrialRule.GunAspect(b.Velocity, a.Forward), Get(b.OwnerId), "guns");
                             break;
                         }
                     }

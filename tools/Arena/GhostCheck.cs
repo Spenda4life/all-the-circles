@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using AllTheCircles.Gens.P2;
-using Foresight = AllTheCircles.Gens.P2.Foresight;
-using Ghost = AllTheCircles.Gens.P2.Ghost;
+using AllTheCircles.Gens.P12;
+using Foresight = AllTheCircles.Gens.P12.Foresight;
+using Ghost = AllTheCircles.Gens.P12.Ghost;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
@@ -22,9 +22,10 @@ namespace AllTheCircles.Arena
                 Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward);
                 Foresight.Direct(Move, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, Foe.Position, Foe.Velocity, Foe.Acceleration, Foe.Position - me.Position, C, me.Body.Fbw.MaxG,
                     out Vector3 want, out bool pull, out float g, out bool burner);
-                float maxG = g < 0f ? Math.Max(1.2f, Gens.P2.Autopilot.LiftG(me, Gens.P2.BotBrain.EnergyAlpha(me))) : g;
-                Gens.P2.Autopilot.Steer(me, pull ? SimMath.SafeNormalize(want + f * 0.3f, want) : want, ref input, maxG, false);
-                Gens.P2.Autopilot.HoldSpeed(me, burner ? 1000f : me.BestTurnSpeed * 1.05f, ref input, burner);
+                float maxG = g < 0f ? Math.Max(1.2f, Gens.P12.Autopilot.LiftG(me, Gens.P12.BotBrain.EnergyAlpha(me))) : g;
+                Gens.P12.Autopilot.Steer(me, pull ? SimMath.SafeNormalize(want + f * 0.3f, want) : want, ref input, maxG, false);
+                input.HoldTurn = Gens.P12.BotBrain.Gates;
+                Gens.P12.Autopilot.HoldSpeed(me, burner ? 1000f : me.BestTurnSpeed * 1.05f, ref input, burner);
             }
         }
 

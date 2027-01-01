@@ -1,0 +1,7 @@
+# The rate jet's defence v the radius jet (1v1), helper rx-tail, 2027-01-01. NO SETTING BEAT start.txt: every line is off, so this file changes nothing.
+# Fresh seeds 120000000-149, 300 fights each: start 68.7%, RX.Tail.WLocked=20 61.0% (fewer missile deaths, 33 to 13, more gun deaths, 30 to 57).
+# Unconfirmed, about level with start on 40 scan fights each, as starting points to evolve:
+# RX.Tail.SpeedWant=1.1
+# RX.Tail.WSpeed=4
+# RX.Tail.WCircle=2
+# RX.Tail.WStay=1

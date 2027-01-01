@@ -91,7 +91,8 @@ namespace AllTheCircles.Gens.P12
         public JetSense Jet;
         public Vector3 P, V, U, F; // place, velocity, lift direction, flight path (unit)
         public float Speed, Load, Alpha, Mass, Best;
-        public float BestV, BestG; // trial: the best held turn a normal pull goes for (HeldTurn); 0: the fixed limit
+        public float RateV, RateG, RadiusV, RadiusG; // the gates a full pull is caught at (HeldTurn); RateV 0: the fixed limit
+        public float Switch; // m/s: above it the rate gate; infinite once the limiter was off, which leads to the radius gate
         public bool Over; // the limiter is off
         public bool Brake; // at idle with the speed brake out
         public float RollBy; // share of the roll rate it counts on; 0: RollShare
@@ -107,8 +108,8 @@ namespace AllTheCircles.Gens.P12
             Vector3 up = mine || Load < 1.5f ? a.Up : lift;
             U = SimMath.SafeNormalize(up - F * Vector3.Dot(up, F), a.Up);
             Alpha = Eyes.Alpha(a);
-            BestV = BestG = 0f;
-            if (BotBrain.BestTurn > 1) { var b = a.Body.BestHeld; BestV = b.Speed; BestG = b.G; }
+            RateV = RateG = RadiusV = RadiusG = Switch = 0f;
+            if (BotBrain.Gates) { var b = a.Body.BestHeld; RateV = b.Rate.Speed; RateG = b.Rate.G; RadiusV = b.Radius.Speed; RadiusG = b.Radius.G; Switch = a.Body.Gate == PullGate.RadiusLocked ? float.MaxValue : 0.5f * (RateV + RadiusV); }
         }
 
         // Flown for real, a move starts late: the stick, the ailerons and the roll take their time. Measured (Arena ghost): this halves the error.
@@ -152,12 +153,13 @@ namespace AllTheCircles.Gens.P12
         }
 
         /// <summary>The lift coefficient of <see cref="HeldTurn.Limit"/>, near enough: drag as a parabola.</summary>
-        private readonly float HoldCl(float qs, float w, float lapse, float mach, bool burner)
+        private readonly float HoldCl(float qs, float w, float lapse, float mach, bool burner, out float want)
         {
-            float left = Jet.Thrust(lapse, mach, Alpha, burner) - qs * Jet.Drag(0f, mach), spare = Mass * (BestV - Speed) / HeldTurn.Settle;
+            bool rate = Speed > Switch; float v = rate ? RateV : RadiusV, holds = rate ? RateG : RadiusG;
+            float left = Jet.Thrust(lapse, mach, Alpha, burner) - qs * Jet.Drag(0f, mach), spare = want = Mass * ((v - Speed) / HeldTurn.Settle - SimMath.G * Math.Max(-F.Y, 0f));
             if (spare > 0f) spare = Math.Min(spare, HeldTurn.SpareShare * Math.Max(left, 0f));
             float cl = MathF.Sqrt(Math.Max(left - spare, 0f) / (qs * Jet.Polar));
-            return Math.Min(Math.Max(cl, w / qs * Math.Max(1f, spare > 0f ? 1f : BestG * Speed / BestV)), Jet.ClWork);
+            return Math.Min(Math.Max(cl, w / qs * Math.Max(1f, spare > 0f ? 1f : holds * Speed / v)), Jet.ClWork);
         }
 
         /// <summary>One step at this load factor with the wings where they are.</summary>
@@ -165,11 +167,16 @@ namespace AllTheCircles.Gens.P12
         {
             JetSense.Air(P.Y, out float rho, out float lapse, out float sound);
             float qs = 0.5f * rho * Speed * Speed * Jet.Area, w = Mass * SimMath.G, mach = Speed / sound;
-            n = SimMath.Clamp(n, 0f, Math.Min(Over ? Jet.OverG : Jet.MaxG, qs * (Over ? Jet.ClMax : BestV > 0f ? HoldCl(qs, w, lapse, mach, burner && !Brake) : Jet.ClWork) / w));
+            float want = 0f; bool gates = RateV > 0f && !Over;
+            if (Over && RateV > 0f) Switch = float.MaxValue;
+            float most = Math.Min(Over ? Jet.OverG : Jet.MaxG, qs * (Over ? Jet.ClMax : gates ? HoldCl(qs, w, lapse, mach, burner && !Brake, out want) : Jet.ClWork) / w);
+            bool full = gates && n >= most;
+            n = SimMath.Clamp(n, 0f, most);
             Load += (n - Load) * Math.Min(1f, dt * 3f);
             Alpha = Jet.AlphaFor(Load * w / Math.Max(qs, 1f));
             float thrust = Jet.Thrust(lapse, mach, Alpha, burner && !Brake), drag = Jet.Drag(Alpha, mach);
             if (Brake) { thrust *= 0.05f; drag += Jet.BrakeCd; }
+            else if (full) thrust = Math.Min(thrust, Math.Max(want + qs * drag, 0f)); // at a gate the throttle is the computer's: no more than holds its speed
             float along = (thrust * Quick.Cos(Alpha) - qs * drag) / Mass;
             V += (F * along + U * (Load * SimMath.G) - new Vector3(0, SimMath.G, 0)) * dt;
             P += V * dt;
@@ -267,6 +274,11 @@ namespace AllTheCircles.Gens.P12
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             float ground = Eyes.Ground(w, me.Position);
             _k = new Weights(c, m0, f0);
+            if (c.SpendAt > 0f)
+            {
+                float more = me.EnergyHeight - foe.EnergyHeight, x = SimMath.Clamp01((more - c.SpendAt) / Math.Max(c.SpendOver, 1f)) * SimMath.Clamp01((c.SpendSlow - foe.Speed / foe.BestTurnSpeed) * 5f + 1f);
+                float keep = 1f + (c.SpendKeep - 1f) * x; _k.Energy *= keep; _k.Speed *= keep; _k.Angle *= 1f + (c.SpendAngle - 1f) * x;
+            }
             if (c.Careful != 1f) _k.Threat *= 1f + (c.Careful - 1f) * SimMath.Clamp01(2f - w.Time / c.CarefulTime);
             Move best = Best; float top = float.MinValue;
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
@@ -442,6 +454,7 @@ namespace AllTheCircles.Gens.P12
             Direct(mv, me.P, me.V, me.F, me.Speed, me.Best, me.Load, foe.P, foe.V, foe.U * (foe.Load * SimMath.G), to, c, me.Jet.MaxG, out Vector3 want, out bool pull, out float g, out bool burner);
             if (g < 0f) g = Held(me);
             me.Over = IsOver(mv); me.Brake = Brakes(mv);
+            if (c.PlanCash && (mv is Move.Lead or Move.Keep or Move.BrakeLead) && to.LengthSquared() < c.CashRange * c.CashRange && me.Speed > me.Best * c.CashFloor && SimMath.Angle(me.Nose, want) < c.CashAngle * SimMath.Deg2Rad) { me.Over = true; g = me.Jet.MaxG * 1.5f; }
             if (Spin(mv) != 0) want = Rolled(me.U, me.F, Spin(mv), c);
             if (pull) me.Pull(want, g, burner, dt); else me.Toward(want, g, burner, dt);
         }

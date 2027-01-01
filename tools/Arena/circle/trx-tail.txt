@@ -1,0 +1,4 @@
+# Rate pair's defence v two radius jets (TRX): burner off on the way in, nose to nose inside 12 km, while over 1.2 x best turn speed (new code, Arms.ColdMerge).
+# Seeds 120000000, 300 fights each v R22: wins 86 -> 94, own jets lost a match 0.51 -> 0.29, defensive 30.4 -> 26.4 % of the time, missile deaths in the first pass 41 -> 0.
+TRX.Rate.ColdMerge=12000
+TRX.Rate.ColdMergeSpeed=1.2

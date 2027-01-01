@@ -7,19 +7,22 @@ using NUnit.Framework;
 
 namespace AllTheCircles.Tests
 {
-    /// <summary>The normal pull that finds the best held turn by itself (owner, 2026-12-31).</summary>
+    /// <summary>The two gates a player's full pull is caught at, best rate and best radius, and the limiter off past them (owner, 2027-01-01).</summary>
     public class HeldTurnTests
     {
-        private static FlightBody Turn(AircraftType type, float height, float speed, float seconds, bool hold, bool over = false, float throttle = 1f)
+        private static FlightBody Turn(AircraftType type, float height, float speed, float seconds, bool hold, bool over = false, float throttle = 1f) =>
+            Turn(type, height, speed, seconds, s => new PilotInput { Pitch = 1f, Throttle = throttle, HoldTurn = hold, OverPull = over });
+
+        private static FlightBody Turn(AircraftType type, float height, float speed, float seconds, Func<float, FlightBody, PilotInput> stick, ref FlightBody b)
         {
             var def = AircraftDefs.Get(type);
-            var b = new FlightBody { Frame = def.Frame, Fbw = def.Fbw };
+            b = new FlightBody { Frame = def.Frame, Fbw = def.Fbw };
             b.Reset(new Vector3(0f, height, 0f), SimMath.Forward, speed);
-            b.Power = 1f + throttle;
+            b.Power = 1f;
             b.Rotation = SimMath.RotateLocal(b.Rotation, Quaternion.CreateFromAxisAngle(SimMath.Forward, -1.2f));
             for (int i = 0; i < seconds * FlightBody.StepRate; i++)
             {
-                b.Input = new PilotInput { Pitch = 1f, Throttle = throttle, HoldTurn = hold, OverPull = over };
+                b.Input = stick(i * FlightBody.StepTime, b);
                 b.Step();
                 float up = 1f - (b.Velocity.Y * 0.05f + (b.Position.Y - height) * 0.004f); // the bank that holds the height, as LevelTurn
                 float want = MathF.Acos(Math.Clamp(up / Math.Max(b.G, 1.02f), -0.6f, 1f));
@@ -29,51 +32,114 @@ namespace AllTheCircles.Tests
             return b;
         }
 
-        [Test]
-        public void AFullPullSettlesInTheBestHeldTurn([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type,
-            [Values(500f, 5000f, 9000f)] float height, [Values(110f, 280f)] float from)
+        private static FlightBody Turn(AircraftType type, float height, float speed, float seconds, Func<float, PilotInput> stick)
         {
-            if (height < 1000f && from > 200f) Assert.Ignore("low and fast the burner beats the drag of all the g allowed, so no pull can bleed the speed");
-            var b = Turn(type, height, from, 80f, true);
-            var em = EmDiagram.For(b.Frame, b.Fbw, height, 0f, 0f);
-            if (b.Fbw.HoldTightest)
-            {
-                float tightest = float.MaxValue;
-                foreach (var p in em.Points) if (p.Sustained > 0f) tightest = Math.Min(tightest, p.Speed / p.Sustained);
-                Assert.That(b.Speed, Is.EqualTo(b.BestHeld.Speed).Within(6f), "its speed");
-                Assert.That(b.Speed / b.TurnRate, Is.LessThan(tightest * (1f + HeldTurn.TightSlack)), "its circle");
-                Assert.That(b.Speed / b.TurnRate, Is.LessThan(0.9f * em.SustainedSpeed / em.SustainedRate), "tighter than its fastest turn's");
-                return;
-            }
-            Assert.That(b.Speed, Is.EqualTo(em.SustainedSpeed).Within(0.04f * em.SustainedSpeed), "its speed");
-            Assert.That(b.TurnRate, Is.EqualTo(em.SustainedRate).Within(0.05f * em.SustainedRate), "and its turn");
-            Assert.That(b.TurnRate, Is.GreaterThan(Turn(type, height, from, 80f, false).TurnRate * 1.1f), "a faster turn than the fixed limit ends in");
+            FlightBody b = null;
+            return Turn(type, height, speed, seconds, (s, jet) => stick(s), ref b);
         }
 
-        [Test]
-        public void OffTheBurnerItHoldsASlowerTurnAndTheSpeedStays([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        private static PilotInput Pull(float throttle = 1f, bool over = false, float pitch = 1f) => new PilotInput { Pitch = pitch, Throttle = throttle, HoldTurn = true, OverPull = over };
+
+        private static HeldTurn.Gates GatesOf(AircraftType type, float height, float throttle = 1f)
         {
-            var b = Turn(type, 4000f, 200f, 50f, true, throttle: 0.6f);
-            float before = b.Speed;
-            Assert.That(before, Is.EqualTo(b.BestHeld.Speed).Within(6f));
-            Assert.That(b.TurnRate, Is.LessThan(Turn(type, 4000f, 200f, 50f, true).TurnRate));
+            var def = AircraftDefs.Get(type);
+            return new FlightBody { Frame = def.Frame, Fbw = def.Fbw, Position = new Vector3(0f, height, 0f), Input = new PilotInput { Throttle = throttle } }.BestHeld;
         }
 
+        /// <summary>Faster than best rate, a full pull arrives at it and holds it: the fastest turn the jet can hold, low and fast on the burner too.</summary>
         [Test]
-        public void HighWithoutTheBurnerTheTightestCircleDoesNotMush()
+        public void FastAFullPullHoldsBestRate([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type, [Values(300f, 4000f, 8000f)] float height, [Values(0f, 1f)] float throttle)
         {
-            var b = Turn(AircraftType.RadiusJet, 6000f, 180f, 80f, true, throttle: 0.6f);
-            Assert.That(b.Speed, Is.EqualTo(b.BestHeld.Speed).Within(6f));
+            var gate = GatesOf(type, height, throttle).Rate;
+            var b = Turn(type, height, gate.Speed * 1.2f, 30f, s => Pull(throttle));
+            Assert.That(b.Gate, Is.EqualTo(PullGate.Rate));
+            Assert.That(b.Speed, Is.EqualTo(gate.Speed).Within(6f), "its speed");
+            Assert.That(b.TurnRate, Is.EqualTo(EmDiagram.TurnRate(gate.G, gate.Speed)).Within(6).Percent, "and its turn");
+            if (throttle > 0f) Assert.That(b.TurnRate, Is.EqualTo(EmDiagram.For(b.Frame, b.Fbw, height, 0f, 0f).SustainedRate).Within(6).Percent, "the best the jet can hold");
+        }
+
+        /// <summary>Nearer best radius, it holds that, or wins the speed for it back, and the jet does not mush.</summary>
+        [Test]
+        public void SlowAFullPullHoldsBestRadius([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type, [Values(300f, 4000f, 8000f)] float height,
+            [Values(0f, 1f)] float throttle, [Values(0.85f, 1.05f)] float from)
+        {
+            var gates = GatesOf(type, height, throttle);
+            var b = Turn(type, height, gates.Radius.Speed * from, 60f, s => Pull(throttle));
+            Assert.That(b.Gate, Is.EqualTo(PullGate.Radius));
+            Assert.That(b.Speed, Is.EqualTo(gates.Radius.Speed).Within(8f), "its speed");
+            Assert.That(b.Speed / b.TurnRate, Is.LessThan(gates.Rate.Speed / EmDiagram.TurnRate(gates.Rate.G, gates.Rate.Speed)), "a tighter circle than best rate's");
             Assert.That(b.G, Is.GreaterThan(1.3f));
         }
 
         [Test]
-        public void AChangeOnF1MovesTheBestTurnAtOnce()
+        public void ItPullsToTheGLimitOnTheWayDownAndTheEngineGivesWayToIt([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
         {
-            var b = Turn(AircraftType.RateJet, 4000f, 200f, 0f, true);
-            float before = b.BestHeld.G;
+            var b = Turn(type, 300f, GatesOf(type, 300f).Rate.Speed + 50f, 3f, s => Pull());
+            Assert.That(b.G, Is.EqualTo(b.Fbw.MaxG).Within(0.3f));
+            Assert.That(b.Power, Is.LessThan(1f), "off the burner, which alone would beat the drag of all the g allowed");
+        }
+
+        /// <summary>Under best rate it stays there and wins the speed back, until best radius is nearer.</summary>
+        [Test]
+        public void ItChangesGateWhereTheOtherIsNearer([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            var g = GatesOf(type, 4000f);
+            float between = 0.5f * (g.Rate.Speed + g.Radius.Speed);
+            FlightBody a = Turn(type, 4000f, between + 8f, 0.1f, s => Pull()), b = Turn(type, 4000f, between - 8f, 0.1f, s => Pull());
+            Assert.That((a.Gate, b.Gate), Is.EqualTo((PullGate.Rate, PullGate.Radius)));
+            Assert.That(Turn(type, 4000f, between + 8f, 60f, s => Pull()).Speed, Is.EqualTo(g.Rate.Speed).Within(8f), "the speed comes back");
+            a.Velocity *= (between - 10f) / a.Speed;
+            a.Step();
+            Assert.That(a.Gate, Is.EqualTo(PullGate.Radius), "too far under best rate");
+        }
+
+        /// <summary>The limiter off goes past the gate. Letting go of it leads to best radius, for as long as the pull is held.</summary>
+        [Test]
+        public void ATapOfTheLimiterDropsToBestRadius([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            var g = GatesOf(type, 4000f);
+            FlightBody At(float seconds) => Turn(type, 4000f, g.Rate.Speed, seconds, s => Pull(over: s > 2f && s < 2.2f));
+            Assert.That(At(1.9f).Gate, Is.EqualTo(PullGate.Rate));
+            var tapped = At(2.5f);
+            Assert.That(tapped.Speed, Is.GreaterThan(0.5f * (g.Rate.Speed + g.Radius.Speed)), "still nearer best rate");
+            Assert.That(tapped.Gate, Is.EqualTo(PullGate.RadiusLocked));
+            Assert.That(At(40f).Speed, Is.EqualTo(g.Radius.Speed).Within(8f));
+            tapped.Input = Pull(pitch: 0.5f);
+            tapped.Step();
+            Assert.That(tapped.Gate, Is.EqualTo(PullGate.None), "let go");
+            tapped.Input = Pull();
+            tapped.Step();
+            Assert.That(tapped.Gate, Is.EqualTo(PullGate.Rate), "and caught anew");
+        }
+
+        [Test]
+        public void TheComputerNeverLightsTheBurner([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type, [Values(90f, 250f)] float from)
+        {
+            float most = 0f;
+            FlightBody b = null;
+            Turn(type, 4000f, from, 20f, (s, jet) => { most = Math.Max(most, jet.Power); return Pull(0f); }, ref b);
+            Assert.That(most, Is.InRange(0.95f, 1.001f), "full dry, with the throttle left alone");
+        }
+
+        /// <summary>A partial pull has no gate and leaves the throttle to the pilot, and never turns harder than a full one.</summary>
+        [Test]
+        public void APartialPullHasNoGate([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            FlightBody part = Turn(type, 4000f, 125f, 4f, s => Pull(0f, pitch: 0.75f)), full = Turn(type, 4000f, 125f, 4f, s => Pull(0f));
+            Assert.That(part.Gate, Is.EqualTo(PullGate.None));
+            Assert.That(part.Power, Is.EqualTo(part.Fbw.CruiseThrottle).Within(0.01f));
+            Assert.That(part.G, Is.LessThan(full.G + 0.1f));
+            var corner = Turn(type, 4000f, 125f, 0.1f, s => new PilotInput { Pitch = 0.71f, Roll = 0.71f, HoldTurn = true });
+            Assert.That(corner.Gate, Is.Not.EqualTo(PullGate.None), "a round stick all the way into the corner is a full pull");
+        }
+
+        [Test]
+        public void AChangeOnF1MovesTheGatesAtOnce()
+        {
+            var b = Turn(AircraftType.RateJet, 4000f, 200f, 0.1f, true);
+            float before = b.BestHeld.Rate.G;
             var g = Tuning.All.Find(t => t.Page == Tuning.JetPage(AircraftDefs.RateJet, Tuning.ComputerPage) && t.Label == "Max g");
-            try { g.Set(5f); Assert.That(b.BestHeld.G, Is.LessThan(before - 1f)); }
+            try { g.Set(5f); Assert.That(b.BestHeld.Rate.G, Is.LessThan(before - 1f)); }
             finally { g.Apply(g.Default); }
         }
 

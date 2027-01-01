@@ -22,11 +22,11 @@ namespace AllTheCircles.Arena
             for (int i = 0; i < seeds; i++) Card.Add(bouts, a, b, from + i, 1, jets);
             var ends = new int[2, Ways.Length]; double won = 0, dead = 0; var passes = 0; var never = 0; var lasts = new List<float>();
             var n = new int[2, 2]; var gain = new int[2, 2, 3]; var share = new double[2]; var after = new double[2]; var off = new double[2]; var room = new double[2]; var climb = new double[2]; int late = 0;
-            object sync = new object();
+            object sync = new object(); var gained = new int[3, 2]; var kept = new int[3, 2]; // as in Style.cs, A then B
             System.Threading.Tasks.Parallel.For(0, bouts.Count, i =>
             {
                 var w = Flier.Build(bouts[i], terrain); int mine = i % 2;
-                Aircraft p = w.Aircraft[mine], q = w.Aircraft[1 - mine]; var jet = new[] { p, q };
+                Aircraft p = w.Aircraft[mine], q = w.Aircraft[1 - mine]; var jet = new[] { p, q }; var g = new PositionGains();
                 var shot = new Dictionary<int, bool>(); // the last missile of each: nose to nose?
                 float last = float.MaxValue, first = -1f, pass = -100f; int count = 0, end = 8, by = -1;
                 var turn = new Vector3[2]; var v0 = new Vector3[2]; var up = new float[2]; float[] ahead = new float[2], e0 = new float[2], s0 = new float[2]; int circle = -1, got = 2; bool open = false; float[] o2 = new float[2]; float r2 = 0f;
@@ -49,7 +49,8 @@ namespace AllTheCircles.Arena
                         end = e.ActorId >= 0 ? (e.Text.EndsWith("guns") ? along > 120f ? 2 : along < 60f ? 4 : 3 : shot.GetValueOrDefault(e.ActorId) ? 0 : 1) : e.Text.Contains("collided") ? 7 : cause == World.SamKill ? 5 : 6;
                     }
                     w.Events.Clear();
-                    if (!p.Alive || !q.Alive) break;
+                    if (!p.Alive || !q.Alive) { g.Dead(w.Time, p.Alive ? 0 : q.Alive ? 1 : -1); break; }
+                    if (first >= 0f) g.Tick(w.Time, jet);
                     Vector3 to = q.Position - p.Position; float d = to.Length();
                     if (d < 1000f && last >= 1000f && w.Time - pass > 3f)
                     {
@@ -80,6 +81,7 @@ namespace AllTheCircles.Arena
                 Close();
                 lock (sync)
                 {
+                    for (int x = 0; x < g.Gains.Count; x++) { var y = g.Gains[x]; gained[y.Kind + 1, y.Jet]++; if (g.Held[x] >= 3f) kept[y.Kind + 1, y.Jet]++; }
                     won += w.Winner < 0 ? 0.5 : w.Winner == mine ? 1 : 0; if (by >= 0) ends[by, end]++; else dead++;
                     if (first < 0f) never++; else lasts.Add(w.Time - first);
                 }
@@ -88,6 +90,8 @@ namespace AllTheCircles.Arena
             Console.WriteLine($"{a.Name} v {b.Name}, {jets}, {bouts.Count} fights: wins {100 * won / bouts.Count:0.0} ±{98 / Math.Sqrt(bouts.Count):0.0}; over before a pass {Pc(never, bouts.Count)}; after the first pass a fight lasts {(lasts.Count > 0 ? lasts.OrderBy(x => x).ElementAt(lasts.Count / 2) : 0):0} s (median)");
             for (int k = 0; k < 2; k++) Console.WriteLine($"   {(k == 0 ? "A" : "B")} wins by: " + string.Join(", ", Enumerable.Range(0, Ways.Length).Where(x => ends[k, x] > 0).Select(x => $"{Ways[x]} {ends[k, x]}")));
             Console.WriteLine($"   first pass: at 1 km passing {room[0] / Math.Max(passes, 1):0} m apart, nose off A {off[0] / Math.Max(passes, 1):0} B {off[1] / Math.Max(passes, 1):0} deg; speed over best turn speed A {share[0] / Math.Max(passes, 1):0.00} B {share[1] / Math.Max(passes, 1):0.00}; slope of the path in the 5 s after A {climb[0] / Math.Max(late, 1):0.00} B {climb[1] / Math.Max(late, 1):0.00}");
+            string Of(int[,] t, int c) => $"{Pc(t[c, 0], t[c, 0] + t[c, 1])} of {t[c, 0] + t[c, 1]}";
+            Console.WriteLine($"   position gained by A (PositionGains): two-circle {Of(gained, 2)}, one-circle {Of(gained, 0)}, neither {Of(gained, 1)}; held 3 s: two-circle {Of(kept, 2)}, one-circle {Of(kept, 0)}, neither {Of(kept, 1)}");
             for (int f = 0; f < 2; f++) for (int c = 0; c < 2; c++)
                 Console.WriteLine($"   {(f == 0 ? "first pass " : "later ones ")} {(c == 0 ? "one circle " : "two circles")} {n[f, c],4}: position to A {Pc(gain[f, c, 0], n[f, c])}, to B {Pc(gain[f, c, 1], n[f, c])}, to neither {Pc(gain[f, c, 2], n[f, c])}");
         }

@@ -12,8 +12,8 @@ namespace AllTheCircles.Sim
         public Snapshot State;
         /// <summary>By jet: load factor, and seconds in the SAM sites' reach.</summary>
         public float[] G, SamTimes;
-        /// <summary>By jet, as bits: limiter held off, radar on, speed brake out, a pull that finds the best held turn.</summary>
-        public int OverPull, RadarOn, Brake, HoldTurn;
+        /// <summary>By jet, as bits: limiter held off, radar on, speed brake out, a full pull caught at a gate, burner asked for.</summary>
+        public int OverPull, RadarOn, Brake, HoldTurn, Burner;
         /// <summary>By team, as bits: the enemies its sensors held.</summary>
         public readonly int[] Known = new int[World.MaxTeams];
 
@@ -29,6 +29,7 @@ namespace AllTheCircles.Sim
                 f.SamTimes[a.Id] = a.SamTime;
                 if (a.Input.OverPull) f.OverPull |= bit;
                 if (a.Input.HoldTurn) f.HoldTurn |= bit;
+                if (a.Input.Throttle > 0.6f) f.Burner |= bit;
                 if (a.RadarOn) f.RadarOn |= bit;
                 if (a.Input.Stick.Brake > 0f) f.Brake |= bit;
                 if (a.Alive) foreach (int id in a.KnownContacts) f.Known[a.Team] |= 1 << id;
@@ -193,7 +194,7 @@ namespace AllTheCircles.Sim
                 var s = StateAt(a.Id, tick, out float g);
                 s.Flares -= FlaresSince(a.Id, f.Tick, tick);
                 s.ApplyTo(a, w);
-                a.Body.Input = new Flight.PilotInput { OverPull = (f.OverPull >> a.Id & 1) != 0, HoldTurn = (f.HoldTurn >> a.Id & 1) != 0, Throttle = (f.Brake >> a.Id & 1) != 0 ? Flight.PilotInput.SlowDown : 0f };
+                a.Body.Input = new Flight.PilotInput { OverPull = (f.OverPull >> a.Id & 1) != 0, HoldTurn = (f.HoldTurn >> a.Id & 1) != 0, Throttle = (f.Brake >> a.Id & 1) != 0 ? Flight.PilotInput.SlowDown : (f.Burner >> a.Id & 1) };
                 a.Input.OverPull = a.Body.Input.OverPull;
                 a.Input.Throttle = a.Body.Input.Throttle;
                 a.Input.FireGun = TriggerHeld(a.Id, tick);

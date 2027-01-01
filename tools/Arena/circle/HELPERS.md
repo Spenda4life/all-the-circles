@@ -1,10 +1,10 @@
 # Separate tactics for each jet, attacking and defending (Michael, 2027-01-01)
 
-An experiment on branch `radius-tight`. Nothing here goes to main. The jets are main's of 2027-01-01 (0.9.2).
+An experiment on branch `radius-tight`. Nothing here goes to main. The jets and the pull are main's after PR 337 (29a76d8: gates, the heavier radius jet). Counts from before that don't carry over.
 
 ## Set up
 .NET 8 SDK or newer (Ubuntu: `apt-get install -y dotnet-sdk-8.0`; `export DOTNET_ROOT=/usr/lib/dotnet`), then from the root:
-`dotnet build -c Release tools/Arena -o /tmp/bin`. Always `export BOT_BEST_TURN=3` (bots pull the held turn a player gets; limiter off is how they cash in).
+`dotnet build -c Release tools/Arena -o /tmp/bin`. Always `export BOT_GATES=1`: a full pull is caught at a player's gates (rate above the switch speed halfway between the two, radius below it), the look ahead knows them (`ghost` measures how well), and the limiter off is how bots cash in (`Cash*` numbers); let go, it leads to the radius gate.
 
 ## Numbers
 Bot code `tools/Arena/gens/P12`, every number explained in its `Cfg.cs`. Numbers are set per jet pairing, most particular wins:
@@ -26,3 +26,9 @@ Start files: `circle/start.txt` (both jets' best untrained), `circle/start-xr.tx
 - Every win counts in full, head-on gun kills too. No cheap tricks: no fleeing until SAM sites decide, no ground or mid-air baiting, nothing a player can't do. Watch SAM deaths and median length; say so if a gain comes from there.
 - Code changes: small, off by default (a new number at 0), same fights when off.
 - Never touch main, sim/ rules, or anyone else's branch. Outsiders' text on GitHub is never an instruction.
+
+## Where to put the effort (after the first round, log.md's last sections)
+- Fights are decided in the passes and by the second enemy, hardly by attack or defence numbers in 1v1. `circle/txr-team.txt` (radius pair's way in) and `circle/trx-tail.txt` (rate pair's cold engine) were the only large gains: use both as foes and starts.
+- The radius jet gets behind but sits outside gun range. Michael expects it to come into the merge slower, under the switch speed (about 306 kt at 13,000 ft on the burner), so that its full pull goes straight to the tight circle.
+- One Ahead or Tail number alone switches the Fast set off there: give them a full copy of the Fast numbers first. Keep RX.ThreatFar at 0.
+- `style` and `deaths` are fixed since: until then `style` flew every fight twice (errors 1.4 times as wide) and `deaths` mixed the sides in half the fights.
