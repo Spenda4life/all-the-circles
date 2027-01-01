@@ -1,4 +1,10 @@
-# Radius jet, 1v1 (XR)
+# Radius jet, 1v1 (XR), on the fixed gates (`BOT_GATES=1`, d1be96e)
+
+V the fixed R22, fresh seeds from 990000000, 400 fights each: start.txt 23.9 +-4.2 (20.2 +-3.2 of 600 elsewhere), **r1.txt 42.1 +-4.8**. SAM sites ended 131 of r1's 400, evenly (65:66); median fight 446 s, was 356.
+- r1 = start, `PassAngle=0` and faster (`Fast.SpeedWant` 1.35), then 26 numbers trained 36 minutes (`r1.spec`; `ARENA_HITS=0.3`: that share of a fight's worth goes by whose gun hit more).
+- The team numbers flown in 1v1: 13.9 +-3.4. Burner off in the turn, slower passes, slow only for the shot: no gain (`scan-gates.txt`).
+
+# Before the gate fix
 
 Restarted 2027-01-01 22:13 UTC on the gates; long runs wait for the gate fix (burner never cut).
 Before that fix (ea287ae, `BOT_GATES=1`), v the fixed R22: start.txt **64.5 +-3.8** of 600 (SAM sites end 329 of them, median 572 s). 200 fights a row, `scan-pass-before-gate-fix.txt`:
