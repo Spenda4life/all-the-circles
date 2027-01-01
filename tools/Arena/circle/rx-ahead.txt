@@ -1,0 +1,7 @@
+# Rate jet attacking the radius jet (1v1). NOT a gain in whole fights: 63.8 +-7.1 of 200 v start's 68.0 +-6.7 on the same seeds. Use only to evolve from.
+# Started behind (perch) it finishes 93% of 72 v start's 57% of 180: brakes for an overshoot early, but only with the flight paths within 70 deg.
+# Without CloseAlong the same brake fires in crossing passes and loses: 55.3 +-5.4 v 68.7 +-5.3 of 300.
+RX.Ahead.CloseTime=5
+RX.Ahead.CloseAt=350
+RX.Ahead.CloseFar=1800
+RX.Ahead.CloseAlong=70
