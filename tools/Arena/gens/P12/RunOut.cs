@@ -7,6 +7,7 @@ namespace AllTheCircles.Gens.P12
     public sealed partial class Cfg
     {
         // Through and round again (RunOut.cs): a faster jet that isn't winning the turn flies out of it, straight, and comes back for a fresh pass.
+        // Tried 2027-01-01 at RunFast 1.3: bad (31 of 100 against 67, 60 fights): the radius jet, its boost stronger, comes along and has its nose on us first.
         public float RunFast = 0f;        // only when flying this many times as fast as they are; 0: never
         public float RunOff = 75f;        // deg: our nose at least this far off them: nothing of ours to give up
         public float RunNose = 75f;       // deg: their nose at least this far off us...

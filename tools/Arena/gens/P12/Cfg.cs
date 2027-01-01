@@ -191,6 +191,7 @@ namespace AllTheCircles.Gens.P12
         // Which way round, for the fight past the few seconds looked ahead, while the nose is well off them:
         // Spending the lead in energy: first out-turn them and stay fast, then, with SpendAt m more energy (height and speed) than they and they slower than SpendSlow x their best
         // turn speed, turn it into angle: the energy and speed weights go to SpendKeep of what they are and the angle's to SpendAngle, all of it from SpendOver m more on. SpendAt 0: never.
+        // Tried 2027-01-01 from 1,500 and 2,000 m: no gain, and fewer two-circle turns won (15 to 17 of 100 against 33).
         public float SpendAt = 0f, SpendOver = 800f, SpendSlow = 0.9f, SpendKeep = 0.3f, SpendAngle = 1.5f;
         public float WStay = 0f;          // for the moves that keep the turn going the way it goes (a reversal costs speed and sight)
         public float WCircle = 0f;        // for turning the same way round as they do, two circles (below 0: the other way, one circle)
