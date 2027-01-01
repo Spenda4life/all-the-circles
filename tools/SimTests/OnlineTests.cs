@@ -285,7 +285,7 @@ namespace AllTheCircles.Tests
 
         /// <summary>Host and client work out the gate a full pull is caught at (<see cref="PullGate"/>), its pull and its throttle by themselves, and must agree.</summary>
         [Test]
-        public void TheGatesOfAFullPullAgreeWithTheHost()
+        public void TheGatesOfAFullPullAgreeWithTheHost([Values(0f, 1f)] float throttle)
         {
             using var s = new Session(1);
             s.Clients[0].BotSeat = false;
@@ -297,7 +297,7 @@ namespace AllTheCircles.Tests
             for (int k = 0; k < 12 * SimConfig.TickRate && c.Jet.Alive; k++)
             {
                 c.Pilot.HoldCourse = false;
-                c.Pilot.Stick = new ControlInput { Pitch = 1f, Roll = k < SimConfig.TickRate / 2 ? 0.6f : 0f, Throttle = 1f, HoldTurn = true, OverPull = k > 5 * SimConfig.TickRate && k < 5.3f * SimConfig.TickRate };
+                c.Pilot.Stick = new ControlInput { Pitch = 1f, Roll = k < SimConfig.TickRate / 2 ? 0.6f : 0f, Throttle = throttle, HoldTurn = true, OverPull = k > 5 * SimConfig.TickRate && k < 5.3f * SimConfig.TickRate };
                 s.Frame();
                 if (c.Jet.Body.PullNow < c.Jet.Body.PullLimit) held += SimConfig.Dt;
             }
