@@ -1,0 +1,22 @@
+# TXR attack: being behind only counts when near. A rate jet draws away from a radius jet that merely points at it from 900 m, so closeness (250 m) is what the look ahead is after.
+TXR.Ahead.CashAngle=45
+TXR.Ahead.CashRange=600
+TXR.Ahead.GunClose=7.4
+TXR.Ahead.GunFade=600
+TXR.Ahead.GunFar=900
+TXR.Ahead.GunWide=15
+TXR.Ahead.OffAngle=2
+TXR.Ahead.OffGun=3
+TXR.Ahead.OffRange=1
+TXR.Ahead.OffThreat=3
+TXR.Ahead.PlanAhead=10
+TXR.Ahead.PlanFade=10
+TXR.Ahead.PlanNear=500
+TXR.Ahead.PlanWary=0.3
+TXR.Ahead.WRange=1.5
+TXR.Ahead.WZone=8
+TXR.Ahead.ZoneAt=250
+TXR.Ahead.ZoneWide=200
+TXR.DefRange=0
+TXR.PlanNear=1000
+TXR.WRange=0.5

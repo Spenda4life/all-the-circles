@@ -1,0 +1,23 @@
+# Game and jet changes tried for 50 / 70 / 30 in 2v2 (job "game", 2027-01-01). Options for Michael, none for main.
+# Not bot numbers: each line is a value for the environment variable TRIAL (sim/Trial.cs), unset = the game as it is.
+#   TRIAL="rate.Flares=45" BOT_BEST_TURN=3 dotnet Arena.dll style P12@tools/Arena/circle/start.txt --seeds 80 --from 120000000 --size 2
+# Rate jet's share: wins / two-circle / one-circle. Fights from 130000001 (A) or 120000000 (B). Bots not retrained.
+# CAREFUL: `style` asks Card.Add for "RX", which flies every fight twice, the same both times (rate jet always team 0). So A is 60 different
+# fights and B 80, and the errors it prints are to be taken x1.4. "R" would fly each seed from both sides.
+# A 120 87/49/39  (today)
+# B 160 80/45/42  (today)
+# A 120 63/43/35  rate.Flares=50
+# B 160 54/36/37  rate.Flares=45
+# A 120 82/54/41  Held.TightSlack=0.3
+# A 120 57/50/34  rate.Flares=50,Held.TightSlack=0.3
+# B 160 58/48/41  rate.Flares=45,Held.TightSlack=0.3
+# A 120 73/44/39  radius.PastLimitRate=0.6,radius.BreakAngle=0.87,radius.MaxAlpha=0.6
+# A 120 82/51/39  rate.Health=70,radius.Health=160
+# A 120 88/51/39  Rule.GunTail=2.5,Rule.GunNose=0.3
+# A 120 80/52/42  rate.InducedDrag*0.85,radius.InducedDrag*1.3,radius.WingArea*1.15
+# A 120 67/40/31  rate.Flares=50,SimConfig.DepartSpeed=1.8
+# A 120 72/43/42  rate.Flares=50,radius.CD0*2.5,radius.MaxG=5.5,radius.WingArea*1.15
+# A 120 80/49/41  rate.Flares=50,rate.MaxG=11,rate.OverG=1.3
+# A 120 65/48/36  rate.Flares=50,Held.TightSlack=0.3,radius.InducedDrag*1.4,radius.WingArea*1.2
+# A 120 77/50/47  rate.Flares=50,Held.TightSlack=0.3,rate.InducedDrag*0.75
+# A 120 68/49/36  rate.Flares=50,Held.TightSlack=0.3,Gun.Damage=10,Rule.GunNose=0.4

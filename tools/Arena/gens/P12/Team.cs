@@ -113,7 +113,7 @@ namespace AllTheCircles.Gens.P12
         /// <summary>How much this enemy is worth going for to a team: below 1, more. Multiplies the score of the pick.</summary>
         private float TeamWorth(World w, Aircraft me, Aircraft t)
         {
-            var c = Cfg.Now;
+            var c = Cfg.ForTeam?[(me.Type == AircraftType.RadiusJet ? 2 : 0) + (t.Type == AircraftType.RadiusJet ? 1 : 0)] ?? Cfg.Now; // TXR.TeamSave counts too
             bool rate = me.Type == AircraftType.RateJet;
             float choose = rate && c.TeamChooseRate >= 0f ? c.TeamChooseRate : c.TeamChoose, rear = rate && c.TeamChooseRearRate >= 0f ? c.TeamChooseRearRate : c.TeamChooseRear;
             float threat = rate && c.TeamThreatRate >= 0f ? c.TeamThreatRate : c.TeamThreat;

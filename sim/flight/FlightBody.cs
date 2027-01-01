@@ -498,6 +498,7 @@ namespace AllTheCircles.Sim.Flight
             // Harness probe (slow-flight penalty): the alpha limit shrinks below SlowAlphaQ1 Pa, to SlowAlphaShare of it at SlowAlphaQ0.
             if (SimConfig.SlowAlphaQ1 > 0f)
                 maxAlpha *= SimMath.Lerp(SimConfig.SlowAlphaShare, 1f, SimMath.Clamp01((q - SimConfig.SlowAlphaQ0) / Math.Max(SimConfig.SlowAlphaQ1 - SimConfig.SlowAlphaQ0, 1f)));
+            if (c.SlowFrom > 0f) maxAlpha *= SimMath.Lerp(c.SlowShare, 1f, SimMath.Clamp01((q - c.SlowTo) / Math.Max(c.SlowFrom - c.SlowTo, 1f)));
             _held = null;
             if (Input.HoldTurn && !Input.OverPull && _pitch > 0f)
             {

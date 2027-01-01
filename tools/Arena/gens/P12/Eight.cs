@@ -275,6 +275,11 @@ namespace AllTheCircles.Gens.P12
                 g = E.If(now.Held, hold, g);
                 V burner = now.Burner | Vector256.LessThan(me.Speed, E.C(m0.Best * c.BurnBelow));
                 me.Over = now.Over; me.Brake = now.Brake;
+                if (c.PlanCash)
+                {
+                    V cash = now.Lead & Vector256.LessThan(d, E.C(c.CashRange)) & Vector256.GreaterThan(me.Speed, E.C(m0.Best * c.CashFloor)) & Vector256.GreaterThan(V3.Dot(me.Nose, want), E.C(MathF.Cos(c.CashAngle * SimMath.Deg2Rad)));
+                    me.Over |= cash; g = E.If(cash, E.C(m0.Jet.MaxG * 1.5f), g);
+                }
                 V3 meV = me.V;
                 me.Roll(lift, dt);
                 me.Fly(E.If(now.Pull, g, Vector256.Min(size * E.C(1f / SimMath.G), g)) * me.Share(lift), burner, dt);

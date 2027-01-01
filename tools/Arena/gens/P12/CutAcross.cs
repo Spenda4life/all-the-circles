@@ -14,6 +14,8 @@ namespace AllTheCircles.Gens.P12
         public float CutLast = 12f;       // s: how far round their circle to look for the meeting, and the longest one is flown
         public float CutBack = 0f;        // m behind them on their path to come out
         public float CutAfter = 1f;       // s behind them out of range before it begins
+        public float CutOver = 0f;        // deg: limiter off while the nose is farther than this off the way across (a held turn only keeps pace with theirs, and never gets ahead); 0: never
+        public float CutFloor = 0.6f;     // x best turn speed: ...while faster than this
         public float CutEnd = 1.5f;       // s before the meeting the look ahead takes over
     }
 
