@@ -22,6 +22,12 @@ namespace AllTheCircles.Sim.Flight
         /// </summary>
         public const float LeastPower = 1f;
 
+        /// <summary>
+        /// The tightest circle sits just above the speed where the engine can't hold the turn any more, and around it speed hardly
+        /// changes the circle. So it goes for the fastest turn on a circle at most this much wider: more speed and rate, and no mushing.
+        /// </summary>
+        public static float TightSlack = 0.05f;
+
         /// <summary>m/s and g of the best held turn.</summary>
         public readonly struct Best { public readonly float Speed, G; public Best(float speed, float g) { Speed = speed; G = g; } }
 
@@ -51,6 +57,8 @@ namespace AllTheCircles.Sim.Flight
             for (float v = SpeedFrom; v <= SpeedTo; v += SpeedStep) Try(v);
             if (bestV <= 0f) return new Best(MathF.Sqrt(2f * weight * b.Fbw.MaxG / Math.Max(rho * b.Frame.WingArea * b.LiftCoefficient(b.WorkAlpha), 0.01f)), 1f); // too high to hold any turn: at least the speed that turns best
             for (float step = SpeedStep * 0.5f; step > 0.5f; step *= 0.5f) { float mid = bestV; Try(mid - step); Try(mid + step); }
+            if (b.Fbw.HoldTightest)
+                while (bestV < SpeedTo && EmDiagram.TurnRate(G(bestV + 1f), bestV + 1f) / (bestV + 1f) >= bestScore * (1f - TightSlack)) bestV += 1f;
             return new Best(bestV, G(bestV));
         }
 

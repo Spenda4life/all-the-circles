@@ -40,7 +40,8 @@ namespace AllTheCircles.Tests
             {
                 float tightest = float.MaxValue;
                 foreach (var p in em.Points) if (p.Sustained > 0f) tightest = Math.Min(tightest, p.Speed / p.Sustained);
-                Assert.That(b.Speed / b.TurnRate, Is.EqualTo(tightest).Within(0.06f * tightest), "its circle");
+                Assert.That(b.Speed, Is.EqualTo(b.BestHeld.Speed).Within(6f), "its speed");
+                Assert.That(b.Speed / b.TurnRate, Is.LessThan(tightest * (1f + HeldTurn.TightSlack)), "its circle");
                 Assert.That(b.Speed / b.TurnRate, Is.LessThan(0.9f * em.SustainedSpeed / em.SustainedRate), "tighter than its fastest turn's");
                 return;
             }
@@ -56,6 +57,14 @@ namespace AllTheCircles.Tests
             float before = b.Speed;
             Assert.That(before, Is.EqualTo(b.BestHeld.Speed).Within(6f));
             Assert.That(b.TurnRate, Is.LessThan(Turn(type, 4000f, 200f, 50f, true).TurnRate));
+        }
+
+        [Test]
+        public void HighWithoutTheBurnerTheTightestCircleDoesNotMush()
+        {
+            var b = Turn(AircraftType.RadiusJet, 6000f, 180f, 80f, true, throttle: 0.6f);
+            Assert.That(b.Speed, Is.EqualTo(b.BestHeld.Speed).Within(6f));
+            Assert.That(b.G, Is.GreaterThan(1.3f));
         }
 
         [Test]
