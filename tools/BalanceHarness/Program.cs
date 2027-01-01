@@ -81,6 +81,7 @@ using AllTheCircles.Sim.Flight;
 //   ... -- simrun <spec> --determinism         fly the spec twice and fail unless the JSON is identical
 //   ... -- balance 1000 [medium] [--out x.md]  the balance benchmark: wins, position gained, energy spent, in 2v2 and 1v1 (BalanceRun.cs)
 
+if (args.Length > 0 && args[0] == "circlefight") return CircleFight.Run(args);
 var argList = args.ToList();
 int compareAt = argList.IndexOf("--compare");
 if (compareAt >= 0)
