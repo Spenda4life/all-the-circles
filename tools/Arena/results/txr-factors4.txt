@@ -1,0 +1,69 @@
+base P12@/tmp/w/t0.txt
+against P12@tools/Arena/tuned/R22.txt P12@/tmp/w/cold.txt
+jets X
+way/160 OwnSpeedRadius=160
+way/220 OwnSpeedRadius=220
+high1500 OwnHighVRate=1500
+space800 OwnSpacingVRate=800
+plan/5500 TXR.PlanRange=5500
+plan/10000 TXR.PlanRange=10000
+want/0.6 TXR.SpeedWant=0.6
+want/1.4 TXR.SpeedWant=1.4
+wspeed20 TXR.WSpeed=20
+merge/slow TXR.MergeFrom=4500,TXR.MergeWant=0.7
+merge/fast TXR.MergeFrom=4500,TXR.MergeWant=1.3
+pass TXR.PassAngle=45,TXR.PassSpeed=0.8,TXR.PassTo=750
+ahead TXR.Ahead.CashAngle=45,TXR.Ahead.CashRange=600,TXR.Ahead.GunClose=7.4,TXR.Ahead.GunFade=600,TXR.Ahead.GunFar=900,TXR.Ahead.GunWide=15,TXR.Ahead.OffAngle=2,TXR.Ahead.OffGun=3,TXR.Ahead.OffRange=1,TXR.Ahead.OffThreat=3,TXR.Ahead.PlanAhead=10,TXR.Ahead.PlanFade=10,TXR.Ahead.PlanNear=500,TXR.Ahead.PlanWary=0.3,TXR.Ahead.WRange=1.5,TXR.Ahead.WZone=8,TXR.Ahead.ZoneAt=250,TXR.Ahead.ZoneWide=200,TXR.DefRange=0,TXR.PlanNear=1000,TXR.WRange=0.5
+dry TXR.Radius.DryAt=40,TeamDry=2
+lock/60 TXR.Radius.LooseLock=60,TXR.Radius.Reserve=0
+lock/110 TXR.Radius.LooseLock=110
+far5000 TXR.Radius.FireFar=5000
+blank0 TXR.Radius.PointBlank=0
+side TXR.SideRange=650,TXR.SideTime=0.5,TXR.SideCone=6,TXR.SideHold=0.6
+pick TXR.TailPick=1200
+cash0 TXR.CashRange=0
+dark1 TXR.DarkMost=1
+energy4 TXR.WEnergy=4
+zone TXR.WZone=10,TXR.ZoneAt=300,TXR.ZoneWide=300
+gunclose TXR.GunClose=7
+gunwide TXR.GunWide=20
+threat/8 TXR.WThreat=8
+threat/1 TXR.WThreat=1
+coldengine TXR.Radius.ColdMerge=12000,TXR.Radius.ColdMergeSpeed=0.7
+cut TXR.CutAfter=5.5,TXR.CutBack=300,TXR.CutFrom=630,TXR.CutPull=7.8
+solo0 TXR.SoloLast=0
+
+RESULT (gates of 29a76d8, before the burner fix; cold.txt = R22 + trx-tail, t0 = start + txr-team): a first look, to be redone
+P12@/tmp/w/t0.txt, 2v2, 2400 matches from 500000: with nothing on 18.8 ±7.1, over all 13.7
+  way/160                  -5.3 ±3.1 *  OwnSpeedRadius=160
+  way/220                  -1.6 ±3.1    OwnSpeedRadius=220
+  high1500                 -0.2 ±2.5    OwnHighVRate=1500
+  space800                 +0.8 ±2.5    OwnSpacingVRate=800
+  plan/5500                +4.1 ±3.1 *  TXR.PlanRange=5500
+  plan/10000               +2.5 ±3.1    TXR.PlanRange=10000
+  want/0.6                 -1.7 ±3.1    TXR.SpeedWant=0.6
+  want/1.4                 -1.7 ±3.1    TXR.SpeedWant=1.4
+  wspeed20                 +1.8 ±2.5    TXR.WSpeed=20
+  merge/slow               -0.2 ±3.1    TXR.MergeFrom=4500,TXR.MergeWant=0.7
+  merge/fast               -0.7 ±3.1    TXR.MergeFrom=4500,TXR.MergeWant=1.3
+  pass                     +0.4 ±2.5    TXR.PassAngle=45,TXR.PassSpeed=0.8,TXR.PassTo=750
+  ahead                   -+0.0 ±2.5    TXR.Ahead.CashAngle=45,TXR.Ahead.CashRange=600,TXR.Ahead.GunClose=7.4,TXR.Ahead.GunFade=600,TXR.Ahead.GunFar=900,TXR.Ahead.GunWide=15,TXR.Ahead.OffAngle=2,TXR.Ahead.OffGun=3,TXR.Ahead.OffRange=1,TXR.Ahead.OffThreat=3,TXR.Ahead.PlanAhead=10,TXR.Ahead.PlanFade=10,TXR.Ahead.PlanNear=500,TXR.Ahead.PlanWary=0.3,TXR.Ahead.WRange=1.5,TXR.Ahead.WZone=8,TXR.Ahead.ZoneAt=250,TXR.Ahead.ZoneWide=200,TXR.DefRange=0,TXR.PlanNear=1000,TXR.WRange=0.5
+  dry                      -0.1 ±2.5    TXR.Radius.DryAt=40,TeamDry=2
+  lock/60                  +0.2 ±3.0    TXR.Radius.LooseLock=60,TXR.Radius.Reserve=0
+  lock/110                 +1.8 ±3.1    TXR.Radius.LooseLock=110
+  far5000                  +1.5 ±2.5    TXR.Radius.FireFar=5000
+  blank0                   -1.0 ±2.5    TXR.Radius.PointBlank=0
+  side                     -1.1 ±2.5    TXR.SideRange=650,TXR.SideTime=0.5,TXR.SideCone=6,TXR.SideHold=0.6
+  pick                     +1.9 ±2.5    TXR.TailPick=1200
+  cash0                    -2.0 ±2.5    TXR.CashRange=0
+  dark1                    -0.5 ±2.5    TXR.DarkMost=1
+  energy4                  -3.4 ±2.5 *  TXR.WEnergy=4
+  zone                     +0.2 ±2.5    TXR.WZone=10,TXR.ZoneAt=300,TXR.ZoneWide=300
+  gunclose                 +0.0 ±2.5    TXR.GunClose=7
+  gunwide                  -1.6 ±2.5    TXR.GunWide=20
+  threat/8                 +0.7 ±3.1    TXR.WThreat=8
+  threat/1                 +0.6 ±3.1    TXR.WThreat=1
+  coldengine               -0.2 ±2.5    TXR.Radius.ColdMerge=12000,TXR.Radius.ColdMergeSpeed=0.7
+  cut                      +0.4 ±2.5    TXR.CutAfter=5.5,TXR.CutBack=300,TXR.CutFrom=630,TXR.CutPull=7.8
+  solo0                    -6.1 ±2.5 *  TXR.SoloLast=0
+897 s
