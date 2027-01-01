@@ -3145,7 +3145,7 @@ Protocol 79, replay version 61.
 
 ## 2027-01-01: A full pull is caught at Best Rate or Best Radius, in every jet
 
-**Owner:** "a turn/throttle capture mechanic where it'll function the same for every jet. Each jet will have it's best sustained rate and radius, and then a max performance where the jet will give it everything"; "Computer controls throttle in a capture turn, but never lights the burner"; under best rate "it should remain on best rate ... If we fall too far from best rate it'll automatically switch over to best radius ... We can try just whichever we are closer to". A trial, not flown by him yet.
+**Owner:** "a turn/throttle capture mechanic where it'll function the same for every jet. Each jet will have it's best sustained rate and radius, and then a max performance where the jet will give it everything"; "Computer controls throttle in a capture turn, but never lights the burner"; under best rate "it should remain on best rate ... If we fall too far from best rate it'll automatically switch over to best radius ... We can try just whichever we are closer to". Shown the test copy and its pictures: "yes this is great. build it, merge it". He named the indicators Rate, Radius and Override, under the g.
 
 **Decision (numbers by the agent).** `PullGate` and `HeldTurn`; what it does is in docs/design.md. Replaces the pull that held one turn per jet (`FlyByWire.HoldTightest`, gone).
 - **The switch is the speed halfway between the two gates.** It needs no buffer: above it the pull speeds up toward Best Rate, below it slows toward Best Radius, so a jet doesn't sit on it.
