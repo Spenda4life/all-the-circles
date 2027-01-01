@@ -93,6 +93,12 @@ switch (a[0])
         for (int i = 0; i < list.Count; i += 2) AllTheCircles.Arena.Trace.Fly(list[i], terrain, every);
         break;
     }
+    case "firstkill": // A B --jets X --from SEED --seeds N [every s] [last s]: the seconds before the first kill of a 2v2 (Trace.cs)
+    {
+        var list = new List<Bout>(); for (int i = 0; i < Math.Max(seeds, 1); i++) Card.Add(list, Entrant.Parse(a[1]), Entrant.Parse(a[2]), from + i, 2, jets ?? "X");
+        for (int i = 0; i < list.Count; i += 2) AllTheCircles.Arena.Trace.First(list[i], terrain, a.Count > 3 ? float.Parse(a[3]) : 2f, a.Count > 4 ? float.Parse(a[4]) : 24f);
+        break;
+    }
     case "guns": GunLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: what A does with its gun chances
     case "style": Style.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 100, from, terrain, args.Contains("--size") ? size : 0); break; // A: the rate jet's share against the radius jet in 2v2 and 1v1, by length of fight, and the energy each spends
     case "deaths": Deaths.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break; // A B: two rate jets (A) v two radius jets (B): how each side dies (Deaths.cs)
