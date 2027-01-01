@@ -3135,6 +3135,10 @@ Protocol 78, replay version 60.
 - **Bombs are left out of the weight** that sets thrust, or carrying one would cost nothing.
 - **Attack and defend bots also let the bomb go in the pull-out.** The jet now runs in faster, and its pull-out began just before the bomb would reach the field, so they never dropped it and finished the field with the gun.
 
-**Measured.** At 13,000 ft on the burner the normal pull goes 1,675 -> 1,846 ft, 11.1 -> 10.7°/s, 193 -> 204 kt. Head-on pass, full pull and burner: the radius jet's lead in one circle 73 -> 69°, the rate jet's in two 36 -> 44°. `balance 200`, Hard bots (not retrained), rate jet's share, before -> after: 2v2 fights won 90 -> 91% (goal 50), two-circle gains 57 -> 59% (70), one-circle gains 42 -> 39% (30); 1v1 won 66 -> 69%. Each is ±3 to 7, so no change in balance is shown.
+**Measured.** At 13,000 ft on the burner the normal pull goes 1,675 -> 1,846 ft, 11.1 -> 10.7°/s, 193 -> 204 kt. Head-on pass, full pull and burner: the radius jet's lead in one circle 73 -> 69°, the rate jet's in two 36 -> 44°. `balance 200`, Hard bots (not retrained), rate jet's share, before -> after: 2v2 fights won 90 -> 91% (goal 50), two-circle gains 57 -> 59% (70), one-circle gains 42 -> 39% (30); 1v1 won 66 -> 69%. Each is ±3 to 7, so no change in those is shown; in 1v1 the rate jet's two-circle gains went 30 -> 35% (±2), more than chance.
+
+**Attack and defend got easier for the attackers in teams** (`airfield 60`, Hard): they win 35 -> 55% of rounds at 2v2 and 63 -> 83% at 4v4 (12 -> 7% at 1v1), dropping 0.8 -> 1.3 and 1.4 -> 1.8 bombs a round. The release in the pull-out and the stronger engine without the burner were not measured apart.
+
+A tuning file saved with the old thrust sliders in kN loses those two lines; the rest of it loads.
 
 Protocol 79, replay version 61.
