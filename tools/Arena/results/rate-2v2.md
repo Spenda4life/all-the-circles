@@ -14,3 +14,7 @@ Six radius pairs (start-xr, R22, G20, G17, G15, G13n), 300 fights a set, seeds 9
 Four radius pairs (start + txr-team, start-xr, G20, G15), 200 fights a set, seeds 950000000:
 - start 82.5 ±5.3 / 35.0 / 38.7; start + trx-tail (cold engine) 81.5 ±5.4 / 35.8 / 42.1; TRX-a3 + trx-tail 60.5 ±6.8 / 46.2 / 36.6 (34 of 100 v G20).
 - So the old training loses here, the cold engine shows no gain, and the rate pair's two-circle share is far lower than on the old pull.
+
+## On the gates with the burner fix (BOT_GATES=1)
+Four radius pairs (start-xr, R22, G20, G15), 160 fights a set, seeds 960000000, wins / two-circle / one-circle gains:
+start 86.9 ±5.2 / 56.5 ±3.7 / 39.2; + trx-tail (cold engine) 87.8 ±5.1 / 47.5 / 46.8; + TRX.GateCool 1.3 73.8 ±6.8 / 44.5 / 35.6; GateCool 2 85.6 ±5.4 / 46.1 / 36.3. Neither taken; training starts from start.txt.
