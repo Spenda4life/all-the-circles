@@ -20,6 +20,7 @@ namespace AllTheCircles.Gens.P12
         /// <summary>The same for the other way about, with us behind them (Ahead.x): attack, flown and evolved by itself.</summary>
         public Cfg Ahead;
         public float AheadAt = 0.45f, AheadOut = 0.25f, AheadRange = 2500f; // as TailAt, TailOut and TailRange
+        public float AheadUntil = 0f; // s into the match: later, never (the SAM sites come in, and speed is worth more than a position); 0: always
         /// <summary>In teams: another enemy behind us, nearer than this (m), becomes the one we fight (0: never), unless our nose is within TailGive deg of the one we have.</summary>
         public float TailPick = 0f, TailGive = 15f;
         public float TailMoves = 0f;     // the look ahead also thinks of barrel rolls and a spiral at idle, while their nose is this much nearer us than ours them (0 never, 0.6: s under -0.4, 2 always)
@@ -31,6 +32,7 @@ namespace AllTheCircles.Gens.P12
         public Arms Rate = new Arms(), Radius = new Arms();
 
         public float CashRange = 1000f, CashAngle = 20f, CashFloor = 0f; // limiter off for the shot (BOT_BEST_TURN=3; a normal pull is a held turn then): inside this range (m), with the nose this near the aim point (deg), above this x best turn speed
+        public bool PlanCash = false;     // the look ahead knows of that: a chase inside CashRange and CashAngle pulls with the limiter off there too
         /// <summary>In a team match with one enemy left: fly the 1v1 numbers 0 never, 1 when this jet is alone too, 2 also with a teammate alive.</summary>
         public float SoloLast = 0f;
         public float MergeRange = 8000f;

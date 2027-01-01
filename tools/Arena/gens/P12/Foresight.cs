@@ -442,6 +442,7 @@ namespace AllTheCircles.Gens.P12
             Direct(mv, me.P, me.V, me.F, me.Speed, me.Best, me.Load, foe.P, foe.V, foe.U * (foe.Load * SimMath.G), to, c, me.Jet.MaxG, out Vector3 want, out bool pull, out float g, out bool burner);
             if (g < 0f) g = Held(me);
             me.Over = IsOver(mv); me.Brake = Brakes(mv);
+            if (c.PlanCash && (mv is Move.Lead or Move.Keep or Move.BrakeLead) && to.LengthSquared() < c.CashRange * c.CashRange && me.Speed > me.Best * c.CashFloor && SimMath.Angle(me.Nose, want) < c.CashAngle * SimMath.Deg2Rad) { me.Over = true; g = me.Jet.MaxG * 1.5f; }
             if (Spin(mv) != 0) want = Rolled(me.U, me.F, Spin(mv), c);
             if (pull) me.Pull(want, g, burner, dt); else me.Toward(want, g, burner, dt);
         }

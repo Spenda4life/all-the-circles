@@ -244,7 +244,7 @@ namespace AllTheCircles.Gens.P12
             }
             Cfg.Now = _against ?? Cfg;
             bool fast = Cfg.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
-            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail; else if (Cfg.Now.Ahead != null && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead; else if (fast) Cfg.Now = Cfg.Now.Fast;
+            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail; else if (Cfg.Now.Ahead != null && !(Cfg.Now.AheadUntil > 0f && w.Time > Cfg.Now.AheadUntil) && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead; else if (fast) Cfg.Now = Cfg.Now.Fast;
             Level = Cfg.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -767,6 +767,7 @@ namespace AllTheCircles.Gens.P12
             if (Cfg.Now.CutFrom > 0f && Cut(w, me, target, d, dir, out Vector3 across))
             {
                 speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG;
+                if (Cfg.Now.CutOver > 0f && me.Speed > best * Cfg.Now.CutFloor && _dark < Cfg.Now.DarkMost && SimMath.Angle(me.Forward, across) > Cfg.Now.CutOver * SimMath.Deg2Rad) _over = true;
                 return across;
             }
             if (Cfg.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, Cfg.Now, out Vector3 turn, out bool pulls, out bool holds))
