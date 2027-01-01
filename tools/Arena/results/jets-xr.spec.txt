@@ -1,0 +1,52 @@
+gen P12
+start /tmp/t/j/C1.txt
+against P12@/tmp/t/j/C1.txt P12@/tmp/t/j/C1.txt P12@/tmp/t/j/C1.txt P12@/home/user/all-the-circles/tools/Arena/tuned/G20.txt P12@/home/user/all-the-circles/tools/Arena/tuned/G19.txt P12@/home/user/all-the-circles/tools/Arena/tuned/G17.txt P12@/home/user/all-the-circles/tools/Arena/tuned/G15.txt P12@/home/user/all-the-circles/tools/Arena/tuned/G14.txt P12@/home/user/all-the-circles/tools/Arena/tuned/S6.txt
+jets X
+people 14
+seeds 3
+seed0 611000000
+minutes 22
+step 0.09
+out /tmp/t/j/xr.txt
+x XR.GunFar 450 1300
+x XR.GunFade 100 1000
+x XR.GunClose 0 12
+x XR.GunWide 1 25
+x XR.WGun 2 20 log
+x XR.OffGun 0.5 6 log
+x XR.WThreat 0.2 15 log
+x XR.DefThreat 1 10 log
+x XR.ThreatFar 0 1400
+x XR.ThreatWide 0 10
+x XR.WZone 0 14
+x XR.ZoneAt 150 500
+x XR.ZoneWide 100 500
+x XR.WLock 0.1 4 log
+x XR.WAngle 0.5 8 log
+x XR.SpeedWant 0.7 1.4
+x XR.WSpeed 1 20 log
+x XR.CloseTime 0 8
+x XR.PlanAhead 4 10
+x XR.PlanWary 0 1
+x XR.WEnergy 0.2 10 log
+x XR.Fast.GunFar 450 1300
+x XR.Fast.GunFade 100 1000
+x XR.Fast.GunClose 0 12
+x XR.Fast.GunWide 1 25
+x XR.Fast.WGun 2 20 log
+x XR.Fast.OffGun 0.5 6 log
+x XR.Fast.WThreat 0.2 15 log
+x XR.Fast.DefThreat 1 10 log
+x XR.Fast.ThreatFar 0 1400
+x XR.Fast.ThreatWide 0 10
+x XR.Fast.WZone 0 14
+x XR.Fast.ZoneAt 150 500
+x XR.Fast.ZoneWide 100 500
+x XR.Fast.WLock 0.1 4 log
+x XR.Fast.WAngle 0.5 8 log
+x XR.Fast.SpeedWant 0.7 1.4
+x XR.Fast.WSpeed 1 20 log
+x XR.Fast.CloseTime 0 8
+x XR.Fast.PlanAhead 4 10
+x XR.Fast.PlanWary 0 1
+x XR.Fast.WEnergy 0.2 10 log

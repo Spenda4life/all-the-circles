@@ -1,0 +1,4 @@
+13:03 RX kept: [38, 88, 93, 92, 32] -> [53, 82, 85, 97, 55] against P10@tools/Arena/tuned/S7.txt P10@tools/Arena/tuned/S6.txt P3@tools/Arena/tuned/P3.txt Gen1 SELF (plan.axes)
+13:33 XR kept: [60, 65, 96, 98, 47] -> [60, 70, 91, 99, 68] against P10@tools/Arena/tuned/S7.txt P10@tools/Arena/tuned/S6.txt P3@tools/Arena/tuned/P3.txt Gen1 SELF (rest.axes)
+14:11 XR kept: [56, 67, 88, 96, 40] -> [60, 72, 88, 97, 61] against P12@tools/Arena/tuned/S9.txt P10@tools/Arena/tuned/S8.txt P3@tools/Arena/tuned/P3.txt Gen1 SELF (hands.axes)
+14:45 RX kept: [41, 79, 91, 99, 31] -> [64, 93, 94, 96, 59] against P12@tools/Arena/tuned/S10.txt P10@tools/Arena/tuned/S8.txt P3@tools/Arena/tuned/P3.txt Gen1 SELF (hands.axes)

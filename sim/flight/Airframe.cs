@@ -145,6 +145,8 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>The g limit with the limiter off, times <see cref="MaxG"/>: fast, a held pull trades speed for a harder turn
         /// (owner, 2026-12-22). Only as far as the wing gives it short of the stall, at <see cref="MaxAlpha"/>.</summary>
         public float OverG = 1.5f;
+        /// <summary>Trial: under SlowFrom Pa of dynamic pressure the deepest pull shrinks, to SlowShare of itself at SlowTo. 0: off.</summary>
+        public float SlowFrom = 0f, SlowTo = 0f, SlowShare = 1f;
         public float RollRate = 4.9f;       // rad/s at full stick
         /// <summary>rad/s (7.5°/s): how fast a full pull still moves the nose once past the alpha limit with the limiter off, so there is time to feel the buffet and let go.</summary>
         public float PastLimitRate = 0.13f;

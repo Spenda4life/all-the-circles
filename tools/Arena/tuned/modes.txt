@@ -1,0 +1,14 @@
+# The Hard bot's numbers for the modes the arena doesn't fly (helper bots-modes, 2026-12-30). port.py adds them to every generation
+# whose own file doesn't set them. A normal match reads none of them.
+# Attack and defend: an attacker turns on a defender this near, with its nose this close to it (Medium: 1250 m, 60 deg).
+BotFieldThreat=3000
+BotFieldThreatAngle=90
+# Attackers come in this near each other (m): 12 km apart, two good defenders took them one at a time.
+BotFieldAbreast=3000
+# The last 10 km belong to the bomb: with 3000 / 90 above and no such rule the round was settled in the air and the base never hit.
+# Faster in too (m/s; the defenders' way out to meet them reads the same number, and does better for it). A pair has no escort: it takes both bombs.
+BotFieldPress=10000
+BotFieldSpeed=335
+BotFieldEscortSpeed=335
+# Free-for-all: m of room a dodge of an enemy makes, if that is more than DodgeMiss.
+AloneDodgeMiss=26

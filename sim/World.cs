@@ -955,9 +955,7 @@ namespace AllTheCircles.Sim
                             remove = true;
                             SpentRounds.Add((b.OwnerId, b.Serial, Ticks));
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
-                            float share = 1f, offNose = SimMath.Angle(a.Forward, -(b.Velocity - a.Velocity)) * SimMath.Rad2Deg;
-                            if (offNose < RuleProbe.NoseGunAngle) share = RuleProbe.NoseGun; else if (offNose > 120f) share = RuleProbe.TailGun;
-                            Damage(a, g.Damage * share, Get(b.OwnerId), "guns");
+                            Damage(a, g.Damage * TrialRule.GunAspect(b.Velocity, a.Forward), Get(b.OwnerId), "guns");
                             break;
                         }
                     }

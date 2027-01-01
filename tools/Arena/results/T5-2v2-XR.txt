@@ -1,0 +1,21 @@
+# TXR on M5 and C1 (settled rules), practice seeds
+M5a = M5 with N0's XR as TXR v M5: 2v2 52.2 +-2.7 of 1000 (500000), 51.7 +-1.8 of 2000 (510000); 4v4 53.1 +-3.0 of 800 (512000)
+T5 = M5a with TXR evolved (below) v M5a: 2v2 52.3 +-2.5 of 1000 (520000); v M5 53.5 +-2.6 of 1000 (521000)
+     mean v S6 S9 G13n G15 G17 G18 N0, 2v2, 150 each (525000): M5 67.6, M5a 66.1, T5 69.4
+C1a = C1 with T5's TXR (tuned/C1-teams.txt) v C1: 2v2 55.8 +-2.7 of 1000 (530000), 9:8, ground 6:6, teammate collisions 0:0
+     4v4 53.1 +-4.3 of 400 (532000), 16:14, ground 7:2, teammate collisions 6:2
+     v G18 2v2, 600 each (531000): C1 59.1 +-3.8, C1a 61.8 +-4.0; rate pair v radius pair, own seats: 53.0 +-6.9 of 200 (533000)
+
+round   1    1.7 min  mean  48.0%  best half  57.3%  step 0.117  (768 fights)
+round   2    3.3 min  mean  49.8%  best half  55.6%  step 0.116  (768 fights)
+round   3    5.0 min  mean  45.9%  best half  53.2%  step 0.117  (768 fights)
+round   4    6.8 min  mean  49.0%  best half  59.5%  step 0.112  (768 fights)
+round   5    8.4 min  mean  45.9%  best half  56.9%  step 0.105  (768 fights)
+round   6   10.0 min  mean  59.3%  best half  68.9%  step 0.103  (768 fights)
+round   7   11.7 min  mean  60.0%  best half  63.2%  step 0.098  (768 fights)
+round   8   13.4 min  mean  62.4%  best half  69.5%  step 0.094  (768 fights)
+round   9   15.1 min  mean  55.3%  best half  62.8%  step 0.086  (768 fights)
+round  10   16.7 min  mean  62.7%  best half  68.0%  step 0.081  (768 fights)
+round  11   18.3 min  mean  63.9%  best half  71.1%  step 0.077  (768 fights)
+round  12   19.8 min  mean  61.7%  best half  68.4%  step 0.077  (768 fights)
+round  13   21.4 min  mean  62.2%  best half  68.5%  step 0.074  (768 fights)

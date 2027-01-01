@@ -1,0 +1,19 @@
+# the merge plan (MergePlan.cs)
+MergeFrom 1500 6000 log
+MergeAngle 5 70
+MergeLead 0.2 3 log
+MergeAhead 8 18
+MergeEdge 30 130
+MergeOnto 20 80
+MergeNear 500 5000 log
+MergeGun 0.1 10 log
+MergeThreat 0.5 30 log
+MergeMute 5 90
+MergeEnergy 0.02 2 log
+MergeSpeed 0.05 4 log
+MergeWant 0.5 1.4
+MergeBehind 50 170
+MergeSoft 0.05 6 log
+MergeWary 0 1
+WThreat 1 40 log
+WCircle -0.8 0.4

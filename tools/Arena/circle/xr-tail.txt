@@ -1,0 +1,26 @@
+# XR.Tail: radius jet with the rate jet close behind (inside 1,000 m only): turn hard for angles, let the speed go, make it overshoot. Helper xr-tail, 2027-01-01.
+# Fresh seeds, enemy starts 2,000/3,000/4,500 ft behind: killed 93/57/20 % -> 5/10/20 % (60 sets each). Whole 1v1s: no gain (33.5 -> 25.9 %, 170 fights each, +-7); with a wider gate it cost more.
+XR.Tail.BurnBelow=1.023586
+XR.Tail.DarkMost=0.43009478
+XR.Tail.FoeThinks=1.1524446
+XR.Tail.GunWide=18.279045
+XR.Tail.LagTime=1.8602368
+XR.Tail.PlanAhead=2.8791168
+XR.Tail.PlanDeep=18.789972
+XR.Tail.PlanEdge=-1
+XR.Tail.PlanFade=4.200076
+XR.Tail.PlanFirst=3.7927969
+XR.Tail.PlanKeep=0.0014168299
+XR.Tail.PlanNear=7111.5986
+XR.Tail.PlanWary=0.5422568
+XR.Tail.SpeedWant=0.8198551
+XR.Tail.WAngle=12.828547
+XR.Tail.WEnergy=0.2767455
+XR.Tail.WGun=1.6671612
+XR.Tail.WLocked=0.5629295
+XR.Tail.WRange=-0.38721427
+XR.Tail.WSpeed=0.8132387
+XR.Tail.WThreat=1.5094879
+XR.TailAt=0.6
+XR.TailOut=0.45
+XR.TailRange=1000
