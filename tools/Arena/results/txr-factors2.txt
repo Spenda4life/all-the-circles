@@ -1,0 +1,63 @@
+base P12@/tmp/w/d2.txt
+against P12@tools/Arena/tuned/R22.txt
+jets X
+loose/60 TXR.Radius.LooseLock=60,TXR.Radius.Reserve=0
+loose/keep1 TXR.Radius.LooseLock=60,TXR.Radius.Reserve=1
+dry/0 TeamDry=0
+dry/5 TeamDry=5
+keep1 TXR.Radius.DryKeep=1
+more1 TXR.Radius.DryMore=1
+at/60 TXR.Radius.DryAt=60
+at/20 TXR.Radius.DryAt=20
+dlock/30 TXR.Radius.DryLock=30
+dlock/100 TXR.Radius.DryLock=100
+shots2 TeamShots=2
+gap3 TXR.Radius.InFlight=2,TXR.Radius.SalvoGap=3
+far TXR.Radius.FireFar=5000
+aspect90 TXR.Radius.FireAspect=90
+want1.4 TXR.SpeedWant=1.4
+pickoff TXR.TailPick=0
+see TXR.TeamSee=2500,TXR.TeamGunned=2
+zone220 TXR.ZoneAt=220
+gun15 TXR.WGun=15
+near TXR.PlanNear=2500
+high/2km OwnHighVRate=2000
+high/5 OwnHighVRate=5000
+speed250 OwnSpeedRadius=250
+solo0 TXR.SoloLast=0
+stick0.5 TeamStick=0.6
+teamthreat0.3 TeamThreat=0.3
+lockany0.3 TeamLockAny=0.3
+save0.4 TeamSave=0.4
+
+RESULT
+P12@/tmp/w/d2.txt, 2v2, 2400 matches from 320000: with nothing on 15.9 ±5.7, over all 11.4
+  loose/60                 +0.3 ±2.6    TXR.Radius.LooseLock=60,TXR.Radius.Reserve=0
+  loose/keep1              +1.5 ±2.6    TXR.Radius.LooseLock=60,TXR.Radius.Reserve=1
+  dry/0                    -2.4 ±2.6    TeamDry=0
+  dry/5                    -2.2 ±2.6    TeamDry=5
+  keep1                    -2.2 ±2.1 *  TXR.Radius.DryKeep=1
+  more1                    -3.6 ±2.1 *  TXR.Radius.DryMore=1
+  at/60                    +1.6 ±2.6    TXR.Radius.DryAt=60
+  at/20                    +1.2 ±2.6    TXR.Radius.DryAt=20
+  dlock/30                 -0.1 ±2.6    TXR.Radius.DryLock=30
+  dlock/100                +1.6 ±2.6    TXR.Radius.DryLock=100
+  shots2                   -0.1 ±2.1    TeamShots=2
+  gap3                     -0.9 ±2.1    TXR.Radius.InFlight=2,TXR.Radius.SalvoGap=3
+  far                      +1.7 ±2.1    TXR.Radius.FireFar=5000
+  aspect90                 +1.2 ±2.1    TXR.Radius.FireAspect=90
+  want1.4                  +3.6 ±2.1 *  TXR.SpeedWant=1.4
+  pickoff                  -2.1 ±2.1    TXR.TailPick=0
+  see                      -0.5 ±2.1    TXR.TeamSee=2500,TXR.TeamGunned=2
+  zone220                  +1.2 ±2.1    TXR.ZoneAt=220
+  gun15                    -1.5 ±2.1    TXR.WGun=15
+  near                     +0.6 ±2.1    TXR.PlanNear=2500
+  high/2km                 +0.2 ±2.6    OwnHighVRate=2000
+  high/5                   +1.1 ±2.6    OwnHighVRate=5000
+  speed250                 +0.8 ±2.1    OwnSpeedRadius=250
+  solo0                    -7.9 ±2.1 *  TXR.SoloLast=0
+  stick0.5                 -0.3 ±2.1    TeamStick=0.6
+  teamthreat0.3            +0.6 ±2.1    TeamThreat=0.3
+  lockany0.3               +0.0 ±2.1    TeamLockAny=0.3
+  save0.4                  -1.7 ±2.1    TeamSave=0.4
+863 s

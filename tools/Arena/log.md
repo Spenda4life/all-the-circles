@@ -679,6 +679,14 @@ Tool faults: `style` flies each fight twice (pairing "RX" where "R" swaps the se
 
 To restart: merge main (PR 336 and the new pull), take out the pull switch, count start.txt again, then count txr-team against trx-tail, then train.
 
+## The radius pair in 2v2 (branch train-txr, 2027-01-01): STOPPED, no trained set
+Stopped 21:28 UTC at Michael's word: no bot training until the new pull is settled. All counts: radius pair v R22's rate pair, BOT_BEST_TURN=3, main's jets of 0.9.2; they may not hold on a new pull.
+- Same 240 fights (seeds 7,600,000): start-xr.txt 18.3 ±4.4, e1 21.6 ±5.0, circle/txr-e2.txt 20.4 ±5.0, e2 with Ahead.PlanAhead 5 20.2 ±4.8. **No gain proven.** Gun hits for:against 0.25 (start), 0.35 (e2).
+- Missiles (`spend`, 60 seeds): a radius missile killed 0 to 3% of the time with more than 40 flares left on the rate jet, 37 to 40% with fewer (101 shots); about 26 flares a shot; dead radius jets had 2 missiles left.
+- Three screens of 2,400 fights (results/txr-factors1 to 3.txt, mixed score of wins and kills): SoloLast off -7.9 ±2.1; SpeedWant 1.4 +3.4 ±3.0 and +3.6 ±2.1, 1.8 -6.2 ±3.4; DryMore 1 -3.6 ±2.1; most of the rest within luck.
+- Evolving 30 numbers for 35 minutes: flat. Other jets' and pairings' team numbers on the radius jet: 0 to 10 of 100.
+- TO GO ON: `grad circle/txr-g1.spec --seeds 2000 --from 400000 --csv F` (69 numbers, over 30 minutes on 4 cores; stopped before it wrote anything), then circle/slope.py. Neither has been tried to the end.
+  e1 is txr-e2.txt without its SideRange.., CashRange, PlanWary, PlanRange and FightOn lines.
 ## On the gates (main 29a76d8, 2027-01-01 evening)
 
 Main merged: best rate and best radius gates, the heavier radius jet, thrust by weight. `BOT_GATES=1` replaces `BOT_BEST_TURN`. The look ahead flies the gates too, with the computer's throttle and the radius gate after the limiter was off: 3 s ahead it is off by about as much as the old one was (rate jet, chase moves: 45 m of 675, was 51 of 653; limiter off 125, was 103). `style` flies both seats now.

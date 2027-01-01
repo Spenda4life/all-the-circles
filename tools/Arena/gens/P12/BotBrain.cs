@@ -229,12 +229,14 @@ namespace AllTheCircles.Gens.P12
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, Skill);
             bool burner = false;
             TeamStart(w, me);
+            CountFlares(w, me);
             _eyes.Delay = Superhuman ? 0f : Level.Reaction; // read afresh, so its F1 slider counts at once
             _looks = _eyes.Delay > 0f || Eyes.On(Cfg) && w.Airfield == null;
             if (_looks) _eyes.Update(w, me, _dark, Cfg, w.Airfield != null);
             if (Cfg.AimHelpOff > 0f) { me.GunLock = 0f; me.GunLockId = -1; } // before this tick's rounds; the game starts it again from nothing
             var target = PickTarget(w, me) ?? Tally(w);
             if (_team && target != null && w.Airfield == null) target = Chaser(w, me, target) ?? target;
+            if (_team && w.Airfield == null) WatchChase(w, me, target);
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null)
             {
@@ -618,6 +620,11 @@ namespace AllTheCircles.Gens.P12
             if (d < my.PointBlank && me.Lock >= my.PointLock && SimMath.Angle(t.Forward, me.Position - t.Position) < my.PointNose * SimMath.Deg2Rad) return true;
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
             bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;
+            if (my.DryAt > 0f)
+            {
+                if (Dry(me, t)) return me.Lock >= my.DryLock && d <= my.FireFar;
+                if (me.Missiles <= my.DryKeep) return false;
+            }
             if (_pointing && Cfg.Now.PointFire > 0f && me.Lock >= Cfg.Now.PointFire) return true;
             float pile = _team && Cfg.Now.TeamPile != 1f && TeamMissilesOn(w, me, t) > MissilesOn(w, me, t) ? Cfg.Now.TeamPile : 1f;
             if (Eyes.Read(me.Lock, t.Id, me.Missiles, Cfg.ShotBlur) < pile * (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
@@ -646,7 +653,7 @@ namespace AllTheCircles.Gens.P12
         private bool RoomFor(World w, Aircraft me, Aircraft t, bool ripple)
         {
             int flying = MissilesOn(w, me, t);
-            return flying < Math.Max(ripple ? 2 : 1, My(me).InFlight) && (flying == 0 || w.Time - _lastShot >= My(me).SalvoGap);
+            return flying < Math.Max(ripple ? 2 : 1, My(me).InFlight + (Dry(me, t) ? (int)My(me).DryMore : 0)) && (flying == 0 || w.Time - _lastShot >= My(me).SalvoGap);
         }
 
         private const float MotorPush = 75f; // m/s², a missile's push less its drag while it burns
@@ -712,7 +719,7 @@ namespace AllTheCircles.Gens.P12
             if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && (me.LockInRange || Cfg.ShotHidden > 0f) && me.LockProgress >= Cfg.Now.FireTone && Worth(w, me, locked))
             {
                 if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f) * Level.MissileThink; _fireAt = w.Time + Math.Max(edge.Ripple ? 0f : think, Cfg.ShotLate); }
-                if (w.Time >= _fireAt && !(_team && TeamMissilesOn(w, me, locked) >= Cfg.Now.TeamShots) && RoomFor(w, me, locked, edge.Ripple)) { input.FireMissile = true; _fireAt = 0f; _lastShot = w.Time; }
+                if (w.Time >= _fireAt && !(_team && TeamMissilesOn(w, me, locked) >= Cfg.Now.TeamShots + (Dry(me, locked) ? (int)My(me).DryMore : 0)) && RoomFor(w, me, locked, edge.Ripple)) { input.FireMissile = true; _fireAt = 0f; _lastShot = w.Time; }
             }
             else _fireAt = 0f;
 
@@ -777,6 +784,7 @@ namespace AllTheCircles.Gens.P12
 
             if (DodgeOther(w, me, target, lead, out Vector3 duck)) { maxG = me.Body.Fbw.MaxG; speed = best; burner = me.Speed < best; return duck; }
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
+            if (Cfg.Now.SideRange > 0f && SideBreak(w, me, target, lead, out Vector3 broke)) { speed = best * Cfg.Now.SideSpeed; burner = me.Speed < speed; maxG = me.Body.Fbw.MaxG; return broke; }
             if (Cfg.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }
             if (Cfg.Now.RunFast > 0f && RunOut(w, me, target, d, dir, out Vector3 run1)) { speed = 1000f; burner = true; maxG = Cfg.Now.RunPull; return run1; }
             if (Cfg.Now.InWide > 0f && Aside(me, target, d, dir, out Vector3 aside)) { speed = 1000f; burner = me.Speed < best; maxG = me.Body.Fbw.MaxG; return aside; }

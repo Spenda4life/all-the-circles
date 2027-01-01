@@ -146,6 +146,8 @@ namespace AllTheCircles.Arena
         private static readonly float PosWorth = Env("ARENA_POS", 0f);
         // ARENA_GAIN: what the two-circle position gains are worth, ours less theirs over all of them (and 2, so a lone one counts little), for the rate jet's goal there.
         internal static readonly float GainWorth = Env("ARENA_GAIN", 0f);
+        // ARENA_GAIN_KIND: whose goal: 1 two-circle (rate jet), -1 one-circle (radius jet).
+        internal static readonly int GainKind = (int)Env("ARENA_GAIN_KIND", 1f);
         /// <summary>Two-circle position gains by team, counted only with ARENA_GAIN set.</summary>
         public int[] TwoCircle = new int[2];
         private static float Env(string name, float or) => float.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : or;
@@ -262,7 +264,7 @@ namespace AllTheCircles.Arena
                 w.Events.Clear();
                 if (hash && w.Ticks % 60 == 0) foreach (var a in w.Aircraft) r.Hash = (r.Hash ^ BitConverter.SingleToUInt32Bits(a.Position.X) ^ ((ulong)BitConverter.SingleToUInt32Bits(a.Position.Y) << 20)) * 1099511628211UL;
             }
-            if (pairs != null) foreach (var p in pairs) foreach (var g in p.Gains.Gains) if (g.Kind > 0) r.TwoCircle[p.Jets[g.Jet].Team]++;
+            if (pairs != null) foreach (var p in pairs) foreach (var g in p.Gains.Gains) if (g.Kind == Result.GainKind) r.TwoCircle[p.Jets[g.Jet].Team]++;
             r.Winner = w.Winner; r.Time = w.Time; r.Size = b.Size;
             foreach (var a in w.Aircraft) if (a.Alive) r.Left[a.Team]++;
             return r;
