@@ -129,6 +129,7 @@ namespace AllTheCircles.Gens.P12
                 _dodgeUntil = w.Time + c.GunsDHold;
             }
             way = SimMath.SafeNormalize(me.Forward + _dodge * 2f, me.Forward);
+            if (c.GunsDOver > 0f && me.Speed > me.BestTurnSpeed * c.GunsDOver && _dark < c.DarkMost && Vector3.Dot(me.Up, _dodge) > 0.5f) _over = true; // the wings are round: all the lift there is
             return true;
         }
 

@@ -789,6 +789,7 @@ namespace AllTheCircles.Gens.P12
                 float a = Cfg.Now.PassAngle * SimMath.Deg2Rad;
                 return SimMath.SafeNormalize(dir * MathF.Cos(a) + off * MathF.Sin(a), dir);
             }
+            if (Cfg.Now.GunsDPlan > 0f && GunsDefence(w, me, target, d, dir, lead, out Vector3 slip)) { maxG = me.Body.Fbw.MaxG; speed = best; burner = me.Speed < best * 0.8f; return slip; }
             if (d < Cfg.Now.PlanBehind && offNose < 1.57f && SimMath.Angle(target.Forward, -dir) > 1.57f || d < Cfg.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
 
             bool ownCircle = Style.Tactics && Style.OwnCircle && (edge.Rate || edge.Tight);
