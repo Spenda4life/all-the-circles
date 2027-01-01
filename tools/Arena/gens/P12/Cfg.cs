@@ -240,6 +240,8 @@ namespace AllTheCircles.Gens.P12
         public float ManShot = 25f;      // deg: the lead this near the nose, none of the above: shoot
         // Guns defence: their gun this near its lead on us (deg), inside this range: roll the lift this far round and pull, for so long.
         public float GunsDCone = 0f, GunsDRange = 900f, GunsDRoll = 90f, GunsDHold = 0.6f, GunsDPress = 10f;
+        public float GunsDPlan = 0f;     // 1: it comes before the look ahead too, not only when the rules fly
+        public float GunsDOver = 0f;     // and pulls with the limiter off, above this x best turn speed (0: never): a held turn moves too little in the time a burst takes
         // Extension: slower than this (x best turn speed) with their nose this far off us, unload to this g for the speed.
         public float UnloadBelow = 0f, UnloadNose = 110f, UnloadG = 2f, UnloadUntil = 0.9f, UnloadDown = 0.15f;
         // Scissors: they are behind and closing inside this range: slow to this share of their speed and turn into them.

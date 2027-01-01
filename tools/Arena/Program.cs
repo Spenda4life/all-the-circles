@@ -37,6 +37,8 @@ string jets = Opt("jets", null), csv = Opt("csv", null);
 var terrain = Terrain.Shared;
 // ARENA_GUN=old: 25 hits kill at any range, a tight cone and no auto aim, as before 2026-12-30.
 if (Environment.GetEnvironmentVariable("ARENA_GUN") == "old") { var gun = WeaponDefs.Gun; gun.Damage = 4f; gun.FarRange = 1e6f; gun.SpreadRadians = gun.TightSpread = 0.0039f; gun.AimHelp = 0f; }
+// ARENA_TIGHT=0.3: the radius jet's held turn may be this much wider than its tightest, for speed (HeldTurn.TightSlack, as it is 0.05). A trial of a game change.
+if (float.TryParse(Environment.GetEnvironmentVariable("ARENA_TIGHT"), System.Globalization.CultureInfo.InvariantCulture, out float tight)) HeldTurn.TightSlack = tight;
 var clock = Stopwatch.StartNew();
 if (a.Count == 0) { Console.Error.WriteLine("see tools/Arena/Program.cs"); return 2; }
 switch (a[0])
