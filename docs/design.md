@@ -70,7 +70,6 @@ Hard bots, `BalanceHarness -- ffa 40` (seeds 1 to 40 a size, 2026-12-31, Rate 22
 | 3 | 777 s | 1,589 s | 139 s | 38 of 40 | 3.2 | 259 / 120 | 4 | 3 | 0 | 54%, 35% |
 | 5 | 524 s | 1,594 s | 91 s | 39 of 40 | 2.9 | 393 / 172 | 8 | 3 | 3 | 48%, 33% |
 | 8 | 335 s | 682 s | 54 s | 40 of 40 | 2.3 | 508 / 203 | 14 | 0 | 2 | 51%, 25% |
-| 8 | 335 s | 682 s | 54 s | 40 of 40 | 2.3 | 508 / 203 | 14 | 0 | 2 | 51%, 25% |
 
 With one life each the rate jet won 70 to 80% of the same matches: it lives longer, the radius jet kills more, and now kills are what counts.
 
