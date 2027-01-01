@@ -32,8 +32,8 @@ namespace AllTheCircles.Sim.Flight
         public static float Density(float h)
         {
             h = Math.Max(h, 0f);
-            return h < 11000f ? SeaLevelDensity * MathF.Pow(Temperature(h) / 288.15f, 4.2559f)
-                              : 0.36391f * MathF.Exp(-(h - 11000f) / 6341.6f);
+            return RuleProbe.Air * (h < 11000f ? SeaLevelDensity * MathF.Pow(Temperature(h) / 288.15f, 4.2559f)
+                              : 0.36391f * MathF.Exp(-(h - 11000f) / 6341.6f));
         }
 
         public static float SpeedOfSound(float h) => MathF.Sqrt(1.4f * 287.05f * Temperature(h));

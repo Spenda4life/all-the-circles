@@ -15,19 +15,20 @@ using AllTheCircles.Harness;
 /// (<see cref="PositionGains"/>), how much energy each has spent after the first pass, whether spending it wins, and whether each
 /// jet's wins come early or late. The game's own bot matches, nothing set: two rate jets against two radius jets, 1v1, and mixed pairs.
 /// </summary>
-static class BalanceRun
+static partial class BalanceRun
 {
     const int FirstSeed = 300001;
     const float SpentBy = 10f, SpentLater = 30f; // s after the first pass
     static readonly (float From, float To, string Name)[] Ends = { (0f, 30f, "within 30 s of the first pass"), (30f, 60f, "30 to 60 s after it"), (60f, float.MaxValue, "later") };
 
-    sealed class Seat { public int Jet, Team; public float AtPass, Spent = float.NaN, Later = float.NaN; }
+    sealed class Seat { public int Jet, Team; public float AtPass, Kt, Spent = float.NaN, Later = float.NaN; }
     sealed class Match
     {
         public int Winner; public float Pass = -1f, Length;
         public Seat[] Seats;
         public List<(int By, int On, bool Gun, bool HeadOn)> Kills = new();
         public List<(int By, int On, PositionGains.Gain Gain)> Gains = new();
+        public List<(int By, int Kind, float Held)> Lasting = new();
         public bool Won(int jet) => Seats.Any(s => s.Jet == jet && s.Team == Winner);
     }
 
@@ -137,10 +138,10 @@ static class BalanceRun
     }
 
     /// <summary>The first <paramref name="n"/> seeds whose jet draw is rate jets against radius jets, or one of each on both teams.</summary>
-    static Match[] Fly(int size, bool mixed, int n)
+    static Match[] Fly(int size, bool mixed, int n, int first = FirstSeed)
     {
         var seeds = new List<int>(n);
-        for (int seed = FirstSeed; seeds.Count < n; seed++)
+        for (int seed = first; seeds.Count < n; seed++)
         {
             var jets = MatchSetup.Jets(SimRun.GameStart(seed, size));
             int a = jets.Take(size).Count(j => j == AircraftType.RateJet), b = jets.Skip(size).Count(j => j == AircraftType.RateJet);
@@ -157,7 +158,7 @@ static class BalanceRun
         var m = new Match { Seats = jets.Select(j => new Seat { Jet = j.Type == AircraftType.RateJet ? 0 : 1, Team = j.Team }).ToArray() };
         int Jet(Aircraft a) => a.Type == AircraftType.RateJet ? 0 : 1;
         var pairs = (from a in jets from b in jets where a.Team == 0 && b.Team == 1 select (Jets: new[] { a, b }, Position: new PositionGains())).ToArray();
-        var closing = new bool[pairs.Length];
+        bool[] closing = new bool[pairs.Length], gone = new bool[pairs.Length];
         while (w.State == MatchState.Running)
         {
             w.Tick(SimConfig.Dt);
@@ -171,13 +172,13 @@ static class BalanceRun
             for (int k = 0; k < pairs.Length; k++)
             {
                 var p = pairs[k].Jets;
-                if (!p[0].Alive || !p[1].Alive) continue;
+                if (!p[0].Alive || !p[1].Alive) { if (!gone[k]) { gone[k] = true; pairs[k].Position.Dead(w.Time, p[0].Alive ? 0 : p[1].Alive ? 1 : -1); } continue; }
                 var gap = p[1].Position - p[0].Position;
                 bool now = Vector3.Dot(p[1].Velocity - p[0].Velocity, gap) < 0f;
                 if (m.Pass < 0f && closing[k] && !now && gap.Length() < 2000f) // the fight's first pass, as in SimRun
                 {
                     m.Pass = w.Time;
-                    for (int i = 0; i < jets.Length; i++) if (jets[i].Alive) m.Seats[i].AtPass = jets[i].EnergyHeight;
+                    for (int i = 0; i < jets.Length; i++) if (jets[i].Alive) { m.Seats[i].AtPass = jets[i].EnergyHeight; m.Seats[i].Kt = jets[i].Speed * 1.94384f; }
                 }
                 closing[k] = now;
                 if (m.Pass < 0f) continue;
@@ -193,6 +194,11 @@ static class BalanceRun
                 if (float.IsNaN(s.Spent) && w.Time - m.Pass >= SpentBy) s.Spent = s.AtPass - jets[i].EnergyHeight;
                 if (float.IsNaN(s.Later) && w.Time - m.Pass >= SpentLater) s.Later = s.AtPass - jets[i].EnergyHeight;
             }
+        }
+        foreach (var (p, pos) in pairs)
+        {
+            if (p[0].Alive != p[1].Alive) pos.Dead(w.Time, p[0].Alive ? 0 : 1); // the kill that ended the fight, or one already told
+            for (int i = 0; i < pos.Gains.Count; i++) if (Jet(p[0]) != Jet(p[1])) m.Lasting.Add((Jet(p[pos.Gains[i].Jet]), pos.Gains[i].Kind, pos.Held[i]));
         }
         m.Winner = w.Winner; m.Length = w.Time;
         return m;
