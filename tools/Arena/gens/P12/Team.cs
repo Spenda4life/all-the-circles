@@ -119,6 +119,7 @@ namespace AllTheCircles.Gens.P12
             float threat = rate && c.TeamThreatRate >= 0f ? c.TeamThreatRate : c.TeamThreat;
             float k = 1f + c.TeamAngle * SimMath.Angle(me.Forward, t.Position - me.Position) / MathF.PI, mine = Claim(me, t);
             if (t.Id == _onto) k *= c.TeamStick;
+            if (w.Time < _droppedUntil && t.Id != _dropped) k *= (_against ?? c).ChaseDrop;
             if (c.TeamAssign > 1f && Shared(w, me) is int mineToTake && mineToTake >= 0 && t.Id != mineToTake) k *= c.TeamAssign;
             if (t.Type != me.Type) k *= me.Type == AircraftType.RateJet ? c.TeamOtherRate : c.TeamOtherRadius;
             foreach (var m in w.Aircraft)
@@ -134,12 +135,67 @@ namespace AllTheCircles.Gens.P12
             float off = SimMath.Angle(t.Forward, toMe);
             k *= SimMath.Lerp(1f, c.TeamRear, off / MathF.PI);
             if (off < 0.5f && toMe.Length() < c.TeamThreatRange) k *= threat;
+            if (c.TeamDry > 0f) k *= MathF.Exp(-c.TeamDry * (1f - FlaresLeft(t) / (float)Math.Max(t.Def.Flares, 1)));
             k *= SimMath.Lerp(c.TeamHurt, 1f, SimMath.Clamp01(t.Health / 100f));
             if (choose > 0f && Vector3.Distance(me.Position, t.Position) < 5000f) k *= MathF.Exp(-choose * SimMath.Lerp(1f, SimMath.Clamp01((off - 0.5f) / 1.5f), rear) * Prospect(w, me, t));
             if (c.TeamMissile != 1f && TeamMissilesOn(w, me, t) > MissilesOn(w, me, t)) k *= c.TeamMissile;
             if (c.TeamTail > 0f) k *= MathF.Exp(-c.TeamTail * (off - SimMath.Angle(me.Forward, t.Position - me.Position)) / MathF.PI);
             return k;
         }
+
+        private float _sideUntil = -1f;
+        private int _sideFoe = -1;
+        /// <summary>A break against the gun of one we are not fighting (Cfg.SideRange): turn into it while it comes into reach, then back to our own fight.</summary>
+        private bool SideBreak(World w, Aircraft me, Aircraft target, Vector3 lead, out Vector3 way)
+        {
+            var c = Cfg.Now;
+            way = me.Forward;
+            if (!_team) return false;
+            Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward);
+            var foe = w.Time < _sideUntil ? See(w, _sideFoe) : null;
+            if (foe == null || !foe.Alive)
+            {
+                if (SimMath.Angle(me.Forward, lead) < c.SidePress * SimMath.Deg2Rad && Vector3.Distance(me.Position, target.Position) < c.GunRange) return false;
+                float soonest = c.SideTime;
+                foreach (var id in me.KnownContacts)
+                {
+                    var e = See(w, id);
+                    if (e == null || !e.Alive || e == target) continue;
+                    Vector3 to = me.Position - e.Position; float d = Math.Max(to.Length(), 1f), closing = Vector3.Dot(e.Velocity - me.Velocity, to) / d;
+                    float t = d <= c.SideRange ? 0f : closing > 1f ? (d - c.SideRange) / closing : 99f;
+                    if (t > soonest || SimMath.Angle(e.Forward, Gunnery.Aim(e, me, out _)) > c.SideCone * SimMath.Deg2Rad) continue;
+                    if (SimMath.Angle(me.Forward, -to) < 0.6f) continue; // nose to nose it is the gun fight's business
+                    soonest = t; foe = e;
+                }
+                if (foe == null) return false;
+                _sideFoe = foe.Id; _sideUntil = w.Time + c.SideHold;
+            }
+            Vector3 at = foe.Position - me.Position, into = at - f * Vector3.Dot(at, f);
+            into = SimMath.SafeNormalize(into.Length() < 0.1f * at.Length() ? me.Up - f * Vector3.Dot(me.Up, f) : into, me.Up);
+            Vector3 x = Vector3.Transform(into, Quaternion.CreateFromAxisAngle(f, c.SideRoll * SimMath.Deg2Rad)), y = Vector3.Transform(into, Quaternion.CreateFromAxisAngle(f, -c.SideRoll * SimMath.Deg2Rad));
+            bool lowRoom = Autopilot.Room(w, me) < c.BotVerticalFloor;
+            _over |= c.SideOver > 0.5f && _dark < c.DarkMost;
+            way = SimMath.SafeNormalize(f + ((x.Y > y.Y) == lowRoom ? x : y) * 2f, me.Forward);
+            return true;
+        }
+
+        private readonly Dictionary<int, int> _burned = new Dictionary<int, int>();
+        private int _lastFlare = -1;
+        /// <summary>Counts the flares every enemy burns while the team has it in sight, as players can and would say.</summary>
+        private void CountFlares(World w, Aircraft me)
+        {
+            int newest = _lastFlare;
+            foreach (var f in w.Flares)
+            {
+                if (f.Id <= _lastFlare) continue;
+                newest = Math.Max(newest, f.Id);
+                if (!me.KnownContacts.Contains(f.OwnerId)) continue;
+                _burned.TryGetValue(f.OwnerId, out int n); _burned[f.OwnerId] = n + 1;
+            }
+            _lastFlare = newest;
+        }
+        private int FlaresLeft(Aircraft t) => Math.Max(0, t.Def.Flares - (_burned.TryGetValue(t.Id, out int n) ? n : 0));
+        private bool Dry(Aircraft me, Aircraft t) => My(me).DryAt > 0f && FlaresLeft(t) <= My(me).DryAt;
 
         /// <summary>Any enemy we know of getting its nose on us, not only the one we fight: the burner off for them too.</summary>
         private bool AnyLiningUp(World w, Aircraft me)
@@ -380,6 +436,7 @@ namespace AllTheCircles.Gens.P12
         public float TeamSave = 1f, TeamSaveRange = 4000f; // of one with its nose on a teammate
         public float TeamRear = 1f;          // of one facing dead away from us, less the more it faces us
         public float TeamThreat = 1f, TeamThreatRange = 3000f; // of one with its nose on us
+        public float TeamDry = 0f;           // go for the one that has burned its flares: x e to the minus this for one with none left, less the more it has (0: off)
         public float TeamHurt = 1f;          // of one shot nearly to pieces
         public bool TeamCool = false;        // the burner off for anyone lining up on us
         public float TeamAvoidTime = 1.5f, TeamAvoidMiss = 40f; // s, m: a collision with a teammate, seen this far ahead and given this much room
