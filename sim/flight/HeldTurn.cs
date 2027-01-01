@@ -5,7 +5,8 @@ namespace AllTheCircles.Sim.Flight
     /// <summary>
     /// A normal pull that finds the jet's best held turn by itself (owner's ask, 2026-12-31): in place of a fixed angle
     /// of attack (<see cref="FlightBody.PullLimit"/>), a full pull goes as deep as leaves the engine just enough to be at the
-    /// speed where the jet turns fastest without slowing down, here, at this power. Faster than that it pulls deeper and lets the
+    /// speed of its best turn without slowing down, here, at this power: the fastest turn for the rate jet, the tightest circle for
+    /// the radius jet (<see cref="FlyByWire.HoldTightest"/>; owner, 2027-01-01). Faster than that it pulls deeper and lets the
     /// speed bleed down to it; slower it eases off to win it back. Everything is read off the jet's own numbers, and off its state
     /// alone, so every machine online works out the same pull. The limiter off does not come here.
     /// </summary>
@@ -21,6 +22,12 @@ namespace AllTheCircles.Sim.Flight
         /// </summary>
         public const float LeastPower = 1f;
 
+        /// <summary>
+        /// The tightest circle sits just above the speed where the engine can't hold the turn any more, and around it speed hardly
+        /// changes the circle. So it goes for the fastest turn on a circle at most this much wider: more speed and rate, and no mushing.
+        /// </summary>
+        public static float TightSlack = 0.05f;
+
         /// <summary>m/s and g of the best held turn.</summary>
         public readonly struct Best { public readonly float Speed, G; public Best(float speed, float g) { Speed = speed; G = g; } }
 
@@ -34,21 +41,24 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>Counts the F1 menu's changes, any of which can move the best turn.</summary>
         internal static int Tuned;
 
-        /// <summary>The level turn with the highest rate that thrust still covers, at the height and power of <paramref name="key"/>.</summary>
+        /// <summary>The level turn with the highest rate, or on the smallest circle (<see cref="FlyByWire.HoldTightest"/>), that thrust still covers, at the height and power of <paramref name="key"/>.</summary>
         internal static Best Find(FlightBody b, (int Height, int Power, float, float, int) key)
         {
             float height = key.Height * HeightStep, power = key.Power * PowerStep;
             float rho = Atmosphere.Density(height), sound = Atmosphere.SpeedOfSound(height), weight = b.Mass * SimMath.G;
             float G(float v) => Math.Min(SustainedG(b, v, 0.5f * rho * v * v * b.Frame.WingArea, weight, rho, v / sound, power), b.Fbw.MaxG);
-            float bestV = 0f, bestRate = 0f;
+            float bestV = 0f, bestScore = 0f;
             void Try(float v)
             {
-                float rate = EmDiagram.TurnRate(G(v), v);
-                if (rate > bestRate) { bestRate = rate; bestV = v; }
+                float score = EmDiagram.TurnRate(G(v), v);
+                if (b.Fbw.HoldTightest) score /= v; // 1 / radius
+                if (score > bestScore) { bestScore = score; bestV = v; }
             }
             for (float v = SpeedFrom; v <= SpeedTo; v += SpeedStep) Try(v);
             if (bestV <= 0f) return new Best(MathF.Sqrt(2f * weight * b.Fbw.MaxG / Math.Max(rho * b.Frame.WingArea * b.LiftCoefficient(b.WorkAlpha), 0.01f)), 1f); // too high to hold any turn: at least the speed that turns best
             for (float step = SpeedStep * 0.5f; step > 0.5f; step *= 0.5f) { float mid = bestV; Try(mid - step); Try(mid + step); }
+            if (b.Fbw.HoldTightest)
+                while (bestV < SpeedTo && EmDiagram.TurnRate(G(bestV + 1f), bestV + 1f) / (bestV + 1f) >= bestScore * (1f - TightSlack)) bestV += 1f;
             return new Best(bestV, G(bestV));
         }
 
