@@ -334,6 +334,7 @@ namespace AllTheCircles.Gens.P12
                 // Cruise power is still too much to keep station or hold a cruise with, and nothing but the speed brake is less: tap it.
                 if ((brake || cruising && me.Speed > speed + SimConfig.BotBrakeOver) && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
                 else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(My(me).ColdMerge > 0f && ColdPass(w, me)) && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
+                if (Gates && !power && Cfg.Now.GateCool > 0f && input.HoldTurn && !input.OverPull && input.Pitch >= 0.95f && me.Speed > me.Body.GateTurn.Speed * Cfg.Now.GateCool) input.Throttle = Math.Min(input.Throttle, 0f);
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
                 if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
             }
