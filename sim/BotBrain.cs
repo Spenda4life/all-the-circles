@@ -278,7 +278,8 @@ namespace AllTheCircles.Sim
             }
             if (Dodging = AvoidCollision(w, me, ref desired)) { maxG = 9f; _brake = false; if (BotNumbers.Now.DodgeOver) _over = !me.Body.InStall; }
             if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? BotNumbers.Now.BotShotSlow : BotNumbers.Now.SlowLevelShare);
-            if (!_diving && _ground.Check(w, me, ref desired, maxG)) { speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = BotNumbers.Now.GroundOver || BotNumbers.Now.GroundSpare && me.Speed > me.BestTurnSpeed * BotNumbers.Now.GroundSpareSpeed; }
+            bool grounding = _diving;
+            if (!_diving && _ground.Check(w, me, ref desired, maxG)) { grounding = true; speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = BotNumbers.Now.GroundOver || BotNumbers.Now.GroundSpare && me.Speed > me.BestTurnSpeed * BotNumbers.Now.GroundSpareSpeed; }
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
             Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * BotNumbers.Now.BotDeepFloor, _fine && BotNumbers.Now.ShotGain > 0f);
             _fine = false;
@@ -298,6 +299,9 @@ namespace AllTheCircles.Sim
             }
             _over = false;
             if (_numbers.DarkPays > 0f && _dark >= _numbers.DarkStop) input.OverPull = false;
+            // Trial: the player's best turn pull. Getting out of the way of the ground or a jet is the old, hardest pull, as a player's limiter off is;
+            // BestTurn 2 also when the gun is nearly on (cashing in).
+            if (BestTurn > 0) input.HoldTurn = !input.OverPull && !Dodging && !grounding && !me.Body.InStall && !(BestTurn > 1 && target != null && GunNearlyOn(me, target));
             bool brake = _brake; _brake = false;
             _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
@@ -318,6 +322,11 @@ namespace AllTheCircles.Sim
         }
 
         // ---------------------------------------------------------------- survival
+
+        /// <summary>Trial (BOT_BEST_TURN): 1, bots' normal pulls find the best held turn; 2, they also know it in their look ahead, and pull as deep as before for a shot.</summary>
+        public static readonly int BestTurn = int.TryParse(System.Environment.GetEnvironmentVariable("BOT_BEST_TURN"), out int k) ? k : 0;
+        private bool GunNearlyOn(Aircraft me, Aircraft target) =>
+            Vector3.Distance(me.Position, target.Position) < 1000f && SimMath.Angle(me.Forward, Lead(me, target, out _)) < 20f * SimMath.Deg2Rad;
 
         /// <summary>
         /// The gun is nearly on and there is height to fall through: worth going slower for than the levelling off allows, which
