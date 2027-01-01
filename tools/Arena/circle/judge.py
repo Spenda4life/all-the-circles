@@ -3,14 +3,14 @@ import subprocess,sys,re,os,math
 from concurrent.futures import ThreadPoolExecutor
 os.chdir('/home/user/all-the-circles')
 T='P12@tools/Arena/'
-FO=os.environ.get('FOES','circle/start-xr tuned/R22 tuned/G20 tuned/G17 tuned/G15 tuned/G13n').split()
+FO=os.environ.get("FOES","circle/foe-low circle/start-xr tuned/R22 tuned/G20 tuned/G17 tuned/G15").split()
 fr,n=sys.argv[1:3]; sets=sys.argv[3:]
-env=dict(os.environ,BOT_BEST_TURN='3',DOTNET_ROOT='/usr/lib/dotnet')
+env=dict(os.environ,BOT_GATES='1',DOTNET_ROOT='/usr/lib/dotnet')
 def run(a):
     s,f=a
     p=s if '@' in s else 'P12@'+s
     fo=T+f+'.txt' if '@' not in f else f
-    o=subprocess.run(['dotnet',os.environ.get('DLL','/tmp/bin2/Arena.dll'),'style',p,fo,'--size','2','--seeds',n,'--from',fr],capture_output=True,text=True,env=env).stdout
+    o=subprocess.run(['dotnet',os.environ.get('DLL','/tmp/bin3/Arena.dll'),'style',p,fo,'--size','2','--seeds',n,'--from',fr],capture_output=True,text=True,env=env).stdout
     m=re.search(r'wins ([\d.]+) .*\((\d+) fights',o)
     if not m: return s,f,None,o
     g=re.findall(r'two-circle (\d+) ±\d+ of 100 \((\d+)\)',o); c=re.findall(r'one-circle (\d+) ±\d+ of 100 \((\d+)\)',o)
