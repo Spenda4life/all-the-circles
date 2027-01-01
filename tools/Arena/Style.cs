@@ -15,14 +15,14 @@ namespace AllTheCircles.Arena
     {
         private static readonly float[] Ends = { 15f, 30f, 60f, float.MaxValue };
 
-        public static void Run(Entrant a, int seeds, int from, Terrain terrain, int only = 0)
+        public static void Run(Entrant a, int seeds, int from, Terrain terrain, int only = 0, Entrant foe = null)
         {
             foreach (int size in new[] { 2, 1 })
             {
                 if (only > 0 && size != only) continue;
                 var gained = new int[3, 2]; var kept = new int[3, 2]; // by turning (one circle, neither, two circles) and by who gained position: rate, radius (PositionGains, as the game's benchmark)
                 var bouts = new List<Bout>();
-                for (int i = 0; i < seeds; i++) Card.Add(bouts, a, a, from + i, size, "RX"); // each seed from both sides
+                for (int i = 0; i < seeds; i++) { if (foe == null) Card.Add(bouts, a, a, from + i, size, "RX"); else Card.Add(bouts, a, foe, from + i, size, "R"); } // each seed from both sides
                 double won = 0; int n = 0; var len = new double[4, 2]; var spent = new double[2]; var speed = new double[2]; int passes = 0; double off = 0, near = 0; var kills = new int[2, 3];
                 System.Threading.Tasks.Parallel.For(0, bouts.Count, i =>
                 {
@@ -63,7 +63,7 @@ namespace AllTheCircles.Arena
                     }
                 });
                 double share = won / n;
-                Console.WriteLine($"{a.Name} in every seat, {size}v{size}: the rate jet wins {100 * share:0.0} ±{196 * Math.Sqrt(share * (1 - share) / n):0.0} of 100 ({n} fights)");
+                Console.WriteLine($"{(foe == null ? a.Name + " in every seat" : a.Name + "'s rate jets v " + foe.Name + "'s radius jets")}, {size}v{size}: the rate jet wins {100 * share:0.0} ±{196 * Math.Sqrt(share * (1 - share) / n):0.0} of 100 ({n} fights)");
                 string Gained(int c, int[,] of = null) { of ??= gained; int all = of[c, 0] + of[c, 1]; double q = (double)of[c, 0] / Math.Max(all, 1); return $"{100 * q:0} ±{196 * Math.Sqrt(q * (1 - q) / Math.Max(all, 1)):0} of 100 ({all})"; }
                 Console.WriteLine($"   position gained by the rate jet: two-circle {Gained(2)}, one-circle {Gained(0)}, neither {Gained(1)}");
                 Console.WriteLine($"   of those held 3 s or more: two-circle {Gained(2, kept)}, one-circle {Gained(0, kept)}");
