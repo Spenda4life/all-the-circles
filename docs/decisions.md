@@ -3106,7 +3106,7 @@ Protocol 76, replay version 58.
 - **Weight is the lever** because it moves the two numbers furthest from real at once: the weight for the wing and the power for the weight. A smaller wing with a weaker engine would do the same with two changes.
 - **The radius jet gets more** because it is further from the real one (45% of the Hornet's wing loading, now 52%; the rate jet 74% of the F-16's, now 82%). It also widens the gap between the jets, which the real pair does not have: held turn 1.9 -> 2.4 deg/s apart, tightest circle 960 -> 1,000 ft.
 - **The inertias stay**, so the nose and the roll answer as they did.
-- **Bots: `BotSlashEdge` 0.07 -> 0.1.** A bot in a faster jet that turns clearly worse makes one pass and runs. At 9.5 g the rate jet's quickest turn is 8% slower than the radius jet's (was 5%), just past the old mark, so its bots gave up the two-circle fight their jet is for. The mark is there to keep them in it.
+- **Bots: `BotSlashEdge` 0.07 -> 0.085.** A bot in a faster jet that turns clearly worse makes one pass and runs. At 9.5 g the rate jet's quickest turn is 8% slower than the radius jet's (was 5%), just past the old mark, so its bots gave up the two-circle fight their jet is for. The mark is there to keep them in it, and stays short of the 9% at which the harness's plain jet should still run from its better-turning variant.
 
 **Measured**, `balance 200`, Hard bots (not retrained), rate jet's share, main -> this: 2v2 fights won 85 -> 90% (goal 50), two-circle gains 61 -> 57% (70), one-circle gains 40 -> 42% (30); 1v1 won 64 -> 66%. Each is ±3 to 7, so no change in balance is shown. The trial on the older flares read 73 -> 68% in 2v2, with the bots' fault above in it.
 
