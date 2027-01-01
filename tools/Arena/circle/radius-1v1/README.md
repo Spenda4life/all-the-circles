@@ -1,6 +1,12 @@
-# Radius jet, 1v1 (XR): stopped 2027-01-01 21:28 UTC
+# Radius jet, 1v1 (XR)
 
-Michael stopped all bot training until the new pull is settled. Nothing runs. Don't restart without that.
+Restarted 2027-01-01 22:13 UTC on the gates; long runs wait for the gate fix (burner never cut).
+Before that fix (ea287ae, `BOT_GATES=1`), v the fixed R22: start.txt **64.5 +-3.8** of 600 (SAM sites end 329 of them, median 572 s). 200 fights a row, `scan-pass-before-gate-fix.txt`:
+- Slowing down before the pass (`ArriveSpeed`, x best turn speed): none 63.5, 1.2 44, 1.0 42, 0.85 42, 0.7 34. Straight in (`PassAngle=0`) as well: 1.0 58, 0.85 58.
+- Slow only close behind, for the shot: 55.5 to 60, no gain.
+
+# The old pull (stopped 2027-01-01 21:28 UTC)
+
 All counts: radius jet v the fixed `tuned/R22.txt` rate jet, `BOT_BEST_TURN=3`, jets of 0.9.2. They will not carry over to another pull or jet as they stand.
 
 - `../start.txt`, untrained: **34.8 +-4.0** of 600 (seeds from 900000000). Killed by guns 210 times, 154 of all its losses from behind.
