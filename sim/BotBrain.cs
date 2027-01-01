@@ -278,7 +278,8 @@ namespace AllTheCircles.Sim
             }
             if (Dodging = AvoidCollision(w, me, ref desired)) { maxG = 9f; _brake = false; if (BotNumbers.Now.DodgeOver) _over = !me.Body.InStall; }
             if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? BotNumbers.Now.BotShotSlow : BotNumbers.Now.SlowLevelShare);
-            if (!_diving && _ground.Check(w, me, ref desired, maxG)) { speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = BotNumbers.Now.GroundOver || BotNumbers.Now.GroundSpare && me.Speed > me.BestTurnSpeed * BotNumbers.Now.GroundSpareSpeed; }
+            bool grounding = _diving;
+            if (!_diving && _ground.Check(w, me, ref desired, maxG)) { grounding = true; speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = BotNumbers.Now.GroundOver || BotNumbers.Now.GroundSpare && me.Speed > me.BestTurnSpeed * BotNumbers.Now.GroundSpareSpeed; }
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
             Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * BotNumbers.Now.BotDeepFloor, _fine && BotNumbers.Now.ShotGain > 0f);
             _fine = false;
@@ -298,6 +299,8 @@ namespace AllTheCircles.Sim
             }
             _over = false;
             if (_numbers.DarkPays > 0f && _dark >= _numbers.DarkStop) input.OverPull = false;
+            // Getting out of the way of the ground or a jet stays the hardest pull there is.
+            if (Gates) input.HoldTurn = !Dodging && !grounding && !me.Body.InStall;
             bool brake = _brake; _brake = false;
             _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
@@ -318,6 +321,9 @@ namespace AllTheCircles.Sim
         }
 
         // ---------------------------------------------------------------- survival
+
+        /// <summary>For training only, off in the game: BOT_GATES=1 catches bots' full pulls at the player's gates (<see cref="Flight.PullGate"/>). Their numbers and their look ahead are still those of the fixed limit.</summary>
+        public static readonly bool Gates = Environment.GetEnvironmentVariable("BOT_GATES") == "1";
 
         /// <summary>
         /// The gun is nearly on and there is height to fall through: worth going slower for than the levelling off allows, which

@@ -3142,3 +3142,18 @@ Protocol 78, replay version 60.
 A tuning file saved with the old thrust sliders in kN loses those two lines; the rest of it loads.
 
 Protocol 79, replay version 61.
+
+## 2027-01-01: A full pull is caught at Best Rate or Best Radius, in every jet
+
+**Owner:** "a turn/throttle capture mechanic where it'll function the same for every jet. Each jet will have it's best sustained rate and radius, and then a max performance where the jet will give it everything"; "Computer controls throttle in a capture turn, but never lights the burner"; under best rate "it should remain on best rate ... If we fall too far from best rate it'll automatically switch over to best radius ... We can try just whichever we are closer to". Shown the test copy and its pictures: "yes this is great. build it, merge it". He named the indicators Rate, Radius and Override, under the g.
+
+**Decision (numbers by the agent).** `PullGate` and `HeldTurn`; what it does is in docs/design.md. Replaces the pull that held one turn per jet (`FlyByWire.HoldTightest`, gone).
+- **The switch is the speed halfway between the two gates.** It needs no buffer: above it the pull speeds up toward Best Rate, below it slows toward Best Radius, so a jet doesn't sit on it.
+- **Letting go of the limiter off always gives Best Radius**, held until the pull is let go. Else a tap while still fast would jump straight back to Best Rate. It is a fourth state of the gate, in the jet's own flight-computer memory (one more byte a snapshot), so a client's prediction agrees with the host.
+- **A partial pull never turns harder than a full one.** With no cap, easing a slow jet's stick a little would have pulled deeper than all of it.
+- **The gates go by the power asked for, not the engine's now**, or easing the throttle would move the gate it is easing toward.
+- **3 s to arrive, was 5.** At 5 the last 20 kt took over 10 s. The pull is at the g or angle limit for longer on the way down.
+
+**Cost:** the radius jet no longer goes to its tight circle by itself from a fast pass. Head on at 13,000 ft on the burner, each jet at its best speed (556 and 335 kt), nose on first: one circle on a plain full pull, the rate jet by 12°; with the override tapped at the pass, the radius jet by 39° (by 69° with the pull before). Two circles: the rate jet by 78°, tapped 58°.
+
+Protocol 80, replay version 62. Bots are untouched.
