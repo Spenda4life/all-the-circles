@@ -1,0 +1,36 @@
+# From radius-1v1-5 with XR.FireNear=450, v rx-9, rx-8 and rx-6: no gain v rx-9. step-0.08 is better v rx-6 only. GunFar alone (2200 to 3200): nothing v rx-9 (21 to 26, start 31, 100 fights each).
+219 numbers
+544 s
+0 SAM endings given to the side ahead, nan% ours
+left out 41 of 6000 fights
+2999 seeds; wins 26.1, left -0.479, hits -0.125
+expected gain 17.1 points of the mixed score
+true spread of the slopes 0.032, luck 0.041
+XR.GunFar                   +6.9 sd  win slope  +6.0 ±1.7 a step       1604 -> 2601
+XR.SpeedWant                -3.7 sd  win slope  -3.1 ±1.7 a step     0.5742 -> 0.4438
+XR.Radius.DrawLock          -3.2 sd  win slope  -2.8 ±1.7 a step      306.5 -> 244
+XR.Fast.PlanShot            -3.2 sd  win slope  -2.8 ±1.7 a step      23.96 -> 19.09
+XR.PlanFirst                +2.9 sd  win slope  +2.4 ±1.7 a step      2.831 -> 3.481
+XR.Radius.LateNose          +2.7 sd  win slope  +2.3 ±1.7 a step     0.9501 -> 1.151
+XR.Fast.PlanAhead           +2.6 sd  win slope  +2.2 ±1.7 a step       8.26 -> 9.931
+XR.Radius.FlareMargin       +2.6 sd  win slope  +2.1 ±1.7 a step      2.616 -> 3.133
+XR.GunClose                 +2.5 sd  win slope  +2.1 ±1.7 a step      6.416 -> 7.638
+XR.MergeFrom                +2.4 sd  win slope  +2.0 ±1.7 a step       3221 -> 3806
+XR.SlowLevelShare           -2.4 sd  win slope  -2.0 ±1.7 a step     0.3559 -> 0.3015
+XR.BotCircleSwitchNose      +2.4 sd  win slope  +2.0 ±1.7 a step      76.52 -> 90.32
+start-77.txt v rx-9.txt: 24.7 ±6.9 left out 0 of 150 
+step-0.08.txt v rx-9.txt: 25.3 ±7.0 left out 0 of 150 
+step-0.15.txt v rx-9.txt: 17.3 ±6.1 left out 0 of 150 
+step-0.22.txt v rx-9.txt: 26.0 ±7.0 left out 0 of 150 
+start-77.txt v rx-8.txt: 16.7 ±6.0 left out 0 of 150 
+step-0.08.txt v rx-8.txt: 20.8 ±6.5 left out 1 of 150 
+step-0.15.txt v rx-8.txt: 8.1 ±4.4 left out 1 of 150 
+step-0.22.txt v rx-8.txt: 11.3 ±5.1 left out 0 of 150 
+start-77.txt v rx-6.txt: 60.7 ±7.8 left out 0 of 150 
+step-0.08.txt v rx-6.txt: 74.0 ±7.0 left out 0 of 150 
+step-0.15.txt v rx-6.txt: 59.3 ±7.9 left out 0 of 150 
+step-0.22.txt v rx-6.txt: 50.0 ±8.0 left out 0 of 150 
+
+real	11m57.745s
+user	46m39.525s
+sys	0m2.358s
