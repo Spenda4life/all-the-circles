@@ -31,6 +31,8 @@ namespace AllTheCircles.Gens.P12
         public float TeamGap = 0f;        // s: no missile at one a teammate's went at less than this ago (a burst of flares serves for all that come together)
         public float LastKeep = 0f, LastLock = 300f; // the last this many missiles are kept while two enemies fly, unless the lock is this much
         public float ShotRest = 0f;       // s between any two of this jet's own missiles, whoever they are for
+        // The drag: the first of the two (the lower number, in front with OwnTrail) doesn't turn at the pass but flies on for DragFor s: who turns after it shows its tail to the second. Over once no enemy within DragFar m has its nose within DragNose deg of it, after DragMin s.
+        public float DragFor = 0f, DragMin = 3f, DragFar = 5000f, DragNose = 60f, DragUp = 0f, DragCold = 0f, DragBoth = 0f; // DragCold 1: burner off
         public float TeamGuard = 1f;      // in who to go for: of one with its nose on a teammate that is out of flares, less with more left
     }
 
@@ -51,13 +53,14 @@ namespace AllTheCircles.Gens.P12
             return c;
         }
 
+        private bool _dragged;
         private float _pairMet = -1f, _splitWay, _weaveUntil = -1f, _weaveRest = -1f;
 
         /// <summary>One of the moves above, in place of the fight as it is. All the pull there is unless <paramref name="soft"/>.</summary>
         private bool PairMove(World w, Aircraft me, Aircraft target, float d, Vector3 dir, out Vector3 way, out bool soft, out bool cold)
         {
             var c = Cfg.Now; way = dir; soft = cold = false;
-            if (!_team || c.FreeBack <= 0f && c.BingoAt <= 0f && c.SplitFor <= 0f && c.WeaveFar <= 0f && c.LeaveFor <= 0f) return false;
+            if (!_team || c.FreeBack <= 0f && c.BingoAt <= 0f && c.SplitFor <= 0f && c.DragFor <= 0f && c.WeaveFar <= 0f && c.LeaveFor <= 0f) return false;
             var mate = Mate(w, me);
             if (mate == null) return false;
             Vector3 on = SimMath.SafeNormalize(me.Velocity, me.Forward);
@@ -67,6 +70,21 @@ namespace AllTheCircles.Gens.P12
                 soft = cold = true;
                 way = SimMath.SafeNormalize(Vector3.Lerp(on, -dir, c.LeaveOut), on);
                 return true;
+            }
+            if (c.DragFor > 0f && (mate.Id > me.Id || c.DragBoth > 0f) && !_dragged)
+            {
+                if (_pairMet < 0f && d < 1800f && Vector3.Dot(me.Velocity - target.Velocity, dir) < 0f) _pairMet = w.Time;
+                if (_pairMet >= 0f)
+                {
+                    float t = w.Time - _pairMet; bool chased = t < c.DragMin;
+                    if (!chased) foreach (var id in me.KnownContacts)
+                    {
+                        var e = See(w, id); if (e == null || !e.Alive) continue;
+                        Vector3 from = me.Position - e.Position; chased |= from.Length() < c.DragFar && SimMath.Angle(e.Forward, from) * SimMath.Rad2Deg < c.DragNose;
+                    }
+                    if (t < c.DragFor && chased) { soft = true; cold = c.DragCold > 0f; way = Autopilot.HoldHeight(w, me, SimMath.SafeNormalize(SimMath.Flat(on), me.Forward), MathF.Max(me.Altitude + c.DragUp, 300f)); return true; }
+                    _dragged = true;
+                }
             }
             if (c.SplitFor > 0f)
             {
