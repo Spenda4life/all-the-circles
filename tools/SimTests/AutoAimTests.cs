@@ -57,7 +57,20 @@ namespace AllTheCircles.Tests
             Assert.That(_g.SpreadAt(0.5f), Is.EqualTo(_g.SpreadRadians), "half locked: no help yet");
             Assert.That(_g.Help(0.75f), Is.EqualTo(0.5f).Within(1e-6f));
             Assert.That(_g.SpreadAt(1f), Is.EqualTo(_g.TightSpread).Within(1e-6f));
-            Assert.That(_g.TightSpread, Is.LessThan(_g.SpreadRadians));
+            Assert.That(_g.TightSpread, Is.LessThanOrEqualTo(_g.SpreadRadians));
+        }
+
+        /// <summary>Before the lock a round through the wingtip is a miss and one through the middle a hit; locked on, both hit.</summary>
+        [TestCase(0f, 4f, 0), TestCase(0f, 0f, 1), TestCase(1f, 4f, 1)]
+        public void OnlyTheMiddleOfTheJetCountsBeforeTheLock(float gunLock, float offMetres, int hits)
+        {
+            var w = new World(1);
+            T.Park(w, 0);
+            T.Jet(w, 1, new Vector3(offMetres, 5000, Near), SimMath.Forward, 0f).Frozen = true;
+            w.Aircraft[1].Rotation = SimMath.LookRotation(SimMath.Forward, SimMath.Up);
+            var from = new Vector3(0, 5000, 0);
+            w.Bullets.Add(new Bullet { Position = from, PrevPosition = from, Fired = from, Velocity = SimMath.Forward * 1250f, OwnerId = 0, Team = 0, Shrink = 1f - _g.HitShare(gunLock) });
+            Assert.That(T.Record(w, 0.5f).FindAll(e => e.Type == SimEventType.GunHit).Count, Is.EqualTo(hits));
         }
 
         [Test]

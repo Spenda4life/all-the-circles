@@ -602,6 +602,7 @@ namespace AllTheCircles.Sim
             b.Team = a.Team;
             b.Rewind = a.ViewDelay;
             b.Tick = Ticks;
+            b.Shrink = 1f - g.HitShare(a.GunLock);
             Bullets.Add(b);
         }
 
@@ -947,7 +948,7 @@ namespace AllTheCircles.Sim
                         Quaternion q0 = a.PrevRotation, q1 = a.Rotation;
                         if (back > 0f && History.PoseAt(a, Ticks - back, out var r1, out var s1) && History.PoseAt(a, Ticks - 1 - back, out var r0, out var s0))
                             (p0, p1, q0, q1) = (r0, r1, s0, s1);
-                        if (RoundHits(b, p0, p1, q0, q1, a.Body.Frame, g.HitScale))
+                        if (RoundHits(b, p0, p1, q0, q1, a.Body.Frame, g.HitScale * (1f - b.Shrink)))
                         {
                             // Spent beyond its reach, counted from where it was fired: not from where they met, which head-on is much nearer.
                             if (Vector3.Distance(b.Fired, p1 - a.Velocity * b.Age) > g.FarRange) continue;

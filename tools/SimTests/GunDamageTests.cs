@@ -18,14 +18,14 @@ namespace AllTheCircles.Tests
         public void ARoundBeyondItsReach(float way) => Assert.That(OneRound(2060f * Ft, way).Hit, Is.False);
 
         /// <summary>With the pip held dead astern, in the cone the auto aim's lock allows at that distance.</summary>
-        [TestCase(500f, 25f), TestCase(1000f, 25f), TestCase(1500f, 1330f), TestCase(1990f, 2450f)]
+        [TestCase(500f, 25f), TestCase(1000f, 25f), TestCase(1500f, 28f), TestCase(1990f, 32f)]
         public void RoundsToKillWithThePipHeld(float feet, float rounds)
         {
             var g = WeaponDefs.Gun;
             var rng = new System.Random(5);
             float r = feet * Ft;
             float Off() => (float)(rng.NextDouble() * 2 - 1);
-            float best = g.AimBuild(r, 0f, 0f), cone = g.SpreadAt(System.MathF.Min(1f, best * best * GunDef.FullLock)); // as World.UpdateGunLock
+            float best = g.AimBuild(r, 0f, 0f), held = System.MathF.Min(1f, best * best * GunDef.FullLock), cone = g.SpreadAt(held); // as World.UpdateGunLock
             const int n = 40000;
             int hits = 0;
             for (int i = 0; i < n; i++)
@@ -35,7 +35,7 @@ namespace AllTheCircles.Tests
                 var way = Vector3.Normalize(new Vector3(cone * Off(), cone * Off(), 1f));
                 var b = new Bullet { PrevPosition = way * (r - 30f), Position = way * (r + 30f) };
                 var at = new Vector3(0, 0, r);
-                if (World.RoundHits(b, at, at, turned, turned, frame, g.HitScale)) hits++;
+                if (World.RoundHits(b, at, at, turned, turned, frame, g.HitScale * g.HitShare(held))) hits++;
             }
             Assert.That(AircraftDefs.RateJet.Health / g.Damage * n / hits, Is.EqualTo(rounds).Within(10).Percent);
         }

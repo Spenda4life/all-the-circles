@@ -21,6 +21,7 @@ namespace AllTheCircles.Game
         private readonly List<Node3D> _flames = new List<Node3D>();
         private ShaderMaterial _flameMat, _coneMat;
         private WingVapour _vapour;
+        private MeshInstance3D _cone;
         private StandardMaterial3D _nozzleGlow;
         private OmniLight3D _burnerLight;
         private VortexTrail _tipL, _tipR;
@@ -65,7 +66,7 @@ namespace AllTheCircles.Game
         public override void _Ready()
         {
             _paint = !JetStyle.Detail
-                ? new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.5f, Metallic = 0.15f, MetallicSpecular = 0.55f }
+                ? new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.5f, Metallic = Graphics.Simple ? 0f : 0.15f, MetallicSpecular = Graphics.Simple ? 0.2f : 0.55f }
                 : JetStyle.Skin(Look, Tint);
             float size;
             if (Look == JetLook.SuperHornet) { BuildSuperHornet(); size = 1.2f; }
@@ -435,7 +436,7 @@ namespace AllTheCircles.Game
                 },
                 Position = rail + new Vector3(0.04f * side, 0.05f, -railLength * 0.5f),
             });
-            if (JetStyle.Detail) _stations.Add(rail + new Vector3(0.02f * side, -0.07f - Visuals.MissileRadius, 0.1f));
+            if (JetStyle.Detail || Graphics.Simple) _stations.Add(rail + new Vector3(0.02f * side, -0.07f - Visuals.MissileRadius, 0.1f));
             var trail = new VortexTrail { Position = rail + Vector3.Back * railLength * 0.5f };
             AddChild(trail);
             if (side < 0) _tipL = trail; else _tipR = trail;
@@ -466,7 +467,7 @@ namespace AllTheCircles.Game
                 RotationDegrees = new Vector3(90f, 0f, 0f),
             });
 
-            _flameMat ??= new ShaderMaterial { Shader = new Shader { Code = JetStyle.Fx ? JetStyle.FxFlameShader : FlameShader } };
+            _flameMat ??= new ShaderMaterial { Shader = new Shader { Code = JetStyle.Fx ? JetStyle.FxFlameShader : Graphics.Simple ? FlameShader.Replace("blend_mix", "blend_add") : FlameShader } };
             if (JetStyle.Fx)
             {
                 var fx = new Node3D { Position = mouth, Visible = false };
@@ -488,7 +489,7 @@ namespace AllTheCircles.Game
             _flames.Add(flame);
             if (_burnerLight == null)
             {
-                _burnerLight = new OmniLight3D { LightColor = new Color(1f, 0.55f, 0.25f), OmniRange = 18f, LightEnergy = 0f, Position = new Vector3(0f, mouth.Y, mouth.Z + 1.2f) };
+                _burnerLight = new OmniLight3D { LightColor = new Color(1f, 0.55f, 0.25f), OmniRange = 18f, LightEnergy = 0f, Position = new Vector3(0f, mouth.Y, mouth.Z + 1.2f), Visible = !Graphics.Simple };
                 AddChild(_burnerLight);
             }
         }
@@ -547,7 +548,7 @@ void fragment() {
                 Width = 128, Height = 128, Seamless = true,
                 Noise = new FastNoiseLite { Frequency = 0.05f, FractalOctaves = 3 },
             });
-            AddChild(new MeshInstance3D
+            AddChild(_cone = new MeshInstance3D
             {
                 Mesh = new CylinderMesh { TopRadius = 1.2f * size, BottomRadius = 4.6f * size, Height = 6f * size, RadialSegments = 40, Rings = 6, CapTop = false, CapBottom = false },
                 MaterialOverride = _coneMat,
@@ -697,7 +698,9 @@ void fragment() {
             else Rotation = Vector3.Zero;
             _vapour.Set(wing, stall, dt, frozen);
             float m = b.Mach;
-            _coneMat.SetShaderParameter("amount", Mathf.Clamp(1f - Mathf.Abs(m - 0.99f) / 0.05f, 0f, 1f) * damp);
+            float cone = Mathf.Clamp(1f - Mathf.Abs(m - 0.99f) / 0.05f, 0f, 1f) * damp;
+            _cone.Visible = cone > 0f || _frames < 4; // as the flame
+            _coneMat.SetShaderParameter("amount", cone);
             float vortex = Mathf.Clamp((b.G - 3f) / 3f, 0f, 1f) * damp;
             _tipL.Strength = _tipR.Strength = vortex;
         }

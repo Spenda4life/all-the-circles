@@ -114,6 +114,8 @@ namespace AllTheCircles.Sim
         /// times this. A jet seen from above or the side is a big target, nose-on or from dead astern a small one.
         /// </summary>
         public float HitScale = 1f;
+        /// <summary>Times HitScale before the auto aim helps: only rounds into the middle of the jet count, not wingtips, nose or tail. Locked on, all of it does.</summary>
+        public float LooseHitScale = 0.4f;
         /// <summary>
         /// 25 hits kill, from any distance the gun reaches: a bullet is a bullet, and from farther off fewer of them hit (owner's pick,
         /// 2026-12-30, after a day at 10). Beyond FarRange a round is spent (his "no damage beyond that").
@@ -123,11 +125,11 @@ namespace AllTheCircles.Sim
         public float FarRange = 609.6f;     // m (2,000 ft)
         /// <summary>
         /// The cone rounds leave in: each is off by up to this, right or left and up or down. The auto aim draws it in to TightSpread as
-        /// it locks on. Twice as wide since 2027-01-02, so a quarter of the rounds hit before the lock (owner: "harder to hit until
-        /// that auto aim kicks in"). A narrower cone does the opposite: it rewards anyone who can aim, head-on too.
+        /// it locks on. Narrow, so a miss is the pilot's aim and not luck (owner, 2027-01-02, of one twice as wide: "a super crazy
+        /// spread"); what makes it hard before the lock is LooseHitScale.
         /// </summary>
-        public float SpreadRadians = 0.056f;
-        public float TightSpread = 0.005f;
+        public float SpreadRadians = 0.002f;
+        public float TightSpread = 0.002f;
         public float SecondsToOverheat = 2f; // 60 rounds: heat, not a drum, is what rations the gun (owner's ask, 2026-12-23)
         public float SecondsToCool = 4f;
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
@@ -157,6 +159,9 @@ namespace AllTheCircles.Sim
 
         /// <summary>The cone with the auto aim this far locked on, 0..1.</summary>
         public float SpreadAt(float gunLock) => SimMath.Lerp(SpreadRadians, TightSpread, Help(gunLock));
+
+        /// <summary>The share of the jet's size a round fired with the lock this far along has to hit.</summary>
+        public float HitShare(float gunLock) => SimMath.Lerp(LooseHitScale, 1f, Help(gunLock));
 
         /// <summary>The most a round can leave off the boresight each way: the scale its direction is sent in online.</summary>
         public float WidestSpread => Math.Max(SpreadRadians, TightSpread + MathF.Tan(AimHelp));

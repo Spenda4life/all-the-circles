@@ -178,14 +178,16 @@ namespace AllTheCircles.Game
             Engine.MaxFps = 0; // as fast as vsync allows
             GD.Print($"[build] {BuildInfo.Label}"); // so a headless run's output says which build ran
             var args = OS.GetCmdlineUserArgs();
-            JetStyle.ReadArgs();
             if (System.Array.IndexOf(args, "--jetshow") >= 0 || System.Array.Exists(args, a => a.StartsWith("--vapourclip=") || a.StartsWith("--scenery=") || a.StartsWith("--riverclip="))) { CallDeferred(MethodName.StartJetShow); ProcessMode = ProcessModeEnum.Disabled; return; }
             if (!_flightArgUsed && System.Array.IndexOf(args, "--flight") >= 0)
             {
                 _flightArgUsed = true; // only on launch, not when coming back to the menu
                 CallDeferred(MethodName.StartFlightTest);
             }
-            GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
+            DevMenu.Load();
+            PlayerSettings.Load();
+            JetStyle.ReadArgs();
+            Graphics.Setup(GetViewport());
             System.Threading.Tasks.Task.Run(() => FlightWorld.Prepare(Terrain.Island)); // made ahead: a client that stops to make it at the start falls behind
             _scenery = new FlightWorld { Name = "Scenery", Terrain = Terrain };
             AddChild(_scenery);
@@ -217,8 +219,6 @@ namespace AllTheCircles.Game
             _debrief = new DebriefScreen { Name = "Debrief", Cam = Cam, Scenery = _scenery };
             AddChild(_debrief);
 
-            DevMenu.Load();
-            PlayerSettings.Load();
             _seed = System.Environment.TickCount;
             foreach (string a in args) if (a.StartsWith("--seed=") && int.TryParse(a.Substring(7), out int seed)) _seed = seed - 1; // the first match's; it also draws the start spot
 

@@ -98,7 +98,8 @@ namespace AllTheCircles.Sim
             Add("Gun", "Auto aim: best inside (ft)", 100, 3000, 50, () => g.CloseRange / 0.3048f, v => g.CloseRange = v * 0.3048f);
             Add("Gun", "Reach: no damage beyond (ft)", 200, 6000, 50, () => g.FarRange / 0.3048f, v => g.FarRange = v * 0.3048f);
             Add("Gun", "Hit shape scale (1 = the jet's size)", 0.25f, 4, 0.05f, () => g.HitScale, v => g.HitScale = v);
-            Add("Gun", "Spread (x0.001 rad, 0 = none)", 0, 120, 0.5f, () => g.SpreadRadians * 1e3f, v => g.SpreadRadians = v * 1e-3f);
+            Add("Gun", "Before the auto aim: size that counts (1 = all of the jet)", 0.1f, 1, 0.05f, () => g.LooseHitScale, v => g.LooseHitScale = v);
+            Add("Gun", "Spread (x0.001 rad, 0 = none)", 0, 60, 0.5f, () => g.SpreadRadians * 1e3f, v => g.SpreadRadians = v * 1e-3f);
             Add("Gun", "Spread locked on (x0.001 rad)", 0, 60, 0.5f, () => g.TightSpread * 1e3f, v => g.TightSpread = v * 1e-3f);
             Add("Gun", "Rounds per second", 2, 100, 1, () => g.RoundsPerSecond, v => g.RoundsPerSecond = v);
             Add("Gun", "Muzzle speed (m/s)", 300, 2000, 50, () => g.MuzzleSpeed, v => g.MuzzleSpeed = v);

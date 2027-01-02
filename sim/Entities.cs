@@ -346,6 +346,8 @@ namespace AllTheCircles.Sim
         public int Team;
         /// <summary>s back in time the round looks for the jets it can hit: its shooter's <see cref="Aircraft.ViewDelay"/> when it fired.</summary>
         public float Rewind;
+        /// <summary>How much of the jet's size doesn't count for it: 0, all of it does (<see cref="GunDef.HitShare"/> when it was fired).</summary>
+        public float Shrink;
     }
 
     /// <summary>Last ground-radar return on an enemy: no type, no altitude.</summary>

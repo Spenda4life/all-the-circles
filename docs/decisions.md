@@ -3190,33 +3190,37 @@ Protocol 82, replay version 64. Bots are untouched unless `BOT_GATES=1`.
 
 Protocol 83, replay version 65. The radius jet is unchanged (281).
 
-## 2027-01-02: The gun is harder to hit with until the auto aim kicks in
+## 2027-01-02: One simple graphics choice, for PCs without a graphics card
 
-**Owner:** "I think the gun spread is actually make it easier to hit jets", then "I want it to be harder to hit until that auto aim kicks in".
+**Owner:** "We need a super simple graphics settings for older pcs with no graphics cards".
 
-**Decision (agent, for his trial).** The loose cone is twice as wide (`GunDef.SpreadRadians` 0.028 to 0.056), and a lock under half way gives no help (`GunDef.AimFrom` 0.5). Locked on, the gun is as it was: 0.3° cone, 1.5° bend, 25 hits, 2,000 ft.
+**Decision (agent's calls).** Graphics: Normal or Simple, one button on the Settings page. What it changes is in docs/design.md.
+- **It replaces "Scenery: full / simpler"**, which was for slow PCs too; whoever had that on gets Simple.
+- **Everything at once, from the next launch.** The renderer can only be chosen before the engine starts, and it is what matters most: old built-in graphics may have no Vulkan, and Normal's shaders are made for it. One restart also keeps the jets and the land from having to rebuild themselves in flight.
+- **A PC without Vulkan gets Simple by itself.** A setting inside a game that runs at one frame a second is no use. A PC with slow built-in graphics that does have Vulkan starts on Normal: newer built-in graphics may manage it, and the game can't tell beforehand.
+- **Smoke, vapour and flares stay**, because they are part of the fight: smoke gives a missile away, vapour shows who is pulling. Asked "can smoke and flares be drawn very basically?", they became flat dots of one colour.
+- **No clouds (owner):** "you can just remove clouds for simple, that's probably better than solid clouds (that seems like a disadvantage)". The agent's first version had solid ones. Online, a Simple player now sees a jet that a cloud hides from a Normal player; nothing in the rules uses clouds.
 
-**Why not a narrower cone,** which is what the ask sounds like: it makes hitting easier. Both jets holding their places, chance a round hits at 1,000 ft before any lock:
+**Alternatives.** A page of separate settings (he asked for super simple). Lowering the resolution alone: the land's shader and the see-through clouds would still be most of the work.
 
-| | today | 0.0039 (old gun) | 0.056 |
-|---|---|---|---|
-| from behind, aim 0.3° off (a bot) | 11% | 80% | 2.8% |
-| from behind, aim 1.5° off (a person) | 7.7% | 13% | 2.7% |
-| across its path, 1.5° off | 18% | 30% | 7.7% |
-| hits in a head-on pass of 35 rounds, 0.3° off | 5 | 24 (55% kill) | 1.5 |
+## 2027-01-02: A tight gun beam, and only the middle of a jet counts until the auto aim kicks in
 
-**Also weighed:** half damage before the lock (the same effect, but a bullet would no longer be a bullet), a slower lock (punishes the good position he wants rewarded), a cone off to one side (a player would learn to aim off).
+**Owner:** "I want it to be harder to hit until that auto aim kicks in". A first version with a cone twice as wide (0.056) he flew and threw out: "a super crazy spread". Then: "I don't want spray. I just want like, you know, very tight beam", and a thought aloud about a smaller hit target farther away.
 
-**Cost:** past about 1,200 ft the lock never gets half way, so the gun only sprays there. Gun runs on the airfield, which has no auto aim, land about half the rounds.
+**Decision (agent, for his trial).** The beam is 0.1° (`GunDef.SpreadRadians` and `TightSpread` 0.002, were 0.028 and 0.005). A tight beam alone makes hitting easier, so before the lock a round has to hit the middle of the jet, 40% of its size (`GunDef.LooseHitScale`). A lock under half way gives no help (`GunDef.AimFrom` 0.5). Locked on, the whole jet counts and rounds bend up to 1.5°, as before.
 
-**Bots** (the best trained ones with the gates, never trained on this gun; the rate jet's wins of 100, draws and fights with a SAM kill left out; 300 fights 1v1, 200 2v2):
+Chance a round hits before any lock, both jets holding their places:
 
-| | 1v1 wins | two-circle | one-circle | left out | 2v2 wins | left out |
-|---|---|---|---|---|---|---|
-| before | 51 ±6 | 66 | 24 | 6% | 76 ±7 | 20% |
-| 0.040, from half a lock | 53 ±6 | 66 | 26 | 12% | 70 ±7 | 25% |
-| 0.056, from half a lock | 47 ±7 | 67 | 27 | 28% | 68 ±8 | 28% |
+| aim off by | place | today | tight beam alone | with the middle only |
+|---|---|---|---|---|
+| 1.5° | behind, 500 ft | 25% | 38% | 9% |
+| 1.5° | behind, 1,000 ft | 8% | 13% | 2% |
+| 1° | behind, 500 ft | 32% | 61% | 18% |
+| 0.3° | behind, 500 ft | 39% | 99% | 74% |
+| 0.3° | behind, 1,000 ft | 11% | 85% | 36% |
 
-The balance holds within the error, but many more 1v1s drag on to no winner or the SAM sites. Gun kills in 1v1, head on and from the side: 68 before, 14 after; from behind 162 and 121.
+**The price:** a near perfect aim hits more than it did, far shots too. Head on it lands 13 of the 25 hits a kill takes in one pass (5 before).
 
-Protocol 84, replay version 66.
+**Bots** (the best trained ones with the gates, never trained on this gun; the rate jet's wins of 100, draws and fights with a SAM kill left out; 300 fights 1v1, 200 2v2): 1v1 51 ±6 before, 48 ±7 after; 2v2 76 ±7 and 70 ±8; two-circle 66 and 67, one-circle 24 and 29 (1v1, ±4). Left out in 1v1 6% before, 28% after. Head-on gun kills in 1v1 15 before, 4 after.
+
+**Not done:** damage that falls with distance. It was tried and replaced on 2026-12-30 ("a bullet's a bullet"), so it needs his clear word.

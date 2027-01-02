@@ -6,7 +6,7 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// What the Settings page sets, kept between launches in user://settings.cfg: camera distance, mouse look sensitivity,
-    /// music volume, and the pitch and look inverts; and the bots' difficulty, picked where a match is set up, whether the host's lobby covers the public address, and how much scenery is drawn. (Keybinds saves its own page.)
+    /// music volume, and the pitch and look inverts; and the bots' difficulty, picked where a match is set up, whether the host's lobby covers the public address, and the graphics (<see cref="Graphics"/>). (Keybinds saves its own page.)
     /// </summary>
     public static class PlayerSettings
     {
@@ -17,14 +17,14 @@ namespace AllTheCircles.Game
 
         public static bool HideAddress; // the host lobby's public address, for streams and screenshots
 
-        public static bool SimpleScenery; // for a slow graphics card: no standing trees, no land mirrored in the water
+        public static bool SimpleGraphics; // for a PC without a graphics card; takes effect at the next launch
 
         private static bool _loaded;
         private static (float, float, float, bool, bool, bool, int, bool, bool) _saved, _last;
         private static float _still;
 
         private static (float, float, float, bool, bool, bool, int, bool, bool) Now =>
-            (CameraTuning.Distance, MouseSensitivity, Music.Volume, FlightControls.InvertPitch, ChaseCamera.InvertLookX, ChaseCamera.InvertLookY, BotLevel, HideAddress, SimpleScenery);
+            (CameraTuning.Distance, MouseSensitivity, Music.Volume, FlightControls.InvertPitch, ChaseCamera.InvertLookX, ChaseCamera.InvertLookY, BotLevel, HideAddress, SimpleGraphics);
 
         /// <summary>Once per launch; coming back from the flight test keeps what is set.</summary>
         public static void Load()
@@ -42,9 +42,10 @@ namespace AllTheCircles.Game
                 ChaseCamera.InvertLookY = Flag(f, "invert_look_y", ChaseCamera.InvertLookY);
                 BotLevel = Level(f, BotLevel);
                 HideAddress = Flag(f, "hide_address", HideAddress);
-                SimpleScenery = Flag(f, "simple_scenery", SimpleScenery);
+                SimpleGraphics = Flag(f, "simple_graphics", Flag(f, "simple_scenery", SimpleGraphics)); // the older, smaller choice was for slow PCs too
             }
             _saved = _last = Now;
+            Graphics.SaveRenderer(); // in step with the choice, also when that came from an older version's file
         }
 
         // A hand-edited or damaged value falls back to the default.
@@ -90,9 +91,10 @@ namespace AllTheCircles.Game
             f.SetValue(Section, "invert_look_y", ChaseCamera.InvertLookY);
             f.SetValue(Section, "bots", BotLevels.All[BotLevel].Name);
             f.SetValue(Section, "hide_address", HideAddress);
-            f.SetValue(Section, "simple_scenery", SimpleScenery);
+            f.SetValue(Section, "simple_graphics", SimpleGraphics);
             var err = f.Save(SavePath);
             if (err != Error.Ok) GD.PushWarning($"Could not save {SavePath}: {err}");
+            Graphics.SaveRenderer();
         }
     }
 }

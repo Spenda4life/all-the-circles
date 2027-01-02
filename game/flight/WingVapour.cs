@@ -32,9 +32,9 @@ namespace AllTheCircles.Game
         {
             string key = model ?? $"{rootLE}{tipLE}";
             if (!Shapes.TryGetValue(key, out var shape)) Shapes[key] = shape = new Shape(model, rootLE, rootChord, tipLE, tipChord);
-            _shader ??= new Shader { Code = Code };
+            _shader ??= new Shader { Code = Graphics.Simple ? SheetCode : Code };
             var mat = new ShaderMaterial { Shader = _shader, RenderPriority = 1 }; // after the heat haze, which redraws the screen without it
-            mat.SetShaderParameter("noise", _noise ??= Noise());
+            if (!Graphics.Simple) mat.SetShaderParameter("noise", _noise ??= Noise());
             mat.SetShaderParameter("map", shape.Map);
             mat.SetShaderParameter("map_box", new Vector4(shape.MaxX, shape.Z0, shape.Z1, 0f));
             var v = new WingVapour
@@ -75,6 +75,7 @@ namespace AllTheCircles.Game
 
         private void UseHull(bool big)
         {
+            if (Graphics.Simple) { Mesh ??= _sheet ??= Sheet(); return; }
             if (Mesh != null && big == _big) return;
             _big = big;
             var hull = big ? _shape.StallHull : _shape.WingHull;
@@ -311,6 +312,51 @@ namespace AllTheCircles.Game
         }
 
         private static float Fade(float t) => t * t * t * (t * (t * 6f - 15f) + 10f);
+
+        // ------------------------------------------------------------------ for Graphics.Simple
+
+        private static ArrayMesh _sheet;
+
+        /// <summary>A flat net over each wing, one unit long and wide; the shader lays it on the cloud.</summary>
+        private static ArrayMesh Sheet()
+        {
+            const int across = 12, back = 20;
+            var b = new MeshBuilder();
+            foreach (int side in new[] { -1, 1 })
+            {
+                var at = new int[across + 1, back + 1];
+                for (int i = 0; i <= across; i++) for (int j = 0; j <= back; j++) at[i, j] = b.Add(new Vector3(side * i / (float)across, 0f, j / (float)back), Colors.White);
+                for (int i = 0; i < across; i++) for (int j = 0; j < back; j++) b.Quad(at[i, j], at[i + 1, j], at[i + 1, j + 1], at[i, j + 1], Vector3.Up);
+            }
+            var mesh = b.Build();
+            mesh.CustomAabb = new Aabb(new Vector3(-9f, -4f, -12f), new Vector3(18f, 10f, 28f));
+            return mesh;
+        }
+
+        /// <summary>The cloud as one see-through sheet at half its height, from the same map: no walk through it and no look at the screen's depth.</summary>
+        private const string SheetCode = @"
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform sampler2D map : filter_linear, repeat_disable;
+uniform vec4 map_box;              // widest x, first z, last z
+uniform vec2 dose = vec2(0.0);     // wing cloud, stall cloud
+uniform float flow = 0.0;
+varying float thick;
+varying vec2 at;
+void vertex() {
+    float x = abs(VERTEX.x) * map_box.x;
+    vec4 m = textureLod(map, vec2(abs(VERTEX.x), VERTEX.z), 0.0);
+    at = vec2(x, mix(map_box.y, map_box.z, VERTEX.z));
+    float stall = dose.y * smoothstep(0.0, 0.8, m.a) * (1.0 - smoothstep(4.0, 8.5, m.a)) * smoothstep(0.1, 1.1, x) * (1.0 - smoothstep(map_box.x - 1.6, map_box.x - 0.4, x));
+    thick = max(m.b * clamp(dose.x * 1.95 - 0.65 * abs(VERTEX.x), 0.0, 1.05), stall * 1.1);
+    VERTEX = vec3(sign(VERTEX.x) * x, m.r + 0.06 + m.g * 0.45 + 0.6 * stall, at.y);
+}
+void fragment() {
+    float streaks = 0.86 + 0.14 * sin(at.x * 9.0 + sin(at.y * 1.3 - flow * 12.5664) * 1.2) * sin(at.y * 2.1 - flow * 25.1327 + at.x * 2.0);
+    ALBEDO = vec3(0.93, 0.95, 0.98);
+    ALPHA = clamp(thick * streaks, 0.0, 1.0) * 0.8;
+}
+";
 
         // ------------------------------------------------------------------ the shader
 
