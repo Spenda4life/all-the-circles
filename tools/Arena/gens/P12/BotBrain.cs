@@ -805,6 +805,11 @@ namespace AllTheCircles.Gens.P12
                 speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _over = SimMath.Angle(me.Forward, point) > 0.03f; _deep = true;
                 return point;
             }
+            if (Cfg.Now.WheelBack > 0f && Wheel(w, me, target, d, dir, out Vector3 round))
+            {
+                speed = best * Cfg.Now.WheelSpeed; burner = me.Speed < speed; maxG = me.Body.Fbw.MaxG;
+                return round;
+            }
             if (Cfg.Now.CutFrom > 0f && Cut(w, me, target, d, dir, out Vector3 across))
             {
                 speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG;
