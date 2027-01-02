@@ -27,7 +27,7 @@ namespace AllTheCircles.Gens.P12
     {
         private int _supFoe = -1, _revFoe = -1; private float _supUntil = -1f, _revUntil = -1f; private bool _weaves; private Aircraft _mate;
 
-        private static Aircraft Mate(World w, Aircraft me)
+        private static Aircraft NearMate(World w, Aircraft me)
         {
             Aircraft best = null; float near = float.MaxValue;
             foreach (var m in w.Aircraft) if (m != me && m.Alive && m.Team == me.Team && Vector3.DistanceSquared(m.Position, me.Position) is var d && d < near) { near = d; best = m; }
@@ -62,7 +62,7 @@ namespace AllTheCircles.Gens.P12
                 }
             }
             if (c.SupAt <= 0f) return null;
-            _mate = Mate(w, me);
+            _mate = NearMate(w, me);
             if (_mate == null || Vector3.Distance(_mate.Position, me.Position) > c.SupMate) return null;
             if (w.Time < _supUntil && See(w, _supFoe) is { Alive: true } held) return held;
             float soonest = c.SupAt; Aircraft worst = null; bool onMe = false;
@@ -89,7 +89,7 @@ namespace AllTheCircles.Gens.P12
         {
             var c = Cfg.Now; way = me.Forward; speed = 0f;
             if (!_team || c.WingBack <= 0f) return false;
-            var m = Mate(w, me); if (m == null || m.Id > me.Id) return false;
+            var m = NearMate(w, me); if (m == null || m.Id > me.Id) return false;
             foreach (var id in me.KnownContacts)
             {
                 var e = See(w, id); if (e == null || !e.Alive) continue;

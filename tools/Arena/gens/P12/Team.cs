@@ -44,8 +44,8 @@ namespace AllTheCircles.Gens.P12
                 }
                 Role = _own = new Role
                 {
-                    Altitude = rate ? c.OwnHighRate : vRate ? c.OwnHighVRate + rank * c.OwnStepVRate : c.OwnHighRadius, Lateral = (vRate ? c.OwnSideVRate : c.OwnSide) + (rank - mine * 0.5f) * (vRate ? c.OwnSpacingVRate : c.OwnSpacing),
-                    Trail = rate ? c.OwnTrailRate : vRate && rank > 0 && c.OwnTrailVRate > 0f ? rank * c.OwnTrailVRate : c.OwnTrailRadius, Speed = rate ? c.OwnSpeedRate : c.OwnSpeedRadius, Burner = rate ? c.OwnBurner : c.OwnBurnerRadius, CommitRange = (rate ? c.OwnCommitRate : c.OwnCommitRadius) is var own && own > 0f ? own : c.OwnCommit,
+                    Altitude = rate ? c.OwnHighRate + rank * c.OwnStepRate : vRate ? c.OwnHighVRate + rank * c.OwnStepVRate : c.OwnHighRadius, Lateral = (vRate ? c.OwnSideVRate : c.OwnSide) + (rank - mine * 0.5f) * (vRate ? c.OwnSpacingVRate : c.OwnSpacing),
+                    Trail = rate ? (rank > 0 && c.OwnTrail2Rate > 0f ? c.OwnTrail2Rate : c.OwnTrailRate) : vRate && rank > 0 && c.OwnTrailVRate > 0f ? rank * c.OwnTrailVRate : c.OwnTrailRadius, Speed = rate ? c.OwnSpeedRate : c.OwnSpeedRadius, Burner = rate ? c.OwnBurner : c.OwnBurnerRadius, CommitRange = (rate ? c.OwnCommitRate : c.OwnCommitRadius) is var own && own > 0f ? own : c.OwnCommit,
                     Behind = rate ? c.OwnBehindRate : c.OwnBehindRadius, CommitFromBehind = c.OwnRear,
                 };
             }
@@ -130,6 +130,7 @@ namespace AllTheCircles.Gens.P12
         private float TeamWorth(World w, Aircraft me, Aircraft t)
         {
             var c = Cfg.ForTeam?[(me.Type == AircraftType.RadiusJet ? 2 : 0) + (t.Type == AircraftType.RadiusJet ? 1 : 0)] ?? Cfg.Now; // TXR.TeamSave counts too
+            if (c.Two != null || c.Low != null) c = Role2(w, me, c);
             bool rate = me.Type == AircraftType.RateJet;
             float choose = rate && c.TeamChooseRate >= 0f ? c.TeamChooseRate : c.TeamChoose, rear = rate && c.TeamChooseRearRate >= 0f ? c.TeamChooseRearRate : c.TeamChooseRear;
             float threat = rate && c.TeamThreatRate >= 0f ? c.TeamThreatRate : c.TeamThreat;
@@ -142,7 +143,7 @@ namespace AllTheCircles.Gens.P12
             {
                 if (!m.Alive || m.Team != me.Team || m == me) continue;
                 Vector3 toMate = m.Position - t.Position;
-                if (toMate.Length() < c.TeamSaveRange && SimMath.Angle(t.Forward, toMate) < 0.7f) k *= c.TeamSave; // on a teammate, and not minding us
+                if (toMate.Length() < c.TeamSaveRange && SimMath.Angle(t.Forward, toMate) < 0.7f) k *= c.TeamSave * (c.TeamGuard != 1f ? SimMath.Lerp(c.TeamGuard, 1f, SimMath.Clamp01(m.Flares / (float)Math.Max(m.Def.Flares, 1))) : 1f); // on a teammate, and not minding us
                 if (LooksOn(w, m)?.Id != t.Id) continue;
                 k *= c.TeamFocus;
                 if (Claim(m, t) < mine) k *= c.TeamSort; // theirs before it is ours
@@ -277,7 +278,7 @@ namespace AllTheCircles.Gens.P12
             if (!_team || !c.TeamSnap && c.TeamLockAny <= 0f || w.Airfield != null) return;
             Aircraft best = target;
             int victim = c.VictimSeek > 0f || c.VictimLock != 1f ? Victim(w, me) : -1;
-            var mate = c.CoverSeek > 0f ? Mate(w, me) : null;
+            var mate = c.CoverSeek > 0f ? NearMate(w, me) : null;
             // the seeker alone, while we fly our own fight: for the one after our teammate, and for the one the team strips of its flares
             float More(Aircraft e) => (e.Id == victim ? c.VictimSeek : 0f) + (mate != null && After(e, mate, c) ? c.CoverSeek : 0f);
             float most = target != null ? Seeker(me, target) + c.TeamLockAny + More(target) : 0f;
@@ -298,7 +299,7 @@ namespace AllTheCircles.Gens.P12
         private static float Seeker(Aircraft me, Aircraft t)
         {
             Vector3 to = t.Position - me.Position;
-            if (Cfg.Now.LockReal > 0.5f) return Foresight.LockNow(SimMath.Angle(me.Forward, to), SimMath.Angle(me.Forward, t.Forward), to.Length());
+            if (Cfg.Now.LockNow > 0f) return World.InLockCone(me, t) ? World.AspectShare(SimMath.Angle(me.Forward, t.Forward)) : 0f;
             float x = 1f - SimMath.Angle(me.Forward, to) * SimMath.Rad2Deg / 20f;
             if (x <= 0f) return 0f;
             float r = 1f - SimMath.Angle(t.Forward, to) / MathF.PI;
@@ -424,8 +425,7 @@ namespace AllTheCircles.Gens.P12
                 float d = Math.Max(to.Length(), 1f);
                 Vector3 nose = m.Nose;
                 if (d < 1500f) v += _k.Gun * Gun(m, foe, nose, d, c);
-                float o = Quick.Acos(Vector3.Dot(nose, to) / d);
-                v += _k.Lock * (c.LockReal > 0.5f ? LockNow(o, Quick.Acos(Vector3.Dot(nose, foe.Nose)), d) : Lock(o, Quick.Acos(-Vector3.Dot(foe.Nose, to) / d)));
+                v += _k.Lock * (c.LockNow > 0f ? LockSoft(Quick.Acos(Vector3.Dot(nose, to) / d)) * NoseShare(nose, foe.Nose) : Lock(Quick.Acos(Vector3.Dot(nose, to) / d), Quick.Acos(-Vector3.Dot(foe.Nose, to) / d)));
             }
             return v * Help;
         }
@@ -443,7 +443,7 @@ namespace AllTheCircles.Gens.P12
                 float a = Quick.Acos(Vector3.Dot(mine, dir)), b = Quick.Acos(-Vector3.Dot(theirs, dir));
                 v -= c.TeamWary * _k.Angle * (1f - b / MathF.PI) / (1f + d / c.PlanNear);
                 if (d < 1500f) v += c.TeamPrey * _k.Gun * Gun(me, o, mine, d, c) - c.TeamGunned * _k.Threat * Gun(o, me, theirs, d, c);
-                if (c.LockReal > 0.5f || c.LockedReal > 0.5f) { float n = Quick.Acos(Vector3.Dot(mine, theirs)); v += c.TeamPrey * _k.Lock * LockNow(a, n, d) - c.TeamLocked * _k.Locked * LockNow(b, n, d); }
+                if (c.LockNow > 0f) v += (c.TeamPrey * _k.Lock * LockSoft(a) - 0.2f * c.TeamLocked * _k.Threat * LockSoft(b)) * NoseShare(mine, theirs);
                 else v += c.TeamPrey * _k.Lock * Lock(a, b) - 0.2f * c.TeamLocked * _k.Threat * Lock(b, a);
             }
             return v;

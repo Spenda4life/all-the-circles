@@ -268,6 +268,7 @@ namespace AllTheCircles.Gens.P12
             else if (_team && (Cfg.Now.Pin != null || Cfg.Now.Free != null) && Paired(w, me, target) is int part && part != 0 && (part > 0 ? Cfg.Now.Pin : Cfg.Now.Free) is Cfg mine) Cfg.Now = mine;
             else if (Cfg.Now.Ahead != null && !(Cfg.Now.AheadUntil > 0f && w.Time > Cfg.Now.AheadUntil) && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead;
             else if (fast) Cfg.Now = Cfg.Now.Fast;
+            else if (_team) Cfg.Now = Role2(w, me, Cfg.Now);
             Level = Cfg.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -350,14 +351,16 @@ namespace AllTheCircles.Gens.P12
             else
             {
                 bool power = Autopilot.NeedsPower(w, me);
-                if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
+                bool hot = Hot(me, target), cold = _evading && !(hot && Cfg.Now.HotEvade > 0f); // RateFight.cs
+                if (hot) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed * Cfg.Now.HotSpeed); }
+                if (cold) burner = false; // whatever the fight, the plan or the formation wanted
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
                 // Cruise power is still too much to keep station or hold a cruise with, and nothing but the speed brake is less: tap it.
                 if ((brake || cruising && me.Speed > speed + SimConfig.BotBrakeOver) && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
-                else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(My(me).ColdMerge > 0f && ColdPass(w, me)) && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
+                else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(My(me).ColdMerge > 0f && ColdPass(w, me)) && !(Style.Tactics && !hot && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
                 if (Gates && !power && Cfg.Now.GateCool > 0f && input.HoldTurn && !input.OverPull && input.Pitch >= 0.95f && me.Speed > me.Body.GateTurn.Speed * Cfg.Now.GateCool) input.Throttle = Math.Min(input.Throttle, 0f);
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
-                if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
+                if (cold && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
             }
         }
 
@@ -645,7 +648,7 @@ namespace AllTheCircles.Gens.P12
                 if (me.Missiles <= my.DryKeep) return false;
             }
             if (_pointing && Cfg.Now.PointFire > 0f && me.Lock >= Cfg.Now.PointFire) return true;
-            if (_team && Cfg.Now.CoverLock > 0f && me.Lock >= Cfg.Now.CoverLock && Mate(w, me) is { } covered && After(t, covered, Cfg.Now)) return true;
+            if (_team && Cfg.Now.CoverLock > 0f && me.Lock >= Cfg.Now.CoverLock && NearMate(w, me) is { } covered && After(t, covered, Cfg.Now)) return true;
             float pile = _team && Cfg.Now.TeamPile != 1f && TeamMissilesOn(w, me, t) > MissilesOn(w, me, t) ? Cfg.Now.TeamPile : 1f;
             if (_team && Cfg.Now.VictimLock != 1f && !Duel(w, me, 2f) && Victim(w, me) != t.Id) pile *= Cfg.Now.VictimLock;
             if (Eyes.Read(me.Lock, t.Id, me.Missiles, Cfg.ShotBlur) < pile * (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
@@ -819,10 +822,16 @@ namespace AllTheCircles.Gens.P12
                 return SimMath.SafeNormalize(_mate.Position + _mate.Velocity * Math.Min(Vector3.Distance(_mate.Position, me.Position) / 400f, 3f) - me.Position, me.Forward);
             }
             if (Cfg.Now.WingBack > 0f && Wing(w, me, target, out Vector3 wing, out float keep)) { speed = keep; burner = me.Speed < keep; maxG = me.Body.Fbw.MaxG; return wing; }
+            if (PairMove(w, me, target, d, dir, out Vector3 paired, out bool soft, out bool cold)) { speed = 1000f; burner = !cold; maxG = soft ? 5f : me.Body.Fbw.MaxG; return paired; }
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
             if (Cfg.Now.SideRange > 0f && SideBreak(w, me, target, lead, out Vector3 broke)) { speed = best * Cfg.Now.SideSpeed; burner = me.Speed < speed; maxG = me.Body.Fbw.MaxG; return broke; }
             if (Cfg.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }
             if (Cfg.Now.RunFast > 0f && RunOut(w, me, target, d, dir, out Vector3 run1)) { speed = 1000f; burner = true; maxG = Cfg.Now.RunPull; return run1; }
+            if (Cfg.Now.SlipFrom > 0f || Cfg.Now.ZoomAt > 0f || Cfg.Now.DenyOff > 0f)
+            {
+                float most = 1f;
+                if (RateFight(w, me, target, d, dir, ref most, out Vector3 own1)) { speed = 1000f; burner = true; maxG = most; return own1; }
+            }
             if (Cfg.Now.InWide > 0f && Aside(me, target, d, dir, out Vector3 aside)) { speed = 1000f; burner = me.Speed < best; maxG = me.Body.Fbw.MaxG; return aside; }
             if (Cfg.Now.PointFrom > 0f && Point(w, me, target, lead, d, dir, out Vector3 point))
             {
