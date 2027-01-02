@@ -10,7 +10,7 @@ def run(a):
     s,f=a
     p=s if '@' in s else 'P12@'+s
     fo=T+f+'.txt' if '@' not in f else f
-    o=subprocess.run(['dotnet',os.environ.get('DLL','/tmp/binB/Arena.dll'),'style',p,fo,'--size','2','--seeds',n,'--from',fr],capture_output=True,text=True,env=env).stdout
+    o=subprocess.run(['dotnet',os.environ.get('DLL','/tmp/binC/Arena.dll'),'style',p,fo,'--size','2','--seeds',n,'--from',fr],capture_output=True,text=True,env=env).stdout
     m=re.search(r'wins ([\d.]+) .*\((\d+) fights',o)
     if not m: return s,f,None,o,0
     g=re.findall(r'two-circle (\d+) ±\d+ of 100 \((\d+)\)',o); c=re.findall(r'one-circle (\d+) ±\d+ of 100 \((\d+)\)',o)
