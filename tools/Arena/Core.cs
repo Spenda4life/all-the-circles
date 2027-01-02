@@ -141,7 +141,9 @@ namespace AllTheCircles.Arena
             Stall = Env("ARENA_STALL", -1f),
             // In team matches the share of the score that goes by how many of each side are left, not only by who won: the same
             // question with less noise in it, so fewer matches tell two bots apart.
-            LeftShare = Env("ARENA_LEFT", 0f);
+            LeftShare = Env("ARENA_LEFT", 0f),
+            // 1v1: the share of the score that goes by whose gun hit more: the same question with less noise in it while one side loses most fights.
+            HitShare = Env("ARENA_HITS", 0f);
         // Owner, 2026-12-30: time offensive against defensive counts in training. A fight all offensive is worth this much more, one all defensive as much less.
         private static readonly float PosWorth = Env("ARENA_POS", 0f);
         // ARENA_GAIN: what the two-circle position gains are worth, ours less theirs over all of them (and 2, so a lone one counts little), for the rate jet's goal there.
@@ -158,6 +160,11 @@ namespace AllTheCircles.Arena
         /// <summary>A training set (Bout.Perch): what it was worth to the attacker, and which team that was; -1: a whole match.</summary>
         public int Attacker = -1; public float Worth;
         public float Score(int team)
+        {
+            float s = Plain(team);
+            return HitShare > 0f && Size == 1 && Attacker < 0 ? s + HitShare * (0.5f + 0.5f * MathF.Tanh((Hits[team] - Hits[1 - team]) / 25f) - s) : s;
+        }
+        private float Plain(int team)
         {
             if (Attacker >= 0) return team == Attacker ? Worth : 1f - Worth;
             float edge = PosWorth > 0f ? PosWorth * Edge(team) : 0f;

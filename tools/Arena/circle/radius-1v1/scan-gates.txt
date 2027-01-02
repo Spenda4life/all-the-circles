@@ -1,0 +1,23 @@
+== scan after the gate fix
+20.2 ±3.2  | kills by gun 47:356  missile 39:49 | lost to ground 3:5  SAM 67:27  mid-air 8:8 (with a teammate 0:0) | missiles fired 987:1440  gun hits 5487:11909 SAM 67:27 median 352 s behind 58:227 od 7:2 | -
+16.8 ±5.2  | kills by gun 15:117  missile 7:20 | lost to ground 2:1  SAM 27:10  mid-air 1:1 (with a teammate 0:0) | missiles fired 311:462  gun hits 1948:3899 SAM 27:10 median 377 s behind 16:78 od 7:2 | -
+14.5 ±4.9  | kills by gun 10:134  missile 9:21 | lost to ground 4:1  SAM 12:9  mid-air 0:0 (with a teammate 0:0) | missiles fired 304:489  gun hits 1672:4150 SAM 12:9 median 322 s behind 14:77 od 7:2 | XR.GateCool=1.3
+16.0 ±5.1  | kills by gun 14:142  missile 11:18 | lost to ground 3:1  SAM 5:6  mid-air 0:0 (with a teammate 0:0) | missiles fired 280:486  gun hits 1509:4320 SAM 5:6 median 294 s behind 18:85 od 7:3 | XR.GateCool=1.1
+12.8 ±4.6  | kills by gun 9:133  missile 8:21 | lost to ground 2:2  SAM 18:7  mid-air 1:1 (with a teammate 0:0) | missiles fired 253:474  gun hits 1426:4253 SAM 18:7 median 287 s behind 11:69 od 7:3 | XR.ArriveSpeed=1.2
+28.3 ±6.2  | kills by gun 14:90  missile 21:24 | lost to ground 1:1  SAM 26:18  mid-air 5:5 (with a teammate 0:0) | missiles fired 348:405  gun hits 1889:3504 SAM 26:18 median 389 s behind 25:54 od 7:2 | XR.ArriveSpeed=1,XR.PassAngle=0
+28.8 ±6.2  | kills by gun 18:81  missile 14:24 | lost to ground 0:1  SAM 34:21  mid-air 7:7 (with a teammate 0:0) | missiles fired 337:414  gun hits 2279:3276 SAM 34:21 median 513 s behind 20:53 od 6:2 | XR.PassAngle=0
+18.3 ±5.3  | kills by gun 13:104  missile 10:29 | lost to ground 4:4  SAM 26:9  mid-air 1:1 (with a teammate 0:0) | missiles fired 362:504  gun hits 1656:3540 SAM 26:9 median 349 s behind 17:75 od 11:2 | XR.Fast.WEnergy=10,XR.Fast.WZone=3
+15.3 ±5.0  | kills by gun 9:118  missile 17:20 | lost to ground 14:1  SAM 17:3  mid-air 1:1 (with a teammate 0:0) | missiles fired 310:514  gun hits 1114:3788 SAM 17:3 median 233 s behind 20:81 od 11:4 | XR.Fast.WEnergy=10,XR.Fast.WZone=3,XR.GateCool=1.3
+8.5 ±3.9  | kills by gun 3:117  missile 9:55 | lost to ground 1:2  SAM 10:3  mid-air 0:0 (with a teammate 0:0) | missiles fired 205:556  gun hits 993:3853 SAM 10:3 median 271 s behind 12:61 od 5:3 | XR.Fast.SpeedWant=0.9
+25.3 ±6.0  | kills by gun 22:126  missile 13:8 | lost to ground 2:0  SAM 12:14  mid-air 3:3 (with a teammate 0:0) | missiles fired 421:427  gun hits 1938:3956 SAM 12:14 median 326 s behind 28:83 od 9:3 | XR.Fast.SpeedWant=1.3
+9.5 ±4.1  | kills by gun 10:144  missile 5:31 | lost to ground 3:0  SAM 3:4  mid-air 0:0 (with a teammate 0:0) | missiles fired 350:483  gun hits 1308:4243 SAM 3:4 median 268 s behind 11:84 od 7:3 | XR.Fast.OutSlow=0
+20.0 ±5.5  | kills by gun 18:125  missile 10:15 | lost to ground 2:1  SAM 17:10  mid-air 2:2 (with a teammate 0:0) | missiles fired 294:473  gun hits 1890:4001 SAM 17:10 median 349 s behind 20:75 od 7:2 | XR.Fast.OutNose=60
+20.5 ±5.6  | kills by gun 21:123  missile 11:23 | lost to ground 2:0  SAM 10:8  mid-air 2:2 (with a teammate 0:0) | missiles fired 283:467  gun hits 1883:4068 SAM 10:8 median 338 s behind 26:67 od 7:2 | @shot-700-0.6
+17.0 ±5.1  | kills by gun 12:117  missile 12:28 | lost to ground 0:2  SAM 19:6  mid-air 4:4 (with a teammate 0:0) | missiles fired 253:546  gun hits 1649:3813 SAM 19:6 median 321 s behind 23:89 od 7:3 | XR.Fast.WGun=8
+19.5 ±5.5  | kills by gun 23:109  missile 6:24 | lost to ground 3:2  SAM 25:8  mid-air 0:0 (with a teammate 0:0) | missiles fired 345:444  gun hits 2082:3818 SAM 25:8 median 359 s behind 21:73 od 7:2 | XR.GunRange=800,XR.CashRange=800
+19.5 ±5.5  | kills by gun 22:108  missile 6:15 | lost to ground 2:0  SAM 35:10  mid-air 2:2 (with a teammate 0:0) | missiles fired 452:449  gun hits 2178:3845 SAM 35:10 median 409 s behind 18:59 od 12:2 | XR.CutFrom=0
+== fresh count, 400 fights a row
+23.9 ±4.2  | kills by gun 45:226  missile 26:33 | lost to ground 1:0  SAM 44:24  mid-air 1:1 (with a teammate 0:0) | missiles fired 677:906  gun hits 3923:7801 SAM 44:24 median 356 s behind 43:140 od 7:2 | -
+25.9 ±4.2  | kills by gun 44:216  missile 27:32 | lost to ground 5:2  SAM 38:25  mid-air 11:11 (with a teammate 0:0) | missiles fired 773:909  gun hits 3973:7361 SAM 38:25 median 334 s behind 53:174 od 9:3 | @d1
+42.1 ±4.8  | kills by gun 64:146  missile 32:12 | lost to ground 5:3  SAM 65:66  mid-air 7:7 (with a teammate 0:0) | missiles fired 1051:658  gun hits 3527:5333 SAM 65:66 median 446 s behind 85:137 od 15:2 | @r1
+13.9 ±3.4  | kills by gun 23:270  missile 23:65 | lost to ground 7:2  SAM 1:6  mid-air 3:3 (with a teammate 0:0) | missiles fired 483:957  gun hits 2157:7885 SAM 1:6 median 234 s behind 37:119 od 8:4 | @team

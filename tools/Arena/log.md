@@ -692,3 +692,18 @@ Stopped 21:28 UTC at Michael's word: no bot training until the new pull is settl
 Main merged: best rate and best radius gates, the heavier radius jet, thrust by weight. `BOT_GATES=1` replaces `BOT_BEST_TURN`. The look ahead flies the gates too, with the computer's throttle and the radius gate after the limiter was off: 3 s ahead it is off by about as much as the old one was (rate jet, chase moves: 45 m of 675, was 51 of 653; limiter off 125, was 103). `style` flies both seats now.
 
 Before the burner fix (29a76d8), 100 to 200 fights: radius pair v R22 29 wins, with txr-team 22: the old pull's big gain did not carry over. Nor did the cold engine or TRX-a1 (threads' counts). All dropped and counted again on d1be96e (PR 338, a gate never touches the burner); new number `GateCool`.
+
+### Counts on d1be96e, 300 fights each 2v2 and 1v1, 200 each `style` (2027-01-01 23:00)
+
+Radius jet's wins. 2v2 v R22: start 15.7, with txr-team 17.7; v R22 with a cold engine 13.2 and 12.7 (all ±4). 1v1 v R22: start 22.0, with txr-team 26.2 (±5). Both old-pull gains are dropped.
+start.txt in every seat, rate jet's share, wins / two-circle / one-circle: 2v2 84.5 ±5.0 / 48 / 45; 1v1 79.3 ±5.6 / 28 / 24 (circles ±3). In 1v1 the radius jet gains over 70 of 100 positions and has 13 gun kills to 116: in two-circle turns it flies 306 kt against 560 at nearly the same turn rate, so the rate jet draws out of the gun's 2,000 ft.
+
+Gun reach as a game change, same fights, both jets, the bots' GunRange raised with it:
+
+| Gun.FarRange | 2v2 wins / two / one | 1v1 wins / two / one | 1v1 gun kills rate:radius |
+|---|---|---|---|
+| 610 m (today) | 84.5 / 48 / 45 | 79.3 / 28 / 24 | 116:13 |
+| 900 m | 71.8 / 47 / 42 | 62.8 / 27 / 24 | 96:55 |
+| 1,200 m | 65.5 / 45 / 41 | 58.8 / 27 / 24 | 87:65 |
+
+It moves the wins and leaves the circles. Untrained bots on both sides.
