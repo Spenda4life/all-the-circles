@@ -247,6 +247,7 @@ namespace AllTheCircles.Gens.P12
             Cfg.Now = _against ?? Cfg;
             bool fast = Cfg.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
             if (Cfg.Now.Tail != null && (OnTail(me, target) || Cfg.Now.TailAny > 0f && _team && AnyOnTail(w, me))) Cfg.Now = Cfg.Now.Tail;
+            else if (_team && (Cfg.Now.Pin != null || Cfg.Now.Free != null) && Paired(w, me, target) is int part && part != 0 && (part > 0 ? Cfg.Now.Pin : Cfg.Now.Free) is Cfg mine) Cfg.Now = mine;
             else if (Cfg.Now.Ahead != null && !(Cfg.Now.AheadUntil > 0f && w.Time > Cfg.Now.AheadUntil) && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead;
             else if (fast) Cfg.Now = Cfg.Now.Fast;
             Level = Cfg.Now.Level;

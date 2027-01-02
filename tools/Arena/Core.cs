@@ -153,6 +153,8 @@ namespace AllTheCircles.Arena
         public int[] Behind = new int[2], Side = new int[2], Front = new int[2];
         /// <summary>A training set (Bout.Perch): what it was worth to the attacker, and which team that was; -1: a whole match.</summary>
         public int Attacker = -1; public float Worth;
+        /// <summary>Michael, 2027-01-02: a fight that ends in a draw, or in which a SAM site took a jet, says nothing about the jets and is left out of the count.</summary>
+        public bool Counts => Winner >= 0 && Sams[0] + Sams[1] == 0;
         public float Score(int team)
         {
             float s = Plain(team);
@@ -173,6 +175,7 @@ namespace AllTheCircles.Arena
 
     public static class Flier
     {
+        private static readonly bool Clean = Environment.GetEnvironmentVariable("ARENA_CLEAN") == "1"; // ends a fight at the first jet lost to a SAM site: it is left out of the count (Result.Counts)
         public static float Longest = float.TryParse(Environment.GetEnvironmentVariable("ARENA_LONGEST"), NumberStyles.Float, CultureInfo.InvariantCulture, out var most) ? most : 1800f; // s; shorter only while evolving: an undecided fight counts half
 
         public static World Build(Bout b, Terrain terrain)
@@ -232,6 +235,7 @@ namespace AllTheCircles.Arena
             var r = new Result();
             var from = new Dictionary<(int, int), float>();
             static float Tail(World w, int me, int t) => SimMath.Angle(w.Get(t).Forward, w.Get(t).Position - w.Get(me).Position);
+            bool stop = false;
             while (w.State == MatchState.Running && w.Time < Longest)
             {
                 w.Tick(SimConfig.Dt);
@@ -251,10 +255,11 @@ namespace AllTheCircles.Arena
                         if (e.Text.EndsWith("guns") && SimMath.Angle(w.Get(e.ActorId).Forward, w.Get(e.TargetId).Forward) > 2.1f) r.HeadOn[w.Get(e.ActorId).Team]++; // 120 deg, as in Advantage
                     }
                     else if (e.Text.Contains("collided with")) { r.MidAirs[down]++; foreach (var o in w.Aircraft) if (o != w.Get(e.TargetId) && o.Team == down && System.Numerics.Vector3.Distance(o.Position, w.Get(e.TargetId).Position) < 60f && !w.Aircraft.Any(x => x.Team != down && System.Numerics.Vector3.Distance(x.Position, w.Get(e.TargetId).Position) < 40f)) { r.OwnMidAirs[down]++; break; } }
-                    else if (w.Get(e.TargetId).DeathCause == World.SamKill) r.Sams[down]++;
+                    else if (w.Get(e.TargetId).DeathCause == World.SamKill) { r.Sams[down]++; if (Clean) stop = true; }
                     else r.Crashes[down]++;
                 }
                 w.Events.Clear();
+                if (stop) break;
                 if (hash && w.Ticks % 60 == 0) foreach (var a in w.Aircraft) r.Hash = (r.Hash ^ BitConverter.SingleToUInt32Bits(a.Position.X) ^ ((ulong)BitConverter.SingleToUInt32Bits(a.Position.Y) << 20)) * 1099511628211UL;
             }
             r.Winner = w.Winner; r.Time = w.Time; r.Size = b.Size;

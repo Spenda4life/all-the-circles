@@ -28,6 +28,12 @@ namespace AllTheCircles.Arena
             }
             var clean = Enumerable.Range(0, r.Length / 2).Where(i => r[2 * i].MidAirs.Sum() + r[2 * i + 1].MidAirs.Sum() == 0).Select(i => Pair(2 * i)).ToList();
             if (clean.Count > 1 && clean.Count < r.Length / 2) Console.WriteLine($"   without the pairs of fights with a collision {Share.Of(clean)} of {2 * clean.Count}");
+            var fair = r.Select((x, i) => (x, i)).Where(t => t.x.Counts).ToList();
+            if (fair.Count > 0)
+            {
+                double p = fair.Average(t => t.x.Winner == t.i % 2 ? 1.0 : 0.0);
+                Console.WriteLine($"   fair: {100 * p:0.0} ±{196 * Math.Sqrt(Math.Max(p * (1 - p), 0.01) / fair.Count):0.0} % of {fair.Count}, left out {r.Count(x => x.Winner < 0 && x.Sams.Sum() == 0)} draws and {r.Count(x => x.Sams.Sum() > 0)} with a SAM loss");
+            }
             int For(Func<Result, int[]> of) => r.Select((x, i) => of(x)[i % 2]).Sum();
             int Against(Func<Result, int[]> of) => r.Select((x, i) => of(x)[1 - i % 2]).Sum();
             string Both(Func<Result, int[]> of) => $"{For(of)}:{Against(of)}";

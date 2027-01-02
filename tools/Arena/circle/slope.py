@@ -15,7 +15,9 @@ for f in files:
     # win, kills ahead, and gun hits ahead (the least luck, the least to the point)
     y = np.stack([d[:, 1], d[:, 2], np.tanh((d[:, 3] - d[:, 4]) / 40.0)], 1)
     # both seats of a seed are one draw
-    X.append((u[0::2] + u[1::2]) / 2); Y.append((y[0::2] + y[1::2]) / 2); foe += list(d[0::2, 0])
+    # a draw or a SAM loss is left out (nan)
+    y[np.isnan(d[:, 1])] = np.nan; print(f'left out {int(np.isnan(d[:, 1]).sum())} of {len(d)} fights')
+    ok = ~np.isnan(d[:, 1]).reshape(-1, 2).all(1); Y.append(np.nanmean(np.stack([y[0::2], y[1::2]])[:, ok], 0)); X.append(((u[0::2] + u[1::2]) / 2)[ok]); foe += list(d[0::2, 0][ok])
 X, Y, foe = np.vstack(X), np.vstack(Y), np.array(foe)
 print(f"{len(X)} seeds; wins {100*Y[:,0].mean():.1f}, left {Y[:,1].mean():+.3f}, hits {Y[:,2].mean():+.3f}")
 w = [float(v) for v in os.environ.get('WEIGHTS', '0.5,0.35,0.15').split(',')]
