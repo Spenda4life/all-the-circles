@@ -18,6 +18,8 @@ The three jet changes: rate jet may pull 11 g (9.5 today); a fast, hard turn cos
 Alone in 1v1: 89 / 35 / 32. Bots S and A: start.txt, and start with the trained radius pair and cold merge.
 With a longer gun, every GunRange line in the bots' file was raised to match.
 
+**Michael, 2027-01-02: no gun changes, and missiles stay 4 each.** The rows with the longer gun or 6 missiles are a record only.
+
 ## Screened once (bots S, seeds from 750001, chosen from, so a little flattering)
 
 | Change | 2v2 |
