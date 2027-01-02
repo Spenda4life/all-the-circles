@@ -35,6 +35,7 @@ namespace AllTheCircles.Gens.P12
         public float LeaveFor = 0f, LeaveOut = 0.5f, LeaveNose = 60f;
         public float TeamGap = 0f;        // s: no missile at one a teammate's went at less than this ago (a burst of flares serves for all that come together)
         public float LastKeep = 0f, LastLock = 300f; // the last this many missiles are kept while two enemies fly, unless the lock is this much
+        public float MatchTeam = 0f, MatchStep = 0f; // 1: OwnMatch in a team match too, the second of the pair (the higher number) this much over the first
         public float ArmWait = 0f;        // no missile that would be there sooner than this x its arming time (0: never asked; the bots fired from too near when it armed later)
         public float ShotRest = 0f;       // s between any two of this jet's own missiles, whoever they are for
         // The drag: the first of the two (the lower number, in front with OwnTrail) doesn't turn at the pass but flies on for DragFor s: who turns after it shows its tail to the second. Over once no enemy within DragFar m has its nose within DragNose deg of it, after DragMin s.
@@ -59,6 +60,9 @@ namespace AllTheCircles.Gens.P12
                 if (See(w, id) is Aircraft e && e.Alive && e != target && e.Id != target.Id && Vector3.Distance(e.Position, me.Position) is float d && d < near) { near = d; best = e; }
             return best;
         }
+
+        private static float MatchOver(World w, Aircraft me) =>
+            Cfg.Now.OwnMatchOver + (Cfg.Now.MatchStep != 0f && Mate(w, me) is Aircraft m && m.Id < me.Id ? Cfg.Now.MatchStep : 0f);
 
         private Cfg Role2(World w, Aircraft me, Cfg c)
         {
