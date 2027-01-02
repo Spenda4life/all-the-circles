@@ -267,6 +267,7 @@ namespace AllTheCircles.Gens.P12
             else if (_team && (Cfg.Now.Pin != null || Cfg.Now.Free != null) && Paired(w, me, target) is int part && part != 0 && (part > 0 ? Cfg.Now.Pin : Cfg.Now.Free) is Cfg mine) Cfg.Now = mine;
             else if (Cfg.Now.Ahead != null && !(Cfg.Now.AheadUntil > 0f && w.Time > Cfg.Now.AheadUntil) && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead;
             else if (fast) Cfg.Now = Cfg.Now.Fast;
+            else if (_team) Cfg.Now = Role2(w, me, Cfg.Now);
             Level = Cfg.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -349,14 +350,16 @@ namespace AllTheCircles.Gens.P12
             else
             {
                 bool power = Autopilot.NeedsPower(w, me);
-                if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
+                bool hot = Hot(me, target), cold = _evading && !(hot && Cfg.Now.HotEvade > 0f); // RateFight.cs
+                if (hot) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed * Cfg.Now.HotSpeed); }
+                if (cold) burner = false; // whatever the fight, the plan or the formation wanted
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
                 // Cruise power is still too much to keep station or hold a cruise with, and nothing but the speed brake is less: tap it.
                 if ((brake || cruising && me.Speed > speed + SimConfig.BotBrakeOver) && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
-                else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(My(me).ColdMerge > 0f && ColdPass(w, me)) && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
+                else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(My(me).ColdMerge > 0f && ColdPass(w, me)) && !(Style.Tactics && !hot && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
                 if (Gates && !power && Cfg.Now.GateCool > 0f && input.HoldTurn && !input.OverPull && input.Pitch >= 0.95f && me.Speed > me.Body.GateTurn.Speed * Cfg.Now.GateCool) input.Throttle = Math.Min(input.Throttle, 0f);
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
-                if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
+                if (cold && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
             }
         }
 
@@ -575,7 +578,7 @@ namespace AllTheCircles.Gens.P12
             foreach (var m in me.AllIncoming)
             {
                 float t = Eyes.Read(m.TimeToImpact(me), m.Id, 0, Cfg.Now), d = Vector3.Distance(m.Position, me.Position), bar = Eyes.Read(m.Lock, m.Id, 1, Cfg.Now);
-                bool due = t < my.FlareFirst;
+                bool due = t < my.FlareFirst || d < my.FlareClose && m.Age < 1.5f;
                 if (!due && d < my.FlareFar)
                 {
                     float fed = WeaponDefs.Lock.HeatFeed * (me.Heat - 1f) * t; // what our heat adds on the way
@@ -682,7 +685,7 @@ namespace AllTheCircles.Gens.P12
         {
             var my = My(me);
             if (me.LockOnMe < my.PreLock || me.Incoming != null) return false;
-            bool On(Aircraft t) { if (t == null || !t.Alive) return false; Vector3 to = me.Position - t.Position; return to.Length() <= my.PreRange && SimMath.Angle(t.Forward, to) <= 20f * SimMath.Deg2Rad && (my.PreNose >= 180f || SimMath.Angle(me.Forward, -to) <= my.PreNose * SimMath.Deg2Rad); }
+            bool On(Aircraft t) { if (t == null || !t.Alive) return false; Vector3 to = me.Position - t.Position; return to.Length() <= my.PreRange && SimMath.Angle(t.Forward, to) <= my.PreCone * SimMath.Deg2Rad && (my.PreNose >= 180f || SimMath.Angle(me.Forward, -to) <= my.PreNose * SimMath.Deg2Rad); }
             bool on = On(PickTarget(w, me));
             if (!on && my.PreAny > 0f) foreach (var id in me.KnownContacts) if (On(See(w, id))) { on = true; break; }
             if (!on) return false;
@@ -810,10 +813,16 @@ namespace AllTheCircles.Gens.P12
                 over = SimMath.SafeNormalize(over.Length() < 0.1f ? me.Up - fwd * Vector3.Dot(me.Up, fwd) : over, me.Up);
                 return SimMath.Angle(me.Forward, dir) > 1.2f ? SimMath.SafeNormalize(over + fwd * 0.3f, over) : dir;
             }
+            if (PairMove(w, me, target, d, dir, out Vector3 paired, out bool soft, out bool cold)) { speed = 1000f; burner = !cold; maxG = soft ? 5f : me.Body.Fbw.MaxG; return paired; }
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
             if (Cfg.Now.SideRange > 0f && SideBreak(w, me, target, lead, out Vector3 broke)) { speed = best * Cfg.Now.SideSpeed; burner = me.Speed < speed; maxG = me.Body.Fbw.MaxG; return broke; }
             if (Cfg.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }
             if (Cfg.Now.RunFast > 0f && RunOut(w, me, target, d, dir, out Vector3 run1)) { speed = 1000f; burner = true; maxG = Cfg.Now.RunPull; return run1; }
+            if (Cfg.Now.SlipFrom > 0f || Cfg.Now.ZoomAt > 0f || Cfg.Now.DenyOff > 0f)
+            {
+                float most = 1f;
+                if (RateFight(w, me, target, d, dir, ref most, out Vector3 own1)) { speed = 1000f; burner = true; maxG = most; return own1; }
+            }
             if (Cfg.Now.InWide > 0f && Aside(me, target, d, dir, out Vector3 aside)) { speed = 1000f; burner = me.Speed < best; maxG = me.Body.Fbw.MaxG; return aside; }
             if (Cfg.Now.PointFrom > 0f && Point(w, me, target, lead, d, dir, out Vector3 point))
             {
@@ -833,7 +842,7 @@ namespace AllTheCircles.Gens.P12
             }
             if (Cfg.Now.NoseFor > 0f && NoseOn(w, me, target, d, dir, closing, best, out Vector3 first))
             {
-                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = true; _over = me.Speed > best * Cfg.Now.NoseFloor && _dark < Cfg.Now.DarkMost;
+                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = true; _over = Cfg.Now.NoseOver > 0f && me.Speed > best * Cfg.Now.NoseFloor && _dark < Cfg.Now.DarkMost;
                 return first;
             }
             if (Cfg.Now.LeadTime > 0f && LeadTurn(w, me, target, d, dir, closing, out Vector3 led))

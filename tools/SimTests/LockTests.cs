@@ -24,17 +24,61 @@ namespace AllTheCircles.Tests
             return (w, me, them);
         }
 
-        [TestCase(0f, 1f, TestName = "BuildsFastestFromDeadAstern")]
-        [TestCase(45f, 0.45f, TestName = "BuildsNearlyHalfHalfwayToTheBeam")]
-        [TestCase(90f, 0.17f, TestName = "BuildsSlowlyOnTheBeam")]
-        [TestCase(180f, 0.05f, TestName = "BuildsALittleHeadOn")]
-        public void TheRateFollowsTheAspectAndTheHeatMultipliesIt(float offTail, float share)
+        [TestCase(0f, 1f, TestName = "BuildsFastestNoseToTail")]
+        [TestCase(45f, 0.667f, TestName = "BuildsTwoThirdsAt45")]
+        [TestCase(90f, 0.333f, TestName = "BuildsAThirdCrossing")]
+        [TestCase(120f, 0.111f, TestName = "BuildsSlowlyAt120")]
+        [TestCase(135f, 0f, TestName = "NothingFrom135")]
+        [TestCase(180f, 0f, TestName = "NothingNoseToNose")]
+        public void TheRateFollowsTheAspectAngleAndTheHeatMultipliesIt(float aspect, float share)
         {
-            var (_, me, them) = Pair(offTail);
-            float cold = World.LockRate(me, them);
-            Assert.That(cold, Is.EqualTo(K.Build * share).Within(2.4f)); // the jets fly a few degrees nose up
-            them.Heat = 3f;
-            Assert.That(World.LockRate(me, them), Is.EqualTo(3f * cold).Within(0.01f));
+            var (_, me, them) = Pair(0f);
+            them.Body.Position = new Vector3(0, 5000, 1500); // inside 1 NM: the full rate
+            foreach (float offNose in new[] { 0f, 30f }) // the angle is from nose to nose, so where in the cone it sits changes nothing
+            {
+                me.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, offNose * SimMath.Deg2Rad), SimMath.Up);
+                them.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, (offNose + aspect) * SimMath.Deg2Rad), SimMath.Up);
+                them.Heat = 1f;
+                float cold = World.LockRate(me, them);
+                Assert.That(cold, Is.EqualTo(K.Build * share).Within(0.1f));
+                them.Heat = 3f;
+                Assert.That(World.LockRate(me, them), Is.EqualTo(3f * cold).Within(0.01f));
+            }
+        }
+
+        /// <summary>Owner, 2027-01-02: no lock from the front. What was built stays while it faces us, and drains once it is out of the cone.</summary>
+        [Test]
+        public void TurningToFaceUsStopsTheLockButKeepsIt()
+        {
+            var w = new World(1);
+            T.Park(w, 0);
+            var them = w.Spawn(AircraftType.RateJet, 1, new Vector3(0, 5000, 1500f), SimMath.Forward, 200f, new FixedPilot());
+            var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, 5000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Designated = them.Id + 1 } });
+            me.Frozen = them.Frozen = true;
+            T.Run(w, 1.5f);
+            float built = me.Lock;
+            Assert.That(built, Is.GreaterThan(K.Tone));
+            them.Rotation = SimMath.LookRotation(-SimMath.Forward, SimMath.Up);
+            T.Run(w, 1f);
+            Assert.That(me.Lock, Is.EqualTo(built).Within(1f));
+            me.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, (K.Cone + 5f) * SimMath.Deg2Rad), SimMath.Up);
+            T.Run(w, 1f);
+            Assert.That(me.Lock, Is.EqualTo(built - K.Drain).Within(1.5f));
+        }
+
+        /// <summary>Owner, 2027-01-02: a side profile should lock faster. It took 5.2 s before.</summary>
+        [Test]
+        public void TheToneComesInUnderThreeSecondsFromTheSide()
+        {
+            var w = new World(1);
+            T.Park(w, 0);
+            var them = w.Spawn(AircraftType.RateJet, 1, new Vector3(0, 5000, 1500f), SimMath.Right, 200f, new FixedPilot());
+            var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, 5000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Designated = them.Id + 1 } });
+            me.Frozen = them.Frozen = true;
+            T.Run(w, 2.5f);
+            Assert.That(me.LockProgress, Is.LessThan(1f));
+            T.Run(w, 0.3f);
+            Assert.That(me.LockProgress, Is.EqualTo(1f));
         }
 
         [Test]
@@ -75,17 +119,18 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheRateFallsAwayFromTheNoseToNothingPastTheCone()
+        public void AnywhereInTheConeIsAsGoodAsOnTheNose()
         {
             float Off(float deg)
             {
                 var (_, me, them) = Pair(0f);
                 me.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, deg * SimMath.Deg2Rad), SimMath.Up);
+                them.Rotation = me.Rotation; // the same aspect angle throughout
                 return World.LockRate(me, them);
             }
-            float on = Off(0f);
-            Assert.That(Off(K.Cone / 2f), Is.InRange(on * 0.2f, on * 0.4f), "halfway out");
-            Assert.That(Off(K.Cone - 0.5f), Is.InRange(on * 0.03f, on * 0.08f), "very slowly at the edge");
+            Assert.That(K.Cone, Is.EqualTo(35f));
+            Assert.That(Off(K.Cone / 2f), Is.EqualTo(Off(0f)).Within(0.01f));
+            Assert.That(Off(K.Cone - 0.5f), Is.EqualTo(Off(0f)).Within(0.01f), "off to the side costs nothing by itself");
             Assert.That(Off(K.Cone + 0.5f), Is.Zero);
         }
 
@@ -152,22 +197,22 @@ namespace AllTheCircles.Tests
             var pilot = new PlayerPilot();
             var me = T.Jet(w, 0, new Vector3(0, 5000, 0), SimMath.Forward, 230f, pilot);
             var astern = T.Jet(w, 1, new Vector3(-150, 5000, 2500), SimMath.Forward, 230f, new FixedPilot());
-            var headOn = T.Jet(w, 1, new Vector3(150, 5000, 2500), -SimMath.Forward, 230f, new FixedPilot());
+            var beam = T.Jet(w, 1, new Vector3(150, 5000, 2500), SimMath.Right, 230f, new FixedPilot());
             foreach (var a in w.Aircraft) a.Frozen = true;
             T.Run(w, 1f);
             Assert.That(me.LockTargetId, Is.EqualTo(-1), "nothing designated, nothing locked");
             Assert.That(me.Built, Is.Empty);
             Assert.That(w.ShotBlocker(me), Is.EqualTo("NO LOCK"));
 
-            pilot.DesignatedId = headOn.Id;
-            T.Run(w, 2f);
-            Assert.That(me.LockTargetId, Is.EqualTo(headOn.Id), "the pick, from ahead too");
-            Assert.That(me.Built.Keys, Is.EqualTo(new[] { headOn.Id }), "nothing on the other, though it shows its tail");
+            pilot.DesignatedId = beam.Id;
+            T.Run(w, 0.5f);
+            Assert.That(me.LockTargetId, Is.EqualTo(beam.Id), "the pick, from its side too");
+            Assert.That(me.Built.Keys, Is.EqualTo(new[] { beam.Id }), "nothing on the other, though it shows its tail");
 
             pilot.DesignatedId = astern.Id;
             T.Run(w, 1.6f); // the tone: no missile leaves without it
             Assert.That(me.LockTargetId, Is.EqualTo(astern.Id));
-            Assert.That(me.Built.ContainsKey(headOn.Id), Is.False, "the old pick's drained");
+            Assert.That(me.Built.ContainsKey(beam.Id), Is.False, "the old pick's drained");
             pilot.FireMissilePressed = true;
             T.Run(w, SimConfig.Dt);
             Assert.That(w.Missiles.Single().TargetId, Is.EqualTo(astern.Id), "and the missile goes to the pick");

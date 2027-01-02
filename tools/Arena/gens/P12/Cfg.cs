@@ -44,6 +44,7 @@ namespace AllTheCircles.Gens.P12
 
         public float CashRange = 1000f, CashAngle = 20f, CashFloor = 0f; // limiter off for the shot (BOT_GATES=1; a full pull is caught at a gate then): inside this range (m), with the nose this near the aim point (deg), above this x best turn speed
         public float GateCool = 0f;       // burner off on a full pull faster than this x the gate's speed, where the burner keeps the jet from slowing to it (low and fast it runs away); 0: never
+        public float PlanSell = 0f;       // 1: the look ahead thinks a move with the limiter off on to the end with it off (selling all the speed for the shot), not back on the limiter after PlanFirst; 2: and after every move
         public bool PlanCash = false;     // the look ahead knows of that: a chase inside CashRange and CashAngle pulls with the limiter off there too
         /// <summary>In a team match with one enemy left: fly the 1v1 numbers 0 never, 1 when this jet is alone too, 2 also with a teammate alive.</summary>
         public float SoloLast = 0f;
@@ -217,9 +218,33 @@ namespace AllTheCircles.Gens.P12
         public float GroundLead = 0f, GroundMiss = 60f; // s, m: pull up when flying on this long would leave no pull-up that clears the ground by this much; 0 s: the old margins (MinClearance)
         public float PlanReserve = 0f;    // m: a look ahead that ends with less than this in height over the ground and speed together counts against the move (slow and low it can't climb over the next slope); 0: off
         public float PlanFloor = 300f;    // m: a look ahead that comes nearer the ground than this counts against the move
+        /// <summary>FoeSeat 1: the guess at their move weighs it by what we would want in their jet against ours (our own numbers for that pairing), not by what we want in this one. 1v1 numbers only.</summary>
+        public float FoeSeat = 0f;
+        public Cfg Seat;
+        public Cfg Seated(Cfg o)
+        {
+            var c = Copy(); c.Seat = null;
+            c.WAngle = o.WAngle; c.WRange = o.WRange; c.WGun = o.WGun; c.WThreat = o.WThreat; c.WLock = o.WLock; c.WLocked = o.WLocked; c.WEnergy = o.WEnergy; c.WSpeed = o.WSpeed; c.WZone = o.WZone; c.WPast = o.WPast; c.ZoneAt = o.ZoneAt; c.ZoneWide = o.ZoneWide; c.PastTime = o.PastTime;
+            c.OffAngle = o.OffAngle; c.OffRange = o.OffRange; c.OffGun = o.OffGun; c.OffThreat = o.OffThreat; c.OffEnergy = o.OffEnergy; c.OffSpeed = o.OffSpeed;
+            c.DefAngle = o.DefAngle; c.DefRange = o.DefRange; c.DefGun = o.DefGun; c.DefThreat = o.DefThreat; c.DefEnergy = o.DefEnergy; c.DefSpeed = o.DefSpeed;
+            c.SpeedWant = o.SpeedWant; c.GunFar = o.GunFar; c.GunFade = o.GunFade; c.GunWide = o.GunWide; c.GunClose = o.GunClose; c.ThreatFar = o.ThreatFar; c.ThreatWide = o.ThreatWide; c.PlanNear = o.PlanNear; c.BurnBelow = o.BurnBelow; c.ThenKeep = o.ThenKeep; c.LagTime = o.LagTime; c.YoYo = o.YoYo; c.BotNoHeadOn = o.BotNoHeadOn;
+            return c;
+        }
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
+        // The gun as it is (Foresight.Hits): a round's chance to hit from the jet's size as seen from there, the cone, and the auto aim that only builds close behind. 0: the plain reckoning
+        // above (GunFar, GunFade, GunClose), which takes a head-on pass for as deadly as a seat behind them; 1: all of it; between: a mix. Ours, and theirs on us.
+        public float GunReal = 0f, ThreatReal = 0f;
+        // The lock by the rules of 2027-01-02 (Foresight.LockNow): the same anywhere in the cone, falling with the angle between the two noses to nothing at 135 deg, slower from farther. 0: the
+        // old reckoning (from behind, nose right on it); 1: all of it. Ours, and theirs on us.
+        public float LockReal = 0f, LockedReal = 0f;
+        // The bar itself, carried along each way looked at from where the HUD has it now: how full ours gets on them, and theirs on us, full at BarFull, counted as its square: the last of
+        // it is worth the most. 0: not thought of.
+        public float WBar = 0f, WBarred = 0f, BarFull = 60f;
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
+        /// <summary>1: what a lock is worth in the look ahead (WLock, WLocked), which enemy locks fastest and when to flare before a launch go by the lock rules since 2027-01-02:
+        /// a 35 deg cone with no aim penalty, by the angle between the two noses, none from 135 deg. 0: by the old ones (20 deg, mostly from behind), as every set before that was trained.</summary>
+        public float LockNow = 0f;
         public float WAngle = 1f, WRange = 0.1f, WGun = 3f, WThreat = 3f, WLock = 0.3f, WLocked = 0.3f, WEnergy = 0.2f, WSpeed = 0.5f;
         // x the weight above when it is winning (Off: its nose nearer them than theirs is to it) and when it is losing (Def)
         public float OffAngle = 1f, OffRange = 1f, OffGun = 1f, OffThreat = 1f, OffEnergy = 1f, OffSpeed = 1f;
@@ -317,6 +342,8 @@ namespace AllTheCircles.Gens.P12
         public float FlareHold = 100000f;  // m: a missile farther than this that has stopped closing gets no more flares
         public float PreLock = 1000f, PreRange = 1200f, PreKeep = 4f; // before a launch: enemy's lock on us, its distance, pairs to keep burning
         public float PreHold = 0f;         // 1: a button held before a launch stays held through it (no first look needed to start), for the shot from 600 m nose to nose that is there in a second
+        public float PreCone = 20f;        // deg: ...and for one with its nose this near us: its missiles see out to 35
+        public float FlareClose = 0f;      // m: a missile from nearer than this gets flares at once: its first second, swinging round, it hardly closes and its time to impact reads far too long; 0: by the time alone
         public float PreAny = 0f;          // 1: before a launch it minds every enemy near with its nose on us, not only the one it fights
         public float PreNose = 180f;       // deg: before a launch, only for an enemy this near our own nose: nose to nose the missile is there in a second, from behind there is time
         public float AlertLock = 1000f;    // with this much lock on us (the bar on the HUD) the pilot is watching for the launch, never looking away
@@ -348,11 +375,13 @@ namespace AllTheCircles.Gens.P12
                 all.For[i] = With(s.Part(Pairings[i]), all, when);
                 all.ForTeam[i] = With(s.Part("T" + Pairings[i]), all.For[i], when);
             }
+            int[] theirs = { 0, 2, 1, 3 };
+            for (int i = 0; i < 4; i++) foreach (var c in new[] { all.For[i], all.For[i].Tail, all.For[i].Ahead, all.For[i].Fast }) if (c != null && c.FoeSeat > 0f) c.Seat = c.Seated(all.For[theirs[i]]);
             return new BotBrain(seed, all);
         }
 
         // Numbers for a situation: an enemy on the tail, us on theirs, and an enemy that kept its speed.
-        private const string TailKey = "Tail.", AheadKey = "Ahead.", FastKey = "Fast.", PinKey = "Pin.", FreeKey = "Free.";
+        private const string TailKey = "Tail.", AheadKey = "Ahead.", FastKey = "Fast.", PinKey = "Pin.", FreeKey = "Free.", LowKey = "Low.", TwoKey = "Two.";
         private static bool Situation(string k) => k.StartsWith(TailKey, System.StringComparison.Ordinal) || k.StartsWith(AheadKey, System.StringComparison.Ordinal);
         private static AllTheCircles.Arena.Settings Pick(AllTheCircles.Arena.Settings s, System.Func<string, bool> which, int cut = 0)
         {
@@ -373,12 +402,12 @@ namespace AllTheCircles.Gens.P12
         }
         private static Cfg With(AllTheCircles.Arena.Settings s, Cfg under, AllTheCircles.Arena.Settings when)
         {
-            under = under.Copy(); under.Tail = under.Ahead = under.Fast = under.Pin = under.Free = null;
+            under = under.Copy(); under.Tail = under.Ahead = under.Fast = under.Pin = under.Free = under.Low = under.Two = null;
             when = Both(when, When(s));
-            var c = Pick(s, k => !Situation(k) && !k.StartsWith(FastKey, System.StringComparison.Ordinal) && !k.StartsWith(PinKey, System.StringComparison.Ordinal) && !k.StartsWith(FreeKey, System.StringComparison.Ordinal)).Fill(under);
+            var c = Pick(s, k => !Situation(k) && !k.StartsWith(FastKey, System.StringComparison.Ordinal) && !k.StartsWith(PinKey, System.StringComparison.Ordinal) && !k.StartsWith(FreeKey, System.StringComparison.Ordinal) && !k.StartsWith(LowKey, System.StringComparison.Ordinal) && !k.StartsWith(TwoKey, System.StringComparison.Ordinal)).Fill(under);
             var plain = c.Copy();
             Cfg On(string key, AllTheCircles.Arena.Settings of) { var n = Under(of, key); return n.Values.Count > 0 ? n.Fill(plain.Copy()) : null; }
-            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when); c.Fast = On(FastKey, s); c.Pin = On(PinKey, s); c.Free = On(FreeKey, s);
+            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when); c.Fast = On(FastKey, s); c.Pin = On(PinKey, s); c.Free = On(FreeKey, s); c.Low = On(LowKey, s); c.Two = On(TwoKey, s);
             return c;
         }
     }
