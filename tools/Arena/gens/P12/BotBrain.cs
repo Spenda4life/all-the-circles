@@ -271,6 +271,7 @@ namespace AllTheCircles.Gens.P12
             else if (Cfg.Now.Ahead != null && !(Cfg.Now.AheadUntil > 0f && w.Time > Cfg.Now.AheadUntil) && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead;
             else if (fast) Cfg.Now = Cfg.Now.Fast;
             else if (_team) Cfg.Now = Role2(w, me, Cfg.Now);
+            if (me.Missiles <= 0 && (_against ?? Cfg).Empty is Cfg empty) Cfg.Now = empty;
             Level = Cfg.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -647,6 +648,7 @@ namespace AllTheCircles.Gens.P12
         {
             var my = My(me);
             float d = Vector3.Distance(me.Position, t.Position);
+            if (me.Missiles <= Cfg.Now.EndCount && w.Time - _lastShot < Cfg.Now.EndLate) return LastShot(w, me, t, d);
             if (d < Cfg.Now.FireNear || SimMath.Angle(me.Forward, t.Position - me.Position) > Cfg.Now.FireNose * SimMath.Deg2Rad || t.Speed > t.BestTurnSpeed * Cfg.Now.FireFast) return false;
             if (Cfg.Now.FirePull > 0f && World.FlarePull(t) > Cfg.Now.FirePull) return false;
             if (Cfg.Now.FireTime > 0f)
