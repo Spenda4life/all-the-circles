@@ -3202,3 +3202,15 @@ Protocol 83, replay version 65. The radius jet is unchanged (281).
 - **No clouds (owner):** "you can just remove clouds for simple, that's probably better than solid clouds (that seems like a disadvantage)". The agent's first version had solid ones. Online, a Simple player now sees a jet that a cloud hides from a Normal player; nothing in the rules uses clouds.
 
 **Alternatives.** A page of separate settings (he asked for super simple). Lowering the resolution alone: the land's shader and the see-through clouds would still be most of the work.
+
+## 2027-01-02: One standard picture of the jets and their balance
+
+**Owner:** "a standardized way to convey each jet's setup", then "a single unified graphic"; on 2027-01-02 he marked up what is on it.
+
+**Decision (owner).** `tools/StatSheet/sheet.py` makes `overview.png` the same way for any version:
+- **Four balance bars:** 1v1 wins, 2v2 wins, two-circle, one-circle. No goal marks. Each count is 500 decided fights; draws and fights with a SAM kill are flown again.
+- **Under them,** which bots flew and how the circle bars are scored.
+- **The jets side by side:** best sustained rate and radius, Override rate and radius, top speed, g limits, thrust to weight, weight.
+- **Each jet has its own line of bots, by letter:** Rate Gen A and Radius Gen A first. Rate 22 and Radius 21, the Hard bots in the game, are the last with shared numbers.
+
+**Agent's calls.** The circle bars are the 1v1 figures; the 2v2 ones stay in `balance.json`. The balance is a data file, not flown by the script, since the count takes far longer than the picture. Chrome draws it, so Chrome and Pillow are needed to run it, not to build or play the game.

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Stat sheets of the two jets, as pictures, measured on any version of the game.
 
-    python3 tools/StatSheet/sheet.py OUTDIR "0.9.2=v0.9.2"                                     one version: overview.png (balance, both jets), a sheet a jet, and both side by side
-    python3 tools/StatSheet/sheet.py OUTDIR "0.9.2=v0.9.2" "Heavier radius jet=origin/main"    the same for the last one, and before and after for each jet that changed
+    python3 tools/StatSheet/sheet.py OUTDIR "0.9.3=v0.9.3"                                     one version: overview.png (balance, both jets), a sheet a jet, and both side by side
+    python3 tools/StatSheet/sheet.py OUTDIR "0.9.3=v0.9.3" "New jets=origin/main"    the same for the last one, and before and after for each jet that changed
 
 A version is the name on the sheet, then = and a git tag, branch or commit, or . for the files as they are here. From 0.9.2 on.
 Needs dotnet, Chrome or Chromium, and Pillow. The numbers come from Program.cs next to this, compiled with that version's sim/;
