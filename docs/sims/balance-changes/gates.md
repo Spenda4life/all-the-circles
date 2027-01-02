@@ -67,3 +67,16 @@ The radius pair starts from circle/radius-best.txt. Files and raw lines: tools/A
 - The rate pair's training score rose from 88 to 109, but the fresh count shows little of it in two-circle.
 - The trained radius pair does better in one-circle on today's jets (46 to 36) though it never trained on them. Rewarding each
   jet's own circle in training looks worth trying there.
+
+## The one-circle score on today's jets (2027-01-02): no gain
+
+Radius pair, 44 minutes (about 6,000 fights), 16 numbers, one-circle gains in the score, fights a SAM site decided left out. Flat.
+The trained numbers put on the newest radius pair (circle/radius-best.txt), main 028733b, about 310 fresh 2v2s a cell (seeds from
+780000001), rate jet's wins / two-circle / one-circle:
+
+| Rate pair | Newest radius pair | With the trained numbers |
+| --- | --- | --- |
+| circle/rate-best.txt | 78 / 60 / 46 | 72 / 63 / 47 |
+| R22 | 79 / 62 / 44 | 78 / 62 / 45 |
+
+Wins 3 points lower over both, within luck (about 5); one-circle no better. So the gain seen in txr1.txt did not repeat.
