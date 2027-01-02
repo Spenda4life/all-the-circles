@@ -252,6 +252,7 @@ namespace AllTheCircles.Gens.P12
             var target = PickTarget(w, me) ?? Tally(w);
             if (_team && target != null && w.Airfield == null) target = Chaser(w, me, target) ?? target;
             if (target != null && w.Airfield == null) target = Attacker(w, me, target) ?? target;
+            if (_team && target != null && w.Airfield == null) target = Support(w, me, target) ?? target;
             if (_team && w.Airfield == null) WatchChase(w, me, target);
             if (w.Airfield == null && target != null && (_against ?? Cfg).BreakAt > 0f) target = BreakInto(w, me, target, _against ?? Cfg) ?? target;
             _onto = target?.Id ?? -1;
@@ -644,7 +645,9 @@ namespace AllTheCircles.Gens.P12
                 if (me.Missiles <= my.DryKeep) return false;
             }
             if (_pointing && Cfg.Now.PointFire > 0f && me.Lock >= Cfg.Now.PointFire) return true;
+            if (_team && Cfg.Now.CoverLock > 0f && me.Lock >= Cfg.Now.CoverLock && Mate(w, me) is { } covered && After(t, covered, Cfg.Now)) return true;
             float pile = _team && Cfg.Now.TeamPile != 1f && TeamMissilesOn(w, me, t) > MissilesOn(w, me, t) ? Cfg.Now.TeamPile : 1f;
+            if (_team && Cfg.Now.VictimLock != 1f && !Duel(w, me, 2f) && Victim(w, me) != t.Id) pile *= Cfg.Now.VictimLock;
             if (Eyes.Read(me.Lock, t.Id, me.Missiles, Cfg.ShotBlur) < pile * (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
             Vector3 dir = (t.Position - me.Position) / Math.Max(d, 1f);
             if (SimMath.Angle(t.Forward, dir) > my.FireAspect * SimMath.Deg2Rad) return false;
@@ -810,6 +813,12 @@ namespace AllTheCircles.Gens.P12
                 over = SimMath.SafeNormalize(over.Length() < 0.1f ? me.Up - fwd * Vector3.Dot(me.Up, fwd) : over, me.Up);
                 return SimMath.Angle(me.Forward, dir) > 1.2f ? SimMath.SafeNormalize(over + fwd * 0.3f, over) : dir;
             }
+            if (_weaves && _mate != null)
+            {
+                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = true;
+                return SimMath.SafeNormalize(_mate.Position + _mate.Velocity * Math.Min(Vector3.Distance(_mate.Position, me.Position) / 400f, 3f) - me.Position, me.Forward);
+            }
+            if (Cfg.Now.WingBack > 0f && Wing(w, me, target, out Vector3 wing, out float keep)) { speed = keep; burner = me.Speed < keep; maxG = me.Body.Fbw.MaxG; return wing; }
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
             if (Cfg.Now.SideRange > 0f && SideBreak(w, me, target, lead, out Vector3 broke)) { speed = best * Cfg.Now.SideSpeed; burner = me.Speed < speed; maxG = me.Body.Fbw.MaxG; return broke; }
             if (Cfg.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }

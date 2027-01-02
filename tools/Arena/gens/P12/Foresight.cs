@@ -374,6 +374,8 @@ namespace AllTheCircles.Gens.P12
         {
             float dt = c.PlanStep, sum = 0f, weight = 0f, fade = 1f, keep = MathF.Exp(-dt / c.PlanFade);
             int steps = Math.Min(_path.Length, (int)(c.PlanAhead / dt)), first = (int)(c.PlanFirst / dt);
+            bool hunt = Others > 0 && c.TeamHunt > 0f;
+            if (hunt) Array.Copy(_others, _hunters, Others);
             float worst = float.MaxValue;
             for (int i = 0; i < steps; i++)
             {
@@ -386,6 +388,7 @@ namespace AllTheCircles.Gens.P12
                 }
                 else foe = path[i];
                 if (record != null) record[i] = me;
+                if (hunt) Hunt(me, i, dt);
                 if (i % 4 == 3) ground = Eyes.Ground(w, me.P);
                 worst = Math.Min(worst, me.P.Y + me.V.Y * 1.5f - ground);
                 sum += fade * (Judge(me, foe, c) + (Others > 0 ? JudgeOthers(me, i, c) : 0f) + (Mates > 0 ? JudgeHelp(foe, i, c) : 0f));

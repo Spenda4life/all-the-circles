@@ -276,7 +276,11 @@ namespace AllTheCircles.Gens.P12
             var c = Cfg.Now;
             if (!_team || !c.TeamSnap && c.TeamLockAny <= 0f || w.Airfield != null) return;
             Aircraft best = target;
-            float most = target != null ? Seeker(me, target) + c.TeamLockAny : 0f;
+            int victim = c.VictimSeek > 0f || c.VictimLock != 1f ? Victim(w, me) : -1;
+            var mate = c.CoverSeek > 0f ? Mate(w, me) : null;
+            // the seeker alone, while we fly our own fight: for the one after our teammate, and for the one the team strips of its flares
+            float More(Aircraft e) => (e.Id == victim ? c.VictimSeek : 0f) + (mate != null && After(e, mate, c) ? c.CoverSeek : 0f);
+            float most = target != null ? Seeker(me, target) + c.TeamLockAny + More(target) : 0f;
             foreach (var id in me.KnownContacts)
             {
                 var e = See(w, id);
@@ -284,7 +288,7 @@ namespace AllTheCircles.Gens.P12
                 float d = Vector3.Distance(e.Position, me.Position);
                 if (c.TeamSnap && Style.Guns && d < Math.Min(Cfg.Now.GunRange, WeaponDefs.Gun.FarRange) && SimMath.Angle(me.Forward, Lead(me, e, out _)) < Level.GunCone * SimMath.Deg2Rad) input.FireGun = true;
                 if (c.TeamLockAny <= 0f || me.Missiles <= 0 || d > 6000f) continue;
-                float s = Seeker(me, e) + (me.LockTargetId == id ? 0.5f * c.TeamLockAny : 0f);
+                float s = Seeker(me, e); s = s <= 0f ? 0f : s + (me.LockTargetId == id ? 0.5f * c.TeamLockAny : 0f) + More(e);
                 if (s > most) { most = s; best = e; }
             }
             if (best != null && best != target && !input.FireMissile) input.Designated = best.Id + 1;
@@ -391,6 +395,20 @@ namespace AllTheCircles.Gens.P12
                     g.Toward(SimMath.SafeNormalize(to + (_path[i].V - g.V) * Math.Min(to.Length() / 1000f, 2f), g.F), g.Jet.MaxG, g.Speed < g.Best, dt);
                     _matePaths[k, i] = g;
                 }
+            }
+        }
+
+        private readonly Ghost[] _hunters = new Ghost[MostOthers];
+        /// <summary>The others that look at us come after us, step by step with our move (Cfg.TeamHunt).</summary>
+        private void Hunt(in Ghost me, int i, float dt)
+        {
+            for (int k = 0; k < Others; k++)
+            {
+                ref Ghost g = ref _hunters[k];
+                Vector3 to = me.P - g.P; float d = to.Length();
+                if (Vector3.Dot(_others[k].F, me.P - _others[k].P) < 0.5f * Vector3.Distance(me.P, _others[k].P)) continue; // not after us: as it goes
+                g.Toward(SimMath.SafeNormalize(to + (me.V - g.V) * Math.Min(d / 1000f, 1.5f), g.F), g.Jet.MaxG, g.Speed < g.Best * 1.3f, dt);
+                _otherPaths[k, i] = g;
             }
         }
 
