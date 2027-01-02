@@ -12,6 +12,13 @@ using AllTheCircles.Sim.Flight;
 /// </summary>
 static class Jets
 {
+    /// <summary>More weight on the same engine: a jet's thrust is set by its weight, and here the weight is the price.</summary>
+    public static void Load(Airframe f, float kg)
+    {
+        float less = f.EmptyMass / (f.EmptyMass + kg);
+        f.EmptyMass += kg; f.DryThrustToWeight *= less; f.BurnerThrustToWeight *= less;
+    }
+
     public sealed class Variant
     {
         public string Name, Buys, Pays;
@@ -49,19 +56,19 @@ static class Jets
         {
             // The bigger plume is hotter.
             Name = "Burner", Buys = "+25% burner thrust", Pays = "+300 kg engine",
-            Change = f => { f.BurnerThrust *= 1.25f; f.EmptyMass += 300f; return f; },
+            Change = f => { f.BurnerThrustToWeight *= 1.25f; Load(f, 300f); return f; },
         },
         new Variant
         {
             // A bigger wing: lower wing loading turns tighter and slower, but it weighs more and drags more at any speed.
             Name = "Turner", Buys = "+25% wing area", Pays = "+300 kg wing, drag scales with the area",
-            Change = f => { f.WingArea *= 1.25f; f.EmptyMass += 300f; return f; },
+            Change = f => { f.WingArea *= 1.25f; Load(f, 300f); return f; },
         },
         new Variant
         {
             // A third pair of missiles on a heavier airframe: two more shots on the same wing.
             Name = "Carrier", Buys = "6 missiles (a third pair)", Pays = "+500 kg structure",
-            Change = f => { f.EmptyMass += 500f; return f; }, Missiles = 6,
+            Change = f => { Load(f, 500f); return f; }, Missiles = 6,
         },
         // The candidates of #58: each changes one physics or weapon number the #52 decision named.
         new Variant
@@ -69,7 +76,7 @@ static class Jets
             // Speed without the plume: a bigger core engine, so it is fast on dry power, which a seeker hears four times less.
             // The burner's total thrust is the standard one's, so it adds less on top.
             Name = "Cruiser", Buys = "+40% dry thrust (burner total unchanged)", Pays = "+300 kg engine",
-            Change = f => { f.DryThrust *= 1.4f; f.EmptyMass += 300f; return f; },
+            Change = f => { f.DryThrustToWeight *= 1.4f; Load(f, 300f); return f; },
         },
         new Variant
         {
@@ -118,14 +125,14 @@ static class Jets
             // Speed from shape, not thrust: an area-ruled fuselage halves the drag rise through the sound barrier, so the
             // same burner goes faster without a bigger plume. The pinched, longer fuselage weighs more for the same volume.
             Name = "AreaRule", Buys = "transonic wave drag x0.5 (area rule)", Pays = "+300 kg (a longer fuselage)",
-            Change = f => { f.WaveDrag *= 0.5f; f.EmptyMass += 300f; return f; },
+            Change = f => { f.WaveDrag *= 0.5f; Load(f, 300f); return f; },
         },
     };
 
     /// <summary>The Delta's wing: a quarter more area at the standard span.</summary>
     static Airframe DeltaWing(Airframe f)
     {
-        f.WingArea *= 1.25f; f.InducedDrag *= 1.25f; f.EmptyMass += 300f;
+        f.WingArea *= 1.25f; f.InducedDrag *= 1.25f; Load(f, 300f);
         return f;
     }
 
