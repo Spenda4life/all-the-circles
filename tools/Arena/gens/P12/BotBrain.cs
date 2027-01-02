@@ -98,7 +98,7 @@ namespace AllTheCircles.Gens.P12
         // Pilot quality: how hard they pull, how steady they aim, how quickly they see a missile.
         private readonly float _skill;
         private float Skill => Level.Skill ?? _skill;
-        private float _passAt = -100f, _passSide = 1f, _passTurn; // the last way in to a head-on pass, and the side it went
+        private float _passAt = -100f, _passSide = 1f, _passTurn, _passDraw = -1f; // the last way in to a head-on pass, and the side it went
         private float _wideAt = -100f;                // when the enemy was last seen going wide of a head-on pass
 
         /// <summary>Whether the pass is one to come in wide on: the enemy's nose near us, or with PassMin only once it holds that nose off us itself.</summary>
@@ -901,7 +901,8 @@ namespace AllTheCircles.Gens.P12
                 Vector3 path = SimMath.SafeNormalize(me.Velocity, me.Forward);
                 return pulls ? SimMath.SafeNormalize(turn + path * 0.3f, turn) : turn;
             }
-            if (Cfg.Now.PassAngle > 0f && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && (Cfg.Now.PassToTime > 0f ? d > closing * Cfg.Now.PassToTime : d > Cfg.Now.PassTo) && Wide(w, SimMath.Angle(target.Forward, -dir)))
+            if (Cfg.Now.PassShare < 1f && _passDraw < 0f) _passDraw = _rng.Value(); // wide or straight in, drawn once a fight
+            if (Cfg.Now.PassAngle > 0f && _passDraw < Cfg.Now.PassShare && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && (Cfg.Now.PassToTime > 0f ? d > closing * Cfg.Now.PassToTime : d > Cfg.Now.PassTo) && Wide(w, SimMath.Angle(target.Forward, -dir)))
             {
                 if (Cfg.Now.PassSpeed > 0f) { speed = best * Cfg.Now.PassSpeed; burner = me.Speed < speed; }
                 maxG = me.Body.Fbw.MaxG;
