@@ -1,0 +1,35 @@
+221 numbers
+424 s
+0 SAM endings given to the side ahead, nan% ours
+left out 234 of 6000 fights
+2993 seeds; wins 35.7, left -0.287, hits -0.123
+expected gain 13.7 points of the mixed score
+true spread of the slopes 0.026, luck 0.047
+XR.PullEven                 +5.0 sd  win slope  +4.9 ±1.9 a step     0.8764 -> 1.421
+XR.BurnBelow                +3.6 sd  win slope  +3.5 ±1.9 a step       1.42 -> 2.011
+XR.Radius.FireFar           +3.1 sd  win slope  +3.0 ±1.9 a step       2671 -> 3603
+XR.SlowLevelShare           -3.1 sd  win slope  -3.0 ±1.9 a step     0.5305 -> 0.3955
+XR.MergeBehind              +2.9 sd  win slope  +2.8 ±1.9 a step      66.98 -> 88.27
+XR.Fast.ShotBank            -2.4 sd  win slope  -2.3 ±1.9 a step      1.999 -> 1.587
+XR.RollGain                 +2.4 sd  win slope  +2.3 ±1.9 a step      2.238 -> 2.809
+XR.PlanDeep                 +2.4 sd  win slope  +2.3 ±1.9 a step      9.943 -> 12.47
+XR.Fast.SpeedWant           -2.3 sd  win slope  -2.3 ±1.9 a step      1.184 -> 0.9472
+XR.Fast.OutSlow             -2.3 sd  win slope  -2.3 ±1.9 a step     0.6434 -> 0.5156
+XR.ManShot                  -2.2 sd  win slope  -2.2 ±1.9 a step      24.06 -> 19.39
+XR.UpFastEven               +2.2 sd  win slope  +2.1 ±1.9 a step    -0.9348 -> -0.7448
+radius-1v1-1.txt v rx-8.txt: 56.7 ±8.2 left out 9 of 150 
+step-0.08.txt v rx-8.txt: 64.1 ±7.8 left out 5 of 150 
+step-0.15.txt v rx-8.txt: 77.3 ±6.9 left out 9 of 150 
+step-0.22.txt v rx-8.txt: 71.2 ±7.4 left out 4 of 150 
+radius-1v1-1.txt v rx-7.txt: 57.8 ±8.0 left out 3 of 150 
+step-0.08.txt v rx-7.txt: 74.5 ±7.0 left out 1 of 150 
+step-0.15.txt v rx-7.txt: 73.8 ±7.2 left out 5 of 150 
+step-0.22.txt v rx-7.txt: 67.3 ±7.6 left out 3 of 150 
+radius-1v1-1.txt v rx-6.txt: 27.9 ±7.3 left out 3 of 150 
+step-0.08.txt v rx-6.txt: 25.9 ±7.2 left out 7 of 150 
+step-0.15.txt v rx-6.txt: 25.2 ±7.0 left out 3 of 150 
+step-0.22.txt v rx-6.txt: 31.0 ±7.6 left out 8 of 150 
+
+real	9m32.712s
+user	37m13.948s
+sys	0m1.928s

@@ -1,23 +1,21 @@
 # Newest sets, kept current by the lead (read this after every round instead of waiting for a message)
 
-09:40 UTC. **Judge every set with `tools/Arena/circle/panel.sh`** (the other jet's last four or five; the mean AND the worst count). The sets had begun to
-learn each other's one exact pass by heart (thanks to the radius 1v1 machine for finding it), and rx-7 loses to an old set (radius-1v1-1). So: every round has
-at least three foes, and a set becomes the best only if its mean rises and its worst doesn't fall.
+10:30 UTC. Judge every set with `circle/panel.sh` (mean AND worst). The panels are now: rate-g4, g3, g2, pair-lt, t3; radius-g8, g6, 76, 1v1-5, t3.
 
-| Radius wins of 100 | rate-g3 | rate-g2 | rate-pair-lt | rate-t3 | mean |
-|---|---|---|---|---|---|
-| 1v1 radius-g4 (100 fights each) | 18 | 74 | 71 | 82 | 61 |
-| 1v1 **radius-g5** (220 each) | 37 | 77 | 75 | 88 | 69 |
-| 2v2 radius-g4's team numbers (80 each) | 14 | 43 | 45 | 24 | 31 |
-| 2v2 **radius-g5** | 20 | 41 | 45 | 29 | 34 |
+| Radius wins of 100 | rate-g4 | rate-g3 | rate-g2 | rate-pair-lt | rate-t3 | mean |
+|---|---|---|---|---|---|---|
+| 1v1 radius-g6 (120 each) | 15 | 36 | 79 | 61 | 89 | 56 |
+| 1v1 radius-76 | 81 | 69 | 26 | 23 | 40 | 48 |
+| 1v1 **radius-g8** | 51 | 58 | 48 | 39 | 66 | 52 |
+| 2v2 **radius-g8** (60 each) | 30 | 28 | 50 | 57 | 20 | 37 |
 
-- **rate-g3** = rx-7t: still the best rate set by newest foe; the RX round against three radius sets at once replaces it if its panel is better.
-- **radius-g5**: g4 with one XR round v rate-g3 at step 0.1, the same changes carried over to TXR.
+- **rate-g4** = rx-8 with rate-pair-w1's team numbers.
+- **radius-g8** = two styles in one jet: radius-1v1-5 (high, wide pass), or in 45 of 100 fights radius-76 (quick close missile). MixShare and Mix.XR.* (mix.py); the bot's seed picks, so nobody can learn one pass by heart. Team numbers: radius-pair-n1.
+- Gen B candidates are rate-g4 and radius-g8. What beats them by the panel replaces them until the morning.
 
 Who does what until the next note:
-- RX v panel-radius (rate 1v1 numbers, running at 106000000). Rate pair's second machine: the rate pair's team numbers and way in v radius-g5, radius-pair-drag and radius-pair-w2.
-- XR from radius-g5 v rate-g3, rate-g2, rate-pair-lt: radius 1v1 numbers, 73000000.
-- TXR from radius-g5 v the same three: lead 72500000, rate pair numbers 66000000, radius pair numbers 64000000. One fit.
-- 1v1 tactics (radius tactics): out of missiles and slow, a radius jet dies to the first shot. Keep speed above the floor then, or leave.
-- 2v2 tactics: rate 1v1 tactics, radius pair's second machine.
+- RX from rx-8 v radius-g8 alone counts both styles (plus g6 and t3): rate 1v1 numbers. If two-circle gains can be paid for too (ARENA_GAIN, small), do: Michael wants the rate jet to win two-circle fights (70) and it gains only 26 to 48 of 100 v the wide pass; rate-a1 v radius-a1 had 72.
+- Mix for the rate jet: rx-8 with rx-6 or rate-a2's style (rate 1v1 tactics). It works for RX the same way (Mix.RX.*).
+- XR: each style trains by itself: radius 1v1 numbers the wide pass (from 1v1-5 v rate-g4, g3, g2), radius 1v1 tactics the close missile (from radius-76 v rate-g2, pair-lt, g4).
+- TXR: night/txr-6/spec from radius-pair-n1 on your own seeds, "Train rate jet for 2v2" fits all (radius pair numbers 64002000, radius pair's second machine 65002000). Two against one: rate pair's second machine.
 Push csv files gzipped to circle/night/<line>-<round>/. New best sets: push to your branch and send the lead one line.
