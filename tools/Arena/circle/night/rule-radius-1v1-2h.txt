@@ -1,4 +1,4 @@
-# rule-radius-1v1-2 coming in at 2,200 m (OwnHighVRate), the counter's file. ONLY FOR THE FUSE TRIAL: TRIAL="Missile.ArmTime=1.75".
+# ONLY FOR THE FUSE TRIAL. rule-radius-1v1-2 (branch radius-tactics-1v1) coming in at 2,200 m (OwnHighVRate). Rate wins, 200 fights from 594000000: rate-g7 55.5 +-6.9, rule-rx-2h 75.4 +-6.0.
 BotAvoidMiss=21
 BotAvoidTime=0.76
 BotShotSlow=0.32630718
@@ -16,7 +16,6 @@ MinClearance=201.71646
 OwnCommit=15546.366
 OwnHighRadius=500
 OwnHighRate=500
-OwnHighVRate=2200
 OwnSide=-231.62646
 OwnSideVRate=3000
 OwnSpacing=1600.6039
@@ -1454,3 +1453,4 @@ XX.ZoneAt=371.84778
 XX.ZoneWide=415.5074
 YoYo=0.7587818
 XR.Radius.LooseLock=130
+OwnHighVRate=2200

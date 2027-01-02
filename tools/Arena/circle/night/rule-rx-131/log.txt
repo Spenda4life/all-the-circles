@@ -1,0 +1,35 @@
+188 numbers
+708 s
+0 SAM endings given to the side ahead, nan% ours
+left out 88 of 6000 fights
+3000 seeds; wins 49.3, left -0.015, hits +0.127
+expected gain 31.7 points of the mixed score
+true spread of the slopes 0.041, luck 0.049
+RX.PlanFade                 +4.4 sd  win slope  +4.3 ±2.0 a step      4.949 -> 8.025
+RX.Rate.FightOn             -4.0 sd  win slope  -4.0 ±2.0 a step     0.4193 -> 0.2725
+RX.Rate.SureReact           -3.4 sd  win slope  -3.5 ±2.0 a step     0.6866 -> 0.4748
+RX.PlanBrake                +3.4 sd  win slope  +3.4 ±2.0 a step      2.035 -> 2.937
+RX.WGun                     -3.3 sd  win slope  -3.3 ±2.0 a step       9.89 -> 6.897
+RX.WBarred                  +3.1 sd  win slope  +3.1 ±2.0 a step         42 -> 58.95
+RX.MergeAfter               +2.9 sd  win slope  +2.9 ±2.0 a step       22.6 -> 30.98
+RX.Ahead.GunWide            -2.9 sd  win slope  -2.9 ±2.0 a step      10.83 -> 7.897
+RX.Rate.PreRange            +2.9 sd  win slope  +2.9 ±2.0 a step      640.8 -> 874.4
+RX.PlanFirst                -2.7 sd  win slope  -2.7 ±2.0 a step      3.069 -> 2.28
+RX.ShotRange                -2.6 sd  win slope  -2.7 ±2.0 a step       1329 -> 1000
+RX.MergeEdge                +2.6 sd  win slope  +2.6 ±2.0 a step      30.96 -> 41.01
+rate-g6.txt v radius-g11.txt: 56.7 ±8.0 left out 0 of 150 
+step-0.08.txt v radius-g11.txt: 61.3 ±7.8 left out 0 of 150 
+step-0.15.txt v radius-g11.txt: 48.7 ±8.0 left out 0 of 150 
+step-0.22.txt v radius-g11.txt: 70.5 ±7.3 left out 1 of 150 
+rate-g6.txt v radius-g9.txt: 58.1 ±8.0 left out 2 of 150 
+step-0.08.txt v radius-g9.txt: 65.8 ±7.6 left out 1 of 150 
+step-0.15.txt v radius-g9.txt: 56.0 ±8.0 left out 0 of 150 
+step-0.22.txt v radius-g9.txt: 67.3 ±7.5 left out 0 of 150 
+rate-g6.txt v radius-76.txt: 79.1 ±6.6 left out 2 of 150 
+step-0.08.txt v radius-76.txt: 85.0 ±5.8 left out 3 of 150 
+step-0.15.txt v radius-76.txt: 75.3 ±6.9 left out 0 of 150 
+step-0.22.txt v radius-76.txt: 69.6 ±7.4 left out 2 of 150 
+
+real	15m24.456s
+user	60m21.742s
+sys	0m2.384s
