@@ -385,11 +385,24 @@ namespace AllTheCircles.Gens.P12
         public void AddOther(in Ghost g) { if (Others < MostOthers) _others[Others++] = g; }
 
         /// <summary>The others, going on as they are.</summary>
-        private void FlyOthers(int n, float dt)
+        private void FlyOthers(int n, float dt, in Ghost us, Cfg c)
         {
             for (int k = 0; k < Others; k++)
             {
                 var g = _others[k];
+                Vector3 off = us.P - g.P;
+                if (c.TeamSeeTurn > 0f && Quick.Acos(Vector3.Dot(g.F, off) / Math.Max(off.Length(), 1f)) < c.TeamSeeTurn * SimMath.Deg2Rad)
+                {
+                    var me = us; // coming for us: after us where we are heading now
+                    for (int i = 0; i < n; i++)
+                    {
+                        me.Fly(me.Load, false, dt);
+                        Vector3 to = me.P - g.P;
+                        g.Toward(SimMath.SafeNormalize(to + (me.V - g.V) * Math.Min(to.Length() / 1000f, 2f), g.F), g.Jet.MaxG, g.Speed < g.Best, dt);
+                        _otherPaths[k, i] = g;
+                    }
+                    continue;
+                }
                 for (int i = 0; i < n; i++) { g.Fly(g.Load, false, dt); _otherPaths[k, i] = g; }
             }
             for (int k = 0; k < Mates; k++)
@@ -432,6 +445,7 @@ namespace AllTheCircles.Gens.P12
                 Vector3 dir = to / d, mine = me.Nose, theirs = o.Nose;
                 float a = Quick.Acos(Vector3.Dot(mine, dir)), b = Quick.Acos(-Vector3.Dot(theirs, dir));
                 v -= c.TeamWary * _k.Angle * (1f - b / MathF.PI) / (1f + d / c.PlanNear);
+                if (c.TeamShot > 0f) v -= c.TeamShot * _k.Threat * SimMath.Clamp01(1.5f - 1.5f * d / c.TeamShotFar) * SimMath.Clamp01(1.5f - b / 0.4f) * NoseShare(mine, theirs);
                 if (d < 1500f) v += c.TeamPrey * _k.Gun * Gun(me, o, mine, d, c) - c.TeamGunned * _k.Threat * Gun(o, me, theirs, d, c);
                 if (c.LockNow > 0f) v += (c.TeamPrey * _k.Lock * LockSoft(a) - 0.2f * c.TeamLocked * _k.Threat * LockSoft(b)) * NoseShare(mine, theirs);
                 else v += c.TeamPrey * _k.Lock * Lock(a, b) - 0.2f * c.TeamLocked * _k.Threat * Lock(b, a);
@@ -477,6 +491,8 @@ namespace AllTheCircles.Gens.P12
         public float TeamLeave = 0f, TeamLeaveMin = 2500f, TeamLeaveNose = 60f; // m: outnumbered inside this, go to a teammate; not with a nose this near on us
         // In the look ahead: the other enemies inside TeamSee, 0 for none
         public float TeamSee = 0f;
+        public float TeamSeeTurn = 0f;       // deg: one of them with its nose this near us is flown on as chasing us, not as going on as it is; 0: never
+        public float TeamShot = 0f, TeamShotFar = 1500f; // x WThreat: one of them in missile range with its nose on us, in full inside a third of this (m)
         public float TeamWary = 0f;          // x WAngle: their noses toward us
         public float TeamGunned = 1f, TeamLocked = 1f; // x WThreat: their guns on us; x a fifth of it: their seekers
         public float TeamPrey = 0f;          // x WGun, WLock: ours on them
