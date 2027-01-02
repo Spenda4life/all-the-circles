@@ -360,9 +360,12 @@ namespace AllTheCircles.Gens.P12
         public float BreakNose = 0f, LateTime = 1.3f, LateNose = 0.7f, BreakUp = -0.12f;
         public float QuickTime = 0f;       // s to impact: from here it pulls the way its wings lie, with no roll first
         public float SnapCone = 2f;        // deg: the gun, when the break swings across them
+        // Before a launch (BotBrain.EarlyBreak): lock on us (0: never) and range (m) from which the break begins; EarlyInto 1: into the enemy, -1: the way the wings lie
+        public float EarlyLock = 0f, EarlyRange = 1100f, EarlyInto = 1f, EarlyUp = 0f, EarlyOver = 0f, EarlyGive = 8f;
         // Heat
         public float ColdMerge = 0f, ColdMergeSpeed = 1.2f; // m: nose to nose inside this, the burner stays off while faster than this x the best turn speed (0: never): 20 s of it is 3 x the lock, and the missile from 500 m in the first pass can't be answered
         public float ColdRange = 9000f, ColdCone = 20f, ColdLock = 1000f;
+        public float ColdAll = 0f;         // deg: cold by the lock rule since 2027-01-02, from any side: for an enemy within ColdRange with us in ColdCone of its nose, while the two noses are this much short of or past the 135 deg from which nothing builds; 0: only for one behind us
     }
 
     public static class Entry
