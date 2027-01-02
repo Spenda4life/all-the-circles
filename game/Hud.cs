@@ -250,8 +250,13 @@ namespace AllTheCircles.Game
             if (Button(R(rx + hw + 8 * _scale, ry, hw, 40 * _scale), ChaseCamera.InvertLookX ? "Look left/right: inverted" : "Look left/right: normal", _buttonCenter, ChaseCamera.InvertLookX))
                 ChaseCamera.InvertLookX = !ChaseCamera.InvertLookX;
             ry += 48 * _scale;
-            if (Button(R(rx, ry, bw, 40 * _scale), PlayerSettings.SimpleScenery ? "Scenery: simpler (faster)" : "Scenery: full", _buttonCenter, PlayerSettings.SimpleScenery))
-                PlayerSettings.SimpleScenery = !PlayerSettings.SimpleScenery;
+            bool simple = PlayerSettings.SimpleGraphics || Graphics.NoNormal, restart = Graphics.RestartNeeded && !Root.Online;
+            string graphics = Graphics.NoNormal ? "Graphics: Simple (all this PC can run)" : simple ? "Graphics: Simple (for older PCs)" : "Graphics: Normal";
+            if (Graphics.RestartNeeded && !restart) graphics += ", from the next start"; // a restart would close the game being hosted
+            if (Button(R(rx, ry, restart ? hw : bw, 40 * _scale), graphics, _buttonCenter, simple) && !Graphics.NoNormal)
+                PlayerSettings.SimpleGraphics = !PlayerSettings.SimpleGraphics;
+            if (restart && Button(R(rx + hw + 8 * _scale, ry, hw, 40 * _scale), "<b>Restart now to apply</b>", _buttonCenter))
+                _pending = () => Graphics.Restart(Root.GetTree());
             ry += 48 * _scale;
             if (Button(R(rx, ry, bw, 40 * _scale), "<b>Keybinds</b>", _buttonCenter)) _pending = Root.OpenKeybinds;
             ry += 56 * _scale;

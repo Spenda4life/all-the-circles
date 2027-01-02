@@ -21,7 +21,9 @@ namespace AllTheCircles.Game
             public bool Cloud;  // a burst, not part of a trail: no thinning along it
         }
 
-        private const int MaxPuffs = 12000;
+        private static int MaxPuffs => Graphics.Simple ? 800 : 12000;
+        private static float Sparse => Graphics.Simple ? 2f : 1f; // times as far apart, and a little bigger for it
+        private static float Fat => Graphics.Simple ? 2.2f : 1f;
         private const float MaxJump = 400f;              // m in a frame: further is a respawn or a correction, not a path to fill
         private const float NearFade0 = 4f, NearFade1 = 14f; // m from the camera: smoke fades out between these instead of filling the screen
         private const float EndOn = 0.15f;               // least share of a puff's opacity when looking straight along the trail
@@ -50,7 +52,7 @@ namespace AllTheCircles.Game
             float d = from.DistanceTo(at);
             if (d > MaxJump) { _last[id] = at; return; }
             hurt = Mathf.Pow(hurt, 0.7f); // the first hit already shows
-            int n = (int)(d / Mathf.Lerp(2.6f, 1.6f, hurt));
+            int n = (int)(d / (Mathf.Lerp(2.6f, 1.6f, hurt) * Sparse));
             if (n <= 0) return;
             _last[id] = at;
             Vector3 along = (at - from) / d;
@@ -61,7 +63,7 @@ namespace AllTheCircles.Game
                 {
                     Pos = from.Lerp(at, k / (float)n) + Scatter(0.15f + 0.35f * hurt), Vel = Scatter(0.6f + 1.4f * hurt) + Vector3.Up * 0.8f, Along = along,
                     Age = -dt * k / n, Life = Mathf.Lerp(1.1f, 4.5f, hurt) * r,
-                    Size0 = Mathf.Lerp(1f, 2.4f, hurt) * r, Size1 = Mathf.Lerp(3f, 11f, hurt) * r,
+                    Size0 = Mathf.Lerp(1f, 2.4f, hurt) * r * Fat, Size1 = Mathf.Lerp(3f, 11f, hurt) * r,
                     Shade = Mathf.Lerp(0.42f, 0.05f, hurt) * r, Alpha = Mathf.Lerp(0.6f, 0.9f, hurt),
                     Spin = _rng.RandfRange(0f, Mathf.Tau),
                 });
@@ -86,7 +88,7 @@ namespace AllTheCircles.Game
             float d = from.DistanceTo(at);
             if (d > MaxJump) { _last[key] = at; return; }
             bool close = lit < 0.8f; // by the jet, where it is seen from metres away, the puffs must not show as a string of beads
-            int n = (int)(d / (close ? 0.9f : 2.2f));
+            int n = (int)(d / ((close ? 0.9f : 2.2f) * Sparse));
             if (n <= 0) return;
             _last[key] = at;
             Vector3 along = (at - from) / d;
@@ -96,7 +98,7 @@ namespace AllTheCircles.Game
                 _puffs.Add(new Puff
                 {
                     Pos = from.Lerp(at, k / (float)n) + Scatter(0.35f), Vel = Scatter(1.8f), Along = along,
-                    Age = -dt * k / n, Life = 6.5f * r, Size0 = (close ? 1.7f : 2.6f) * r, Size1 = 9f * r,
+                    Age = -dt * k / n, Life = (Graphics.Simple ? 4.5f : 6.5f) * r, Size0 = (close ? 1.7f : 2.6f) * r * Fat, Size1 = 9f * r,
                     Shade = _rng.RandfRange(0.95f, 1.15f), Alpha = 0.85f, Spin = _rng.RandfRange(0f, Mathf.Tau), Glow = 0.12f,
                 });
             }
@@ -107,7 +109,7 @@ namespace AllTheCircles.Game
         {
             nose = nose.Normalized(); // Rotated refuses one a rounding error off, and a frame of the debrief was lost to it
             Vector3 side = nose.Cross(Mathf.Abs(nose.Y) < 0.9f ? Vector3.Up : Vector3.Right).Normalized();
-            for (int i = 0; i < 70; i++)
+            for (int i = 0; i < 70; i += Graphics.Simple ? 3 : 1)
             {
                 bool ring = i >= 46;
                 Vector3 out_ = side.Rotated(nose, _rng.RandfRange(0f, Mathf.Tau));
@@ -150,6 +152,7 @@ namespace AllTheCircles.Game
             var face = cam.GlobalTransform.Basis;
             Vector3 eye = cam.GlobalPosition;
             FlareFx.Begin(_smoke, ref _buf, _puffs.Count);
+            int n = 0;
             for (int i = 0; i < _puffs.Count; i++)
             {
                 var p = _puffs[i];
@@ -160,10 +163,11 @@ namespace AllTheCircles.Game
                 // each by how much they overlap from here, so the trail stays see-through along its length.
                 float across = p.Cloud ? 1f : Mathf.Clamp(3f * to.Cross(p.Along).Length() / dist, EndOn, 1f);
                 float a = p.Alpha * (1f - t * t) * across * Mathf.SmoothStep(NearFade0, NearFade1, dist);
+                if (a < 0.002f) continue; // too faint to see, and right by the camera it would cover the whole screen
                 float size = Mathf.Lerp(p.Size0, p.Size1, Mathf.Sqrt(t));
-                FlareFx.Put(_buf, i, (face * new Basis(Vector3.Back, p.Spin + t * 0.6f)).Scaled(Vector3.One * size), p.Pos, Lit(p, a));
+                FlareFx.Put(_buf, n++, (face * new Basis(Vector3.Back, p.Spin + t * 0.6f)).Scaled(Vector3.One * size), p.Pos, Lit(p, a));
             }
-            FlareFx.End(_smoke, _buf, _puffs.Count);
+            FlareFx.End(_smoke, _buf, n);
         }
 
         /// <summary>Its colour: still orange from the motor's fire for its first moments.</summary>

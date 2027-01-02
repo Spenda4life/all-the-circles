@@ -45,7 +45,7 @@ namespace AllTheCircles.Game
             DevMenu.Load();
             PlayerSettings.Load();
             JetStyle.ReadArgs();
-            GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
+            Graphics.Setup(GetViewport());
             _world = new FlightWorld { Terrain = Terrain };
             AddChild(_world);
             Cam = new Camera3D { Near = 0.3f, Far = 100000f, Fov = 62f, Current = true };
