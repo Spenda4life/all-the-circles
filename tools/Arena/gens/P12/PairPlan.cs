@@ -35,6 +35,7 @@ namespace AllTheCircles.Gens.P12
         public float LeaveFor = 0f, LeaveOut = 0.5f, LeaveNose = 60f;
         public float TeamGap = 0f;        // s: no missile at one a teammate's went at less than this ago (a burst of flares serves for all that come together)
         public float LastKeep = 0f, LastLock = 300f; // the last this many missiles are kept while two enemies fly, unless the lock is this much
+        public float ArmWait = 0f;        // no missile that would be there sooner than this x its arming time (0: never asked; the bots fired from too near when it armed later)
         public float ShotRest = 0f;       // s between any two of this jet's own missiles, whoever they are for
         // The drag: the first of the two (the lower number, in front with OwnTrail) doesn't turn at the pass but flies on for DragFor s: who turns after it shows its tail to the second. Over once no enemy within DragFar m has its nose within DragNose deg of it, after DragMin s.
         public float DragFor = 0f, DragMin = 3f, DragFar = 5000f, DragNose = 60f, DragUp = 0f, DragCold = 0f, DragBoth = 0f; // DragCold 1: burner off

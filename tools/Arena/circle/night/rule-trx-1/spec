@@ -1,0 +1,198 @@
+gen P12
+start tools/Arena/circle/night/rate-g6.txt
+against P12@tools/Arena/circle/night/radius-g11.txt P12@tools/Arena/circle/night/radius-g9.txt P12@tools/Arena/circle/night/radius-g6.txt
+jets R
+size 2
+step 0.1
+x TRX.Ahead.CashAngle 2.61806 23.5626 log
+x TRX.Ahead.CashFloor 0.010057 0.090513 log
+x TRX.Ahead.CashRange 397.19 3574.71 log
+x TRX.Ahead.CloseTime 0.938167 8.4435 log
+x TRX.Ahead.DarkMost 0.073393 0.660537 log
+x TRX.Ahead.GunClose 1.81171 16.3054 log
+x TRX.Ahead.GunFade 195.601 1760.41 log
+x TRX.Ahead.GunFar 297.682 2679.14 log
+x TRX.Ahead.GunWide 3.57343 32.1609 log
+x TRX.Ahead.PlanAhead 1.58971 14.3074 log
+x TRX.Ahead.PlanBrake 0.37982 3.41838 log
+x TRX.Ahead.PlanFade 1.6131 14.5179 log
+x TRX.Ahead.PlanTrail 0.0650343 0.585309 log
+x TRX.Ahead.PlanWary 0.257493 2.31744 log
+x TRX.Ahead.SpeedWant 0.426243 3.83619 log
+x TRX.Ahead.ThreatFar 229.535 2065.82 log
+x TRX.Ahead.WAngle 1.35815 12.2234 log
+x TRX.Ahead.WCircle -1.26249 0
+x TRX.Ahead.WEnergy 2.11667 19.05 log
+x TRX.Ahead.WGun 3.7478 33.7302 log
+x TRX.Ahead.WLock 1.50466 13.542 log
+x TRX.Ahead.WLocked 0.51462 4.63158 log
+x TRX.Ahead.WPast 0.0994167 0.89475 log
+x TRX.Ahead.WSpeed 0.234692 2.11223 log
+x TRX.Ahead.WStay -0.522057 0.477943
+x TRX.Ahead.WThreat 18.3749 165.374 log
+x TRX.Ahead.WZone 0.870897 7.83807 log
+x TRX.Ahead.ZoneAt 163.851 1474.66 log
+x TRX.Ahead.ZoneWide 124.525 1120.72 log
+x TRX.AheadAt 0.0920043 0.828039 log
+x TRX.AheadRange 233.918 2105.26 log
+x TRX.BotAimAhead 0.219851 1.97866 log
+x TRX.BotBreakTime 1.09626 9.86637 log
+x TRX.BotCircleHold 16.1086 144.978 log
+x TRX.BotCircleSwitchNose 38.1957 343.761 log
+x TRX.BotPatience 18.6072 167.465 log
+x TRX.BotRateArrive 0.232416 2.09174 log
+x TRX.BotRateEase 0.238401 2.14561 log
+x TRX.BotRateZoom 0.243656 2.19291 log
+x TRX.BotShotCone 11.1778 100.6 log
+x TRX.BotShotSlow 0.071324 0.641916 log
+x TRX.BotShotSlowCone 14.7909 133.118 log
+x TRX.BurnAt 0.235273 2.11745 log
+x TRX.BurnBelow 0.465213 4.18692 log
+x TRX.CashAngle 1.37265 12.3539 log
+x TRX.CashRange 196.723 1770.5 log
+x TRX.CloseSlow 0.261555 2.35399 log
+x TRX.CloseTime 0.616847 5.55162 log
+x TRX.DarkMost 0.118226 1.06403 log
+x TRX.DeepCone 0.308313 2.77481 log
+x TRX.DeepFloor 0.184359 1.65923 log
+x TRX.DefAngle 0.640607 5.76546 log
+x TRX.DefAt 0.103343 0.930084 log
+x TRX.DefEnergy 0.220358 1.98323 log
+x TRX.DefGun 0.129637 1.16673 log
+x TRX.DefRange 0.276611 2.4895 log
+x TRX.DefSpeed 1.59201 14.3281 log
+x TRX.DefThreat 0.988773 8.89896 log
+x TRX.DodgeEarly 0.032433 0.291897 log
+x TRX.FireTime 0.744607 6.70146 log
+x TRX.GunClose 1.49073 13.4165 log
+x TRX.GunFade 128.857 1159.72 log
+x TRX.GunFar 112.589 1013.3 log
+x TRX.GunWide 4.53863 40.8477 log
+x TRX.HotRange 651.83 5866.47 log
+x TRX.HotSpeed 0.538513 4.84662 log
+x TRX.LagTime 0.651307 5.86176 log
+x TRX.Level.GunCone 1.05941 9.53469 log
+x TRX.Level.PressOn 7.04157 63.3741 log
+x TRX.ManShot 10.9809 98.8281 log
+x TRX.MergeAfter 7.57323 68.1591 log
+x TRX.MergeAhead 6.00463 54.0417 log
+x TRX.MergeAngle 13.9892 125.903 log
+x TRX.MergeBehind 16.5088 148.579 log
+x TRX.MergeChase 0.775417 6.97875 log
+x TRX.MergeEdge 10.8132 97.3188 log
+x TRX.MergeEnergy 0.478147 4.30332 log
+x TRX.MergeFrom 1891.26 17021.4 log
+x TRX.MergeGun 0.110022 0.990195 log
+x TRX.MergeLead 0.662163 5.95947 log
+x TRX.MergeNear 344.693 3102.24 log
+x TRX.MergeOnto 23.9028 215.125 log
+x TRX.MergeRange 2575.5 23179.5 log
+x TRX.MergeSoft 0.110834 0.997509 log
+x TRX.MergeSpeed 0.240956 2.1686 log
+x TRX.MergeThreat 4.83913 43.5522 log
+x TRX.MergeWant 0.513787 4.62408 log
+x TRX.MergeWary 0.106118 0.955065 log
+x TRX.OffAngle 0.515007 4.63506 log
+x TRX.OffAt 0.160498 1.44449 log
+x TRX.OffEnergy 0.093167 0.838503 log
+x TRX.OffGun 0.206133 1.85519 log
+x TRX.OffRange 0.395113 3.55602 log
+x TRX.OffSpeed 0.834147 7.50732 log
+x TRX.OffThreat 0.262936 2.36642 log
+x TRX.OverRoom 34.2513 308.262 log
+x TRX.PlanAhead 2.84068 25.5661 log
+x TRX.PlanBrake 0.701767 6.3159 log
+x TRX.PlanDeep 5.67963 51.1167 log
+x TRX.PlanEdge -3.7167 0
+x TRX.PlanFade 1.65011 14.851 log
+x TRX.PlanFast 0.118413 1.06571 log
+x TRX.PlanFirst 1.06275 9.56475 log
+x TRX.PlanKeep 0.00141092 0.0126983 log
+x TRX.PlanNear 546.803 4921.23 log
+x TRX.PlanRange 2132.24 19190.2 log
+x TRX.PlanReserve 145.926 1313.34 log
+x TRX.PlanShot 7.21617 64.9455 log
+x TRX.PlanWary 0.228773 2.05896 log
+x TRX.PullDef 0.202873 1.82586 log
+x TRX.PullEven 0.296562 2.66906 log
+x TRX.PullOff 0.284922 2.56429 log
+x TRX.PursueDef -1.22758 0.772423
+x TRX.PursueEven -1.05567 0.944326
+x TRX.PursueOff -0.919261 1.08074
+x TRX.Rate.AlertLock 23.7465 213.719 log
+x TRX.Rate.BreakNose -0.639901 1.3601
+x TRX.Rate.BreakRange 1386.78 12481 log
+x TRX.Rate.BreakSpeed 0.312176 2.80959 log
+x TRX.Rate.BreakTime 2.45825 22.1242 log
+x TRX.Rate.BreakUp -0.230094 1.76991
+x TRX.Rate.ColdCone 1.63473 14.7126 log
+x TRX.Rate.ColdLock 58.5103 526.593 log
+x TRX.Rate.ColdRange 469.363 4224.27 log
+x TRX.Rate.DefendTime 0.756187 6.80568 log
+x TRX.Rate.DrawNose 4.53973 40.8576 log
+x TRX.Rate.FightOn 0.138202 1.24382 log
+x TRX.Rate.FireAspect 36.089 324.801 log
+x TRX.Rate.FireFar 1840.57 16565.1 log
+x TRX.Rate.FireLock 9.83443 88.5099 log
+x TRX.Rate.FlareFirst 0.59003 5.31027 log
+x TRX.Rate.FlareHold 2807.82 25270.4 log
+x TRX.Rate.FlareMargin 1.02414 9.21729 log
+x TRX.Rate.LateNose 0.390207 3.51186 log
+x TRX.Rate.LateTime 0.472973 4.25676 log
+x TRX.Rate.LooseAfter 197.717 1779.45 log
+x TRX.Rate.PointBlank 251.891 2267.02 log
+x TRX.Rate.PointLock 3.91683 35.2515 log
+x TRX.Rate.PreKeep 1.21185 10.9066 log
+x TRX.Rate.PreLock 73.7453 663.708 log
+x TRX.Rate.PreRange 213.916 1925.24 log
+x TRX.Rate.SnapCone 0.765087 6.88578 log
+x TRX.Rate.SureReact 0.238238 2.14414 log
+x TRX.Rate.SureShare 0.242642 2.18378 log
+x TRX.RollGain 0.390917 3.51825 log
+x TRX.RoomTime 2.42598 21.8338 log
+x TRX.ShotAhead 0.103421 0.930789 log
+x TRX.ShotBank 0.40844 3.67596 log
+x TRX.ShotBankTime 0.176208 1.58587 log
+x TRX.ShotGain 1.1025 9.92253 log
+x TRX.ShotRange 497.667 4479 log
+x TRX.ShotRoll 0.712223 6.41001 log
+x TRX.ShotRollFrom 0.549113 4.94202 log
+x TRX.ShotRollFull 1.10922 9.98298 log
+x TRX.SlowClimbShare 0.142637 1.28373 log
+x TRX.SlowLevelShare 0.111124 1.00012 log
+x TRX.SlowSink 0.120403 1.08363 log
+x TRX.SlowUnloadAlpha 0.121644 1.0948 log
+x TRX.SlowUnloadShare 0.116569 1.04912 log
+x TRX.SnapRange 148.187 1333.68 log
+x TRX.SpeedDef 0.245226 2.20703 log
+x TRX.SpeedEven 0.50163 4.51467 log
+x TRX.SpeedOff 0.500167 4.5015 log
+x TRX.SpeedWant 0.176731 1.59058 log
+x TRX.TurnGain 0.661417 5.95275 log
+x TRX.UnloadBelow 0.139699 1.25729 log
+x TRX.UnloadNose 36.4177 327.759 log
+x TRX.UpDef -1.32755 0.672451
+x TRX.UpEven -1.37515 0.624851
+x TRX.UpFastDef -1.12509 0.874909
+x TRX.UpFastEven -0.143454 1.85655
+x TRX.UpFastOff -0.73894 1.26106
+x TRX.UpOff -1.14785 0.85215
+x TRX.WAngle 7.1946 64.7514 log
+x TRX.WBar 10.0146 90.1314 log
+x TRX.WBarred 14.7024 132.321 log
+x TRX.WCircle -0.049492 0.950508
+x TRX.WEnergy 2.22425 20.0183 log
+x TRX.WGun 3.26234 29.3611 log
+x TRX.WLock 0.78629 7.07661 log
+x TRX.WLocked 0.622623 5.60361 log
+x TRX.WRange -0.474379 0.525621
+x TRX.WSpeed 0.569323 5.12391 log
+x TRX.WStay -0.20787 0.79213
+x TRX.WThreat 6.7151 60.4359 log
+x TRX.WZone 0.956 8.604 log
+x TRX.YoYo 0.239939 2.15945 log
+x TRX.ZoneAt 218.501 1966.51 log
+x TRX.ZoneWide 209.143 1882.29 log
+x TRX.TeamSee 1000 9000 log
+x TRX.TeamPrey 0.1 0.9 log
+x TRX.LockBar 1.33333 12 log
