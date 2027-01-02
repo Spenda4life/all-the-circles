@@ -752,7 +752,7 @@ namespace AllTheCircles.Gens.P12
             if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && (me.LockInRange || Cfg.ShotHidden > 0f) && me.LockProgress >= Cfg.Now.FireTone && Worth(w, me, locked))
             {
                 if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f) * Level.MissileThink; _fireAt = w.Time + Math.Max(edge.Ripple ? 0f : think, Cfg.ShotLate); }
-                if (w.Time >= _fireAt && !(_team && TeamMissilesOn(w, me, locked) >= Cfg.Now.TeamShots + (Dry(me, locked) ? (int)My(me).DryMore : 0)) && RoomFor(w, me, locked, edge.Ripple)) { input.FireMissile = true; _fireAt = 0f; _lastShot = w.Time; }
+                if (w.Time >= _fireAt && !(_team && TeamMissilesOn(w, me, locked) >= Cfg.Now.TeamShots + (Dry(me, locked) ? (int)My(me).DryMore : 0)) && RoomFor(w, me, locked, edge.Ripple) && !MateJustShot(w, me, locked)) { input.FireMissile = true; _fireAt = 0f; _lastShot = w.Time; }
             }
             else _fireAt = 0f;
 

@@ -276,6 +276,8 @@ namespace AllTheCircles.Gens.P12
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             float ground = Eyes.Ground(w, me.Position);
             _k = new Weights(c, m0, f0);
+            if (c.LockBar > 0f) _k.Locked *= 1f + c.LockBar * Math.Min(me.LockOnMe / WeaponDefs.Lock.Tone, 2f);
+            if (c.LockOwn > 0f) _k.Lock *= me.Missiles > 0 ? 1f + c.LockOwn * Math.Min(me.Lock / WeaponDefs.Lock.Tone, 1f) : 0f;
             _bar0 = me.LockTargetId == foe.Id ? me.Lock : 0f; _bar1 = me.LockOnMe; _heat0 = me.Heat; _heat1 = foe.Heat; _theirSeat = false;
             _barWorth = _barredWorth = 1f;
             if (c.Stores > 0f) { if (me.Missiles <= 0) _barWorth = Math.Max(0f, 1f - c.Stores); if (foe.Missiles <= 0) _barredWorth = Math.Max(0f, 1f - c.Stores); }
