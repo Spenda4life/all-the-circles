@@ -16,6 +16,7 @@ namespace AllTheCircles.Gens.P12
         public float NoseEnd = 30f;       // deg: the nose this near them, the look ahead takes it
         public float NoseFast = 0f;       // x best turn speed: only when faster than this at the pass
         public float NoseEvery = 15f;     // s between two
+        public float NoseOver = 1f;       // 0: the limiter stays on, a full pull the other way round and no more
         public float NoseRoom = 900f;     // m of height needed for a turn tilted down
     }
 
@@ -33,7 +34,7 @@ namespace AllTheCircles.Gens.P12
             {
                 bool facing = Vector3.Dot(f, foe.Forward) < -0.3f;
                 bool now = c.NoseLead > 0f ? closing > 100f && d / closing < c.NoseLead && Vector3.Dot(f, dir) > 0f : was > 0f && closing <= 0f;
-                if (!now || !facing || d > c.NosePass || w.Time < _noseNext || me.Speed < best * Math.Max(c.NoseFast, c.NoseFloor)) return false;
+                if (!now || !facing || d > c.NosePass || w.Time < _noseNext || me.Speed < best * Math.Max(c.NoseFast, c.NoseOver > 0f ? c.NoseFloor : 0f)) return false;
                 Vector3 right = SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, f), me.Right), up = Vector3.Cross(f, right);
                 float theirs = Vector3.Dot(foe.Acceleration, right); // where they pull, seen from our seat: to go the same way in space is one circle
                 _noseSide = c.NoseWay != 0f && Math.Abs(theirs) > 15f ? Math.Sign(theirs * c.NoseWay) : Vector3.Dot(dir, right) >= 0f ? 1f : -1f;

@@ -407,7 +407,7 @@ namespace AllTheCircles.Gens.P12
                 float d = Math.Max(to.Length(), 1f);
                 Vector3 nose = m.Nose;
                 if (d < 1500f) v += _k.Gun * Gun(m, foe, nose, d, c);
-                v += _k.Lock * (c.LockNow > 0f ? LockNow(Quick.Acos(Vector3.Dot(nose, to) / d)) * NoseShare(nose, foe.Nose) : Lock(Quick.Acos(Vector3.Dot(nose, to) / d), Quick.Acos(-Vector3.Dot(foe.Nose, to) / d)));
+                v += _k.Lock * (c.LockNow > 0f ? LockSoft(Quick.Acos(Vector3.Dot(nose, to) / d)) * NoseShare(nose, foe.Nose) : Lock(Quick.Acos(Vector3.Dot(nose, to) / d), Quick.Acos(-Vector3.Dot(foe.Nose, to) / d)));
             }
             return v * Help;
         }
@@ -425,7 +425,7 @@ namespace AllTheCircles.Gens.P12
                 float a = Quick.Acos(Vector3.Dot(mine, dir)), b = Quick.Acos(-Vector3.Dot(theirs, dir));
                 v -= c.TeamWary * _k.Angle * (1f - b / MathF.PI) / (1f + d / c.PlanNear);
                 if (d < 1500f) v += c.TeamPrey * _k.Gun * Gun(me, o, mine, d, c) - c.TeamGunned * _k.Threat * Gun(o, me, theirs, d, c);
-                if (c.LockNow > 0f) v += (c.TeamPrey * _k.Lock * LockNow(a) - 0.2f * c.TeamLocked * _k.Threat * LockNow(b)) * NoseShare(mine, theirs);
+                if (c.LockNow > 0f) v += (c.TeamPrey * _k.Lock * LockSoft(a) - 0.2f * c.TeamLocked * _k.Threat * LockSoft(b)) * NoseShare(mine, theirs);
                 else v += c.TeamPrey * _k.Lock * Lock(a, b) - 0.2f * c.TeamLocked * _k.Threat * Lock(b, a);
             }
             return v;
