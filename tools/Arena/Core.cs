@@ -121,6 +121,8 @@ namespace AllTheCircles.Arena
         public int Front;
         /// <summary>Not a whole match but a training set (Perch.cs): 0 no, else 1 + which one, and the team that starts behind.</summary>
         public int Perch, Attacker;
+        /// <summary>Jets on team 0 and team 1 where they are not Size each (Mech.cs: two against one); 0: Size.</summary>
+        public int N0, N1;
     }
 
     public sealed class Result
@@ -194,10 +196,10 @@ namespace AllTheCircles.Arena
             else if (b.J0 >= 0)
             {
                 var spot = StartSpots.Of(b.Seed);
-                w = World.CreateMatch(Team(b.J0), Team(b.J1), b.Seed, terrain.At(spot), spot.Heading);
+                w = World.CreateMatch(Team(b.J0, b.N0), Team(b.J1, b.N1), b.Seed, terrain.At(spot), spot.Heading);
             }
             else w = MatchSetup.Create(new MatchStart { Seed = b.Seed, TeamSize = b.Size }, terrain);
-            AircraftType[] Team(int jet) { var t = new AircraftType[b.Size]; Array.Fill(t, (AircraftType)jet); return t; }
+            AircraftType[] Team(int jet, int n) { var t = new AircraftType[n > 0 ? n : b.Size]; Array.Fill(t, (AircraftType)jet); return t; }
             var pick = new SimRandom(b.Seed ^ 0x5bd1e995);
             int[] plan = { (int)(pick.NextUInt() % (uint)Plans.All.Count), (int)(pick.NextUInt() % (uint)Plans.All.Count) };
             int[] n = { 0, 0 };
