@@ -61,9 +61,9 @@ b = swap(b, '''        /// <summary>This bot's own numbers.</summary>
 b = swap(b, '            BotNumbers.Now = BotNumbers; ', '            if (_numbers?.Of != Level) { _numbers = BotNumbers.For(Level, me.Def.Type); _against = null; } // a bot keeps its jet\n            BotNumbers.Now = _numbers;\n            _level = _numbers.Level;\n            ')
 b = re.sub(r'\bBotNumbers\.(ForTeam|For)(?=\b(?!\())', lambda m: '_numbers.ForTeam' if m.group(1) == 'ForTeam' else '_numbers.ForDuel', b)
 b = b.replace('_against ?? BotNumbers)', '_against ?? _numbers)').replace('_against ?? BotNumbers;', '_against ?? _numbers;')
-# The gates are the game's own pull now: bots fly them always.
-b = swap(b, 'public static readonly bool Gates = Environment.GetEnvironmentVariable("BOT_GATES") == "1";', 'public const bool Gates = true;')
-b = b.replace('<summary>BOT_GATES=1: full pulls are caught', '<summary>Full pulls are caught')
+# Trained on a player's gates: Hard bots fly them, the plain numbers of Easy and Medium the fixed limit they were made for.
+b, n = re.subn(r'        /// <summary>BOT_GATES=1: .*\n        public static readonly bool Gates = .*\n', '', b); assert n == 1
+b = re.sub(r'(?<![.\w])Gates\b', 'BotNumbers.Now.Gates', b)
 b = swap(b, '_patience * BotNumbers.Now.BotPatience', 'SimMath.Lerp(BotNumbers.Now.BotPatience * 0.7f, BotNumbers.Now.BotPatience * 1.3f, _patience)')
 b = swap(b, '_patience = _rng.Range(0.7f, 1.3f);', '_patience = _rng.Value();')
 b = b.replace('// share of BotNumbers.BotPatience', '// 0 to 1, from the least to the most BotPatience')
@@ -88,7 +88,7 @@ end = p.index("    /// <summary>\n    /// The local player's pilot.")
 a = convert((src / 'Autopilot.cs').read_text()).rstrip(); assert a.endswith('}')
 write(to / 'sim/Pilots.cs', a[:-1].rstrip() + '\n\n' + p[end:])
 f = (bots / 'Foresight.cs').read_text()
-f = f.replace(' || Banned((Move)i, (int)c.PlanNoYoYo)', ''); f = re.sub(r'^.*static bool Banned\(.*\n', '', f, flags=re.M)
+f = f.replace('BotBrain.Gates', 'BotNumbers.Now.Gates').replace(' || Banned((Move)i, (int)c.PlanNoYoYo)', ''); f = re.sub(r'^.*static bool Banned\(.*\n', '', f, flags=re.M)
 write(bots / 'Foresight.cs', f)
 # The Arena's switches for trial jets.
 m = (to / 'sim/Matchup.cs').read_text()
@@ -109,7 +109,7 @@ c = swap(c, '[ThreadStatic] public static BotNumbers Now;', '''[ThreadStatic] pr
         /// <summary>The numbers of the bot that is thinking; outside a bot, SimConfig's.</summary>
         public static BotNumbers Now { get => _now ??= new BotNumbers(); set => _now = value; }''')
 c = re.sub(r'public BotNumbers\[\] For;', 'public BotNumbers[] ForDuel;', c).replace('cref="For"', 'cref="ForDuel"').replace('<see cref="Entry.Pairings"/>', 'RR, RX, XR, XX')
-c = re.sub(r'public BotLevel Level = new BotLevel \{.*?\};', 'public BotLevel Level = BotLevels.All[BotLevels.Default];\n        /// <summary>The level these were made for.</summary>\n        public BotLevel Of;', c)
+c = re.sub(r'public BotLevel Level = new BotLevel \{.*?\};', 'public BotLevel Level = BotLevels.All[BotLevels.Default];\n        /// <summary>Full pulls are caught at the PullGate of the player too, in the look ahead as well, and the limiter comes off for a shot by the Cash numbers.</summary>\n        public bool Gates;\n        /// <summary>The level these were made for.</summary>\n        public BotLevel Of;', c)
 c = c.replace('The Hard bot of the day it was frozen.', 'How good a pilot; the evolved numbers may set parts of it for one pairing.')
 for n, v in (('PlanRange', '0f'), ('ManRange', '0f')): c = re.sub(rf'(public float {n} = )[^;]+;', rf'\g<1>{v};', c)
 c = swap(c, '''    /// <summary>One jet's missile and defence numbers. As they stand: Gen1's.</summary>''', '''    public sealed partial class BotNumbers
@@ -121,6 +121,7 @@ c = swap(c, '''    /// <summary>One jet's missile and defence numbers. As they s
         {
             var all = new BotNumbers { Level = level, Of = level };
             if (level != BotLevels.Hard) return all;
+            all.Gates = true;
 ENTRY        }
 
         /// <summary>Numbers by name ("Radius.FireLock" reaches into a field).</summary>

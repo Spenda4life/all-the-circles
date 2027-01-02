@@ -248,6 +248,8 @@ namespace AllTheCircles.Gens.P12
         /// <summary>1: what a lock is worth in the look ahead (WLock, WLocked), which enemy locks fastest and when to flare before a launch go by the lock rules since 2027-01-02:
         /// a 35 deg cone with no aim penalty, by the angle between the two noses, none from 135 deg. 0: by the old ones (20 deg, mostly from behind), as every set before that was trained.</summary>
         public float LockNow = 0f;
+        public float LockBar = 0f;        // x WLocked more for each tone's worth of lock on us, up to two, as the HUD's bar shows it: a bar that is up has to be stopped now
+        public float LockOwn = 0f;        // x WLock more as our own lock nears the tone, and nothing with no missile left
         public float WAngle = 1f, WRange = 0.1f, WGun = 3f, WThreat = 3f, WLock = 0.3f, WLocked = 0.3f, WEnergy = 0.2f, WSpeed = 0.5f;
         // x the weight above when it is winning (Off: its nose nearer them than theirs is to it) and when it is losing (Def)
         public float OffAngle = 1f, OffRange = 1f, OffGun = 1f, OffThreat = 1f, OffEnergy = 1f, OffSpeed = 1f;
@@ -358,9 +360,12 @@ namespace AllTheCircles.Gens.P12
         public float BreakNose = 0f, LateTime = 1.3f, LateNose = 0.7f, BreakUp = -0.12f;
         public float QuickTime = 0f;       // s to impact: from here it pulls the way its wings lie, with no roll first
         public float SnapCone = 2f;        // deg: the gun, when the break swings across them
+        // Before a launch (BotBrain.EarlyBreak): lock on us (0: never) and range (m) from which the break begins; EarlyInto 1: into the enemy, -1: the way the wings lie
+        public float EarlyLock = 0f, EarlyRange = 1100f, EarlyInto = 1f, EarlyUp = 0f, EarlyOver = 0f, EarlyGive = 8f;
         // Heat
         public float ColdMerge = 0f, ColdMergeSpeed = 1.2f; // m: nose to nose inside this, the burner stays off while faster than this x the best turn speed (0: never): 20 s of it is 3 x the lock, and the missile from 500 m in the first pass can't be answered
         public float ColdRange = 9000f, ColdCone = 20f, ColdLock = 1000f;
+        public float ColdAll = 0f;         // deg: cold by the lock rule since 2027-01-02, from any side: for an enemy within ColdRange with us in ColdCone of its nose, while the two noses are this much short of or past the 135 deg from which nothing builds; 0: only for one behind us
     }
 
     public static class Entry

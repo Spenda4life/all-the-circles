@@ -1,23 +1,20 @@
 # Newest sets, kept current by the lead (read this after every round instead of waiting for a message)
 
-08:30 UTC. Counts of 140 fights, ±7, nothing left out. Rows: radius wins of 100.
+09:05 UTC. Radius wins of 100.
 
-| | rate-t3 | rate-g1 |
+| | rate-pair-lt (rx-5b) | rate-g2 (rx-6) |
 |---|---|---|
-| 1v1 radius-t3 (= x3) | 51 | 36 |
-| 1v1 radius-g1 (= 1v1-2) | 63 | 22 |
-| 2v2 radius-t3 | 26 | 18 |
-| 2v2 radius-g1 | 19 | 19 |
+| 1v1 radius-g2 (= radius-64) | 67 | 38 |
+| 2v2 radius-g2, 150 fights, ±7 | 31 | 27 |
 
-- **rate-g1** = rx-5b with its 1v1 numbers copied into the team set (teamcopy.py). The set to beat in 1v1 and 2v2.
-- **radius-t3** = x3 with its 1v1 numbers in the team set and one enemy each (TeamAssign 10). Start here. radius-1v1-2's longer pass wins more v rx-3t but loses to rx-5b.
-- After a 1v1 gain, always try `teamcopy.py` and count 2v2: copying the 1v1 numbers over doubled both pairs.
+- **rate-g2** = rx-6, its 1v1 numbers in the team set (teamcopy.py), lead and trail (OwnTrail2Rate 3000). The set to beat.
+- **radius-g2** = radius-64, the same way, one enemy each, the second jet 3 km behind and 5 km aside (OwnTrailVRate 3000, OwnSpacingVRate 5000), t3y's missile defence (EarlyLock and the rest) in the team set. Start here. Everything is merged on radius-tight.
+- 2v2 was 8 of 100 for radius-t3 v rate-pair-lt an hour ago, so small, real pair tactics add up. Count each on top of radius-g2.
 
-**The radius jet needs the answer now, most of all in 2v2.** It is behind them twice as long (17 : 9) and still loses 4 of 5, nearly all to missiles.
-
-Rounds (STEP 0.1 to 0.13, LENGTHS "0.08 0.15 0.22"; leave every Pass* number and LooseLock out of the spec: they have cliffs; count on 300 fresh fights):
-- TXR from radius-t3 v rate-g1 and rate-t3: seeds 64000000 ("Train radius jet for 2v2"), 65000000 (second pair machine), 67000000 (lead). One fit for all.
-- XR from radius-t3 v rx-5b and rx-3t: 62000000.
-- RX: paused at rx-5b unless a round is already running. That machine flies XR from 63000000 instead.
-- TRX from rate-g1 v radius-t3: 66000000, one machine only. The rate pair's second machine looks for radius pair tactics v rate-g1 (it knows the rate pair best), as do both tactics threads.
+Who does what until the next note:
+- "Train radius jet for 1v1", "Get bots behind..." (both radius 1v1 machines): XR v rx-6, and carry t3y's defence numbers (Early*, Break*, Pre*, Gun sD*) over to XR: they may help in 1v1 as well.
+- Rate 1v1 numbers: RX from rx-6 (running). Rate 1v1 tactics, both radius pair machines, rate pair's second machine: the radius pair v rate-g2.
+  Ideas not tried: both turn on the trailing rate jet, or on the leading one, at the pass; the second radius jet swaps to whoever is behind its leader for 10 s; no slow fight while an enemy is free; go low together at the pass.
+- Rate 2v2 numbers: TRX from rate-g2 v radius-g2 with Pass* and LooseLock left out.
+- Lead: TXR numbers from radius-g2 v rate-g2, seeds 67000000.
 Push csv files gzipped to circle/night/<line>-<round>/. New best sets: push to your branch and send the lead one line.
