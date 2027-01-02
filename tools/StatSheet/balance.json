@@ -1,14 +1,14 @@
 {
   "about": "Balance for the one-page picture (sheet.py overview.png): the best trained bots against each other. share is the rate jet's, in %. fights is how many were decided: draws and SAM endings are flown again until there are 500 (the owner's rule). The picture shows both wins and the 1v1 circles; the 2v2 circles are kept here. goal: 50, over 50 means at least, under 50 at most; kept here, not in the picture. Whoever has newer fights replaces the rows, bots, jets and date.",
   "date": "2 January 2027",
-  "jets": "0327f95",
+  "jets": "e2d465004e5f9e95b675b8305e444ffb67466798",
   "bots": { "rate": { "name": "Rate Gen A", "set": "circle/rate-best.txt" }, "radius": { "name": "Radius Gen A", "set": "circle/radius-best.txt" } },
   "flown_by": "Rate Gen A flew the rate jet, Radius Gen A the radius jet. They are the newest bots and aren't in the game yet.",
   "circles": "from the 1v1 fights. A jet scores when it gets its nose 60° closer to pointing at the enemy than the enemy's is to it, within 1.6 NM, for about a second. It counts as two-circle if both were mostly turning the same way round while it won that angle, one-circle if opposite ways. The bar is the rate jet's share of those scores.",
   "groups": [
     { "name": "1v1", "fights": 500, "error": 4, "rows": [
-      { "name": "Wins", "share": 53, "goal": 50 }, { "name": "Two-circle", "share": 67, "goal": 70 }, { "name": "One-circle", "share": 22, "goal": 30 } ] },
+      { "name": "Wins", "share": 50, "goal": 50 }, { "name": "Two-circle", "share": 68, "goal": 70 }, { "name": "One-circle", "share": 18, "goal": 30 } ] },
     { "name": "2v2", "fights": 500, "error": 4, "rows": [
-      { "name": "Wins", "share": 73, "goal": 50 }, { "name": "Two-circle", "share": 60, "goal": 70 }, { "name": "One-circle", "share": 44, "goal": 30 } ] }
+      { "name": "Wins", "share": 69, "goal": 50 }, { "name": "Two-circle", "share": 55, "goal": 70 }, { "name": "One-circle", "share": 43, "goal": 30 } ] }
   ]
 }
