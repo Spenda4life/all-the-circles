@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put a generation into the game: tools/Arena/port.py P12 tuned/G11.txt /path/to/checkout
+"""Put a generation into the game: tools/Arena/port.py P12 RATESET RADIUSSET /path/to/checkout
 
 The reverse of freeze.py. Writes the generation's code over sim/BotBrain.cs, BotAirfield.cs, Matchup.cs and the Autopilot in
 Pilots.cs, its other files into sim/bots/, and its numbers into sim/bots/HardNumbers.cs. The bot reads all its numbers from
@@ -7,7 +7,7 @@ BotNumbers.Now: Easy and Medium get SimConfig's (as before, the look ahead off),
 """
 import re, sys, pathlib
 root = pathlib.Path(__file__).resolve().parents[2]
-gen, tuned, to = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
+gen, tuned, to = sys.argv[1], [pathlib.Path(f) for f in sys.argv[2:4]], pathlib.Path(sys.argv[4])
 src = root / 'tools/Arena/gens' / gen
 gen1 = (root / 'tools/Arena/gens/Gen1/Cfg.cs').read_text()
 bots = to / 'sim/bots'; bots.mkdir(exist_ok=True)
@@ -19,7 +19,7 @@ def convert(t):
     return t
 def write(p, t): p.write_text(t.replace('\r\n', '\n'))
 for f in ('BotAirfield.cs', 'Matchup.cs'): write(to / 'sim' / f, convert((src / f).read_text()))
-for f in ('Foresight.cs', 'Eight.cs', 'GroundWatch.cs', 'Maneuvers.cs', 'Shot.cs', 'Eyes.cs', 'MergePlan.cs', 'CutAcross.cs', 'Reattack.cs', 'ReadFoe.cs'): write(bots / f, convert((src / f).read_text()).replace(', _dodgeSide = 1f', ''))
+for f in ('Foresight.cs', 'Eight.cs', 'GroundWatch.cs', 'Maneuvers.cs', 'Shot.cs', 'Eyes.cs', 'MergePlan.cs', 'CutAcross.cs', 'Reattack.cs', 'ReadFoe.cs', 'BreakTurn.cs', 'FaceUp.cs', 'LeadTurn.cs', 'NoseOn.cs', 'PairPlan.cs', 'RateFight.cs', 'RunOut.cs', 'Wheel.cs'): write(bots / f, convert((src / f).read_text()).replace(', _dodgeSide = 1f', ''))
 # No unsafe code in the game: the tables read one lane at a time instead of gathered, the same numbers.
 e = (bots / 'Eight.cs').read_text()
 e = e.replace('static unsafe class', 'static class').replace('unsafe struct', 'struct').replace('float* t', 'float[] t').replace('b = Get(t + 1, i)', 'b = Get(t, i + Vector256<int>.One)')
@@ -30,7 +30,11 @@ e = re.sub(r'^.*(private void Pin\(|private float\[\] _clP|private float\[\] _cd
 e = re.sub(r'E\.Table\(At\((\w+)\)', r'E.Table(\1', e).replace('_cdP', '_cd').replace('_alphaP', '_alphaFor')
 write(bots / 'Eight.cs', e)
 write(bots / 'Foresight.cs', (bots / 'Foresight.cs').read_text().replace('            Pin();\n', ''))
-write(bots / 'Team.cs', re.sub(r'(?<![.\w])Level\.', '_level.', convert((src / 'Team.cs').read_text())))
+def mine(t): # the other parts of BotBrain
+    t = re.sub(r'(_against(?: \?\? BotNumbers\.Now)? \?\? )BotNumbers;', r'\1_numbers;', t)
+    return t.replace('BotNumbers.ForTeam', '_numbers.ForTeam')
+write(bots / 'Team.cs', mine(re.sub(r'(?<![.\w])Level\.', '_level.', convert((src / 'Team.cs').read_text()))))
+for f in ('FaceUp.cs', 'Maneuvers.cs'): write(bots / f, mine((bots / f).read_text()))
 b = convert((src / 'BotBrain.cs').read_text()).replace('public Role Role { get; set; }', 'public Role Role;')
 def swap(t, old, new):
     assert t.count(old) == 1, (t.count(old), old)
@@ -54,9 +58,12 @@ b = swap(b, '''        /// <summary>This bot's own numbers.</summary>
 ''', '''        private BotNumbers _numbers, _against; // for its level, and of those the ones for the jet it last fought
         private BotLevel _level = BotLevels.All[BotLevels.Default]; // Level, or the one those numbers carry
 ''')
-b = swap(b, '            BotNumbers.Now = BotNumbers; ', '            if (_numbers?.Of != Level) { _numbers = BotNumbers.For(Level); _against = null; }\n            BotNumbers.Now = _numbers;\n            _level = _numbers.Level;\n            ')
-b = swap(b, 'if (BotNumbers.For != null && target != null) _against = (_team ? BotNumbers.ForTeam : BotNumbers.For)[', 'if (_numbers.ForDuel != null && target != null) _against = (_team ? _numbers.ForTeam : _numbers.ForDuel)[')
-b = swap(b, 'BotNumbers.Now = _against ?? BotNumbers;', 'BotNumbers.Now = _against ?? _numbers;')
+b = swap(b, '            BotNumbers.Now = BotNumbers; ', '            if (_numbers?.Of != Level) { _numbers = BotNumbers.For(Level, me.Def.Type); _against = null; } // a bot keeps its jet\n            BotNumbers.Now = _numbers;\n            _level = _numbers.Level;\n            ')
+b = re.sub(r'\bBotNumbers\.(ForTeam|For)(?=\b(?!\())', lambda m: '_numbers.ForTeam' if m.group(1) == 'ForTeam' else '_numbers.ForDuel', b)
+b = b.replace('_against ?? BotNumbers)', '_against ?? _numbers)').replace('_against ?? BotNumbers;', '_against ?? _numbers;')
+# The gates are the game's own pull now: bots fly them always.
+b = swap(b, 'public static readonly bool Gates = Environment.GetEnvironmentVariable("BOT_GATES") == "1";', 'public const bool Gates = true;')
+b = b.replace('<summary>BOT_GATES=1: full pulls are caught', '<summary>Full pulls are caught')
 b = swap(b, '_patience * BotNumbers.Now.BotPatience', 'SimMath.Lerp(BotNumbers.Now.BotPatience * 0.7f, BotNumbers.Now.BotPatience * 1.3f, _patience)')
 b = swap(b, '_patience = _rng.Range(0.7f, 1.3f);', '_patience = _rng.Value();')
 b = b.replace('// share of BotNumbers.BotPatience', '// 0 to 1, from the least to the most BotPatience')
@@ -67,7 +74,7 @@ b = re.sub(r'(_eyes\.Update\(w, me, _dark, )BotNumbers,', r'\1_numbers,', b)
 b = b.replace('Superhuman ? 0f : _level.Reaction', 'Superhuman ? 0f : Level.Reaction')
 # What only the arena asks for.
 b = re.sub(r'^.*(Flown = mv|public Foresight\.Move Flown|public float FlownAt|The move flown and when|c\.PlanForce).*\n', '', b, flags=re.M)
-last = '''                if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
+last = '''                if (cold && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
             }
 '''
 b = swap(b, last, last + "            BotNumbers.Now = null; // the player's own autopilot flies by the plain numbers, not the last bot's\n")
@@ -83,6 +90,12 @@ write(to / 'sim/Pilots.cs', a[:-1].rstrip() + '\n\n' + p[end:])
 f = (bots / 'Foresight.cs').read_text()
 f = f.replace(' || Banned((Move)i, (int)c.PlanNoYoYo)', ''); f = re.sub(r'^.*static bool Banned\(.*\n', '', f, flags=re.M)
 write(bots / 'Foresight.cs', f)
+# The Arena's switches for trial jets.
+m = (to / 'sim/Matchup.cs').read_text()
+m = re.sub(r'        // MATCH_TODAY=1:.*?(?=        private static Flight.FlightBody Read\()', '', m, flags=re.S)
+m = re.sub(r'^        private static Flight.FlightBody Read\(.*\n', '', m, flags=re.M)
+m = re.sub(r'^            if \(Hold\(a\) is .*\n', '', m, flags=re.M).replace('Hold(a)?.MaxG ?? ', '').replace('Read(a)', 'a.Body')
+write(to / 'sim/Matchup.cs', m)
 # The numbers.
 c = convert((src / 'Cfg.cs').read_text())
 c = re.sub(r'^.*(PlanNoYoYo|PlanForce) = .*\n', '', c, flags=re.M)
@@ -101,95 +114,69 @@ c = c.replace('The Hard bot of the day it was frozen.', 'How good a pilot; the e
 for n, v in (('PlanRange', '0f'), ('ManRange', '0f')): c = re.sub(rf'(public float {n} = )[^;]+;', rf'\g<1>{v};', c)
 c = swap(c, '''    /// <summary>One jet's missile and defence numbers. As they stand: Gen1's.</summary>''', '''    public sealed partial class BotNumbers
     {
-        private static readonly string[] Pairings = { "RR", "RX", "XR", "XX" };
-        private static readonly (string Name, float Value)[] Evolved = Read(HardNumbers.Text);
+        private static readonly Rows ForRate = Rows.Read(HardNumbers.Rate), ForRadius = Rows.Read(HardNumbers.Radius);
 
         /// <summary>The numbers a bot of this level flies by. Made anew for each bot, so the dev menu's changes count from the next one made.</summary>
-        public static BotNumbers For(BotLevel level)
+        public static BotNumbers For(BotLevel level, AircraftType jet = AircraftType.RateJet)
         {
             var all = new BotNumbers { Level = level, Of = level };
             if (level != BotLevels.Hard) return all;
-            all.Set(null);
-            all.ForDuel = new BotNumbers[4]; all.ForTeam = new BotNumbers[4];
-            for (int i = 0; i < 4; i++)
-            {
-                string own = Pairings[i];
-                (all.ForDuel[i] = all.Copy()).Set(own);
-                (all.ForTeam[i] = all.ForDuel[i].Copy()).Set("T" + own);
-                all.ForDuel[i].Tail = all.ForDuel[i].With(OnTail, own);
-                all.ForTeam[i].Tail = all.ForTeam[i].With(OnTail, own, "T" + own);
-                all.ForDuel[i].Fast = all.ForDuel[i].With(FastFoe, own);
-                all.ForTeam[i].Fast = all.ForTeam[i].With(FastFoe, "T" + own);
-            }
-            return all;
-        }
+ENTRY        }
 
-        private static (string, float)[] Read(string text)
+        /// <summary>Numbers by name ("Radius.FireLock" reaches into a field).</summary>
+        private sealed class Rows
         {
-            var rows = new System.Collections.Generic.List<(string, float)>();
-            foreach (var line in text.Split('\\n'))
+ROWS
+            public static Rows Read(string text)
             {
-                int at = line.IndexOf('=');
-                if (at > 0) rows.Add((line[..at].Trim(), float.Parse(line[(at + 1)..], System.Globalization.CultureInfo.InvariantCulture)));
-            }
-            return rows.ToArray();
-        }
-
-        private const string OnTail = "Tail.", FastFoe = "Fast.";
-        /// <summary>This set with the numbers for this case (<see cref="OnTail"/>, <see cref="FastFoe"/>) under these prefixes on top; null: there are none.</summary>
-        private BotNumbers With(string which, params string[] prefixes)
-        {
-            var t = Copy(); t.Tail = null; bool any = false;
-            foreach (var p in prefixes) any |= t.Set(p, which);
-            return any ? t : null;
-        }
-
-        /// <summary>Sets the evolved numbers under this prefix (null: those with none), or those of them for one case; false: there are none.</summary>
-        private bool Set(string prefix, string which = null)
-        {
-            bool any = false;
-            foreach (var (name, value) in Evolved)
-            {
-                int dot = name.IndexOf('.');
-                string own = dot > 0 && (Array.IndexOf(Pairings, name[..dot]) >= 0 || name[0] == 'T' && Array.IndexOf(Pairings, name[1..dot]) >= 0) ? name[..dot] : null;
-                if (own != prefix) continue;
-                string rest = own == null ? name : name[(dot + 1)..];
-                string of = rest.StartsWith(OnTail, StringComparison.Ordinal) ? OnTail : rest.StartsWith(FastFoe, StringComparison.Ordinal) ? FastFoe : null;
-                if (of != which) continue;
-                any = true;
-                object at = this;
-                var parts = (of == null ? rest : rest[of.Length..]).Split('.');
-                for (int i = 0; i < parts.Length; i++)
+                var s = new Rows();
+                foreach (var line in text.Split('\\n'))
                 {
-                    var f = at.GetType().GetField(parts[i]) ?? throw new ArgumentException($"no bot number {name}");
-                    if (i < parts.Length - 1) { at = f.GetValue(at); continue; }
-                    var t = Nullable.GetUnderlyingType(f.FieldType) ?? f.FieldType;
-                    f.SetValue(at, t == typeof(bool) ? value > 0.5f : t == typeof(int) ? (int)MathF.Round(value) : (object)value);
+                    int at = line.IndexOf('=');
+                    if (at > 0) s.Values[line[..at].Trim()] = float.Parse(line[(at + 1)..], System.Globalization.CultureInfo.InvariantCulture);
                 }
+                return s;
             }
-            return any;
         }
     }
 
     /// <summary>One jet's missile and defence numbers.</summary>''')
+full = convert((src / 'Cfg.cs').read_text())
+entry = full[full.index('        public static readonly string[] Pairings'):].rstrip()
+entry = entry[:entry.rindex('}')].rstrip(); entry = entry[:entry.rindex('}')].rstrip() # the class's and the namespace's ends
+make, rest = entry.split('            return new BotBrain(seed, all);\n        }\n')
+make = make[make.index('            all.For = new'):].replace('all.For', 'all.ForDuel').replace('ForDuelTeam', 'ForTeam').replace('Own(s.Part(null)).Fill(new BotNumbers())', 'all')
+make = '            var s = jet == AircraftType.RadiusJet ? ForRadius : ForRate;\n            Own(s.Part(null)).Fill(all);\n' + make + '            return all;\n'
+rest = rest.replace('AllTheCircles.Arena.Settings', 'Rows').replace('System.StringComparison', 'StringComparison').replace('System.Func', 'Func')
+core = (root / 'tools/Arena/Core.cs').read_text()
+core = core[core.index('        public readonly SortedDictionary<string, float> Values'):core.index('    /// <summary>A named contender')].rstrip()
+core = core[:core.rindex('}')].rstrip().replace('SortedDictionary', 'System.Collections.Generic.SortedDictionary').replace('Settings', 'Rows')
+c = swap(c, 'ENTRY', make); c = swap(c, '        /// <summary>Numbers by name (', '        private static readonly string[] Pairings = { "RR", "RX", "XR", "XX" };\n' + rest.rstrip('\n') + '\n\n        /// <summary>Numbers by name (')
+c = swap(c, 'ROWS', '\n'.join('    ' + l if l else l for l in core.split('\n')))
 write(bots / 'BotNumbers.cs', c)
-rows = [l.strip() for l in open(tuned) if '=' in l and l[0] != '#']
-# Off for Easy and Medium above; Hard keeps the generation's own unless its file says otherwise.
-for n in ('PlanRange', 'ManRange'):
-    if not any(r.startswith(n + '=') for r in rows): rows.append(n + '=' + re.search(rf'public float {n} = ([\d.]+)f', (src / 'Cfg.cs').read_text()).group(1))
-# The modes the arena doesn't fly.
-for l in open(root / 'tools/Arena/tuned/modes.txt'):
-    if '=' in l and l[0] != '#' and not any(r.startswith(l.split('=')[0] + '=') for r in rows): rows.append(l.strip())
-rows.sort()
+def numbers(f, jet):
+    rows = {}
+    for l in open(f):
+        l = l.split('#')[0].strip()
+        if '=' in l: k, v = l.split('=', 1); rows[k.strip()] = v.strip() # set twice: the last one counts
+    # Off for Easy and Medium above; Hard keeps the generation's own unless its file says otherwise.
+    for n in ('PlanRange', 'ManRange'): rows.setdefault(n, re.search(rf'public float {n} = ([\d.]+)f', (src / 'Cfg.cs').read_text()).group(1))
+    for l in open(root / 'tools/Arena/tuned/modes.txt'): # the modes the arena doesn't fly
+        if '=' in l and l[0] != '#': k, v = l.strip().split('=', 1); rows.setdefault(k, v)
+    other = 'X' if jet == 'R' else 'R'
+    return '\n'.join(f'{k}={v}' for k, v in sorted(rows.items()) if not re.match(rf'T?{other}[RX]\.', k)) # the other jet's own stay out
 write(bots / 'HardNumbers.cs', '''namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// What makes a Hard bot: the numbers evolved over the bot campaign, on top of <see cref="BotNumbers"/>. RR. is for a rate jet
+    /// What makes a Hard bot: the numbers evolved over the bot campaign, on top of <see cref="BotNumbers"/>, a set for each jet. RR. is for a rate jet
     /// against a rate jet, RX. rate against radius, XR. and XX. the same for a radius jet; T in front: in a match of teams, on top of those.
-    /// Written by tools/Arena/port.py on branch bot-generations, not by hand.
+    /// Written by tools/Arena/port.py on the training branch, not by hand.
     /// </summary>
     static class HardNumbers
     {
-        public const string Text = @"
-''' + '\n'.join(rows) + '\n";\n    }\n}\n')
+        public const string Rate = @"
+''' + numbers(tuned[0], 'R') + '''
+";
+        public const string Radius = @"
+''' + numbers(tuned[1], 'X') + '\n";\n    }\n}\n')
 print('ported')
