@@ -886,7 +886,7 @@ namespace AllTheCircles.Gens.P12
                 if (_leadTurnAt >= 0f && Cfg.Now.LeadOver > 0f && me.Speed > best * Cfg.Now.LeadOver && _dark < Cfg.Now.DarkMost) _over = true;
                 return led;
             }
-            if (Cfg.Now.OwnMatch > 0f && !_team && me.Type == AircraftType.RadiusJet && target.Type == AircraftType.RateJet && d < Cfg.Now.OwnMatch && d > Cfg.Now.PassFrom && closing > me.Speed && MathF.Abs(target.Altitude + Cfg.Now.OwnMatchOver - me.Altitude) > 200f)
+            if (Cfg.Now.OwnMatch > 0f && me.Type == AircraftType.RadiusJet && target.Type == AircraftType.RateJet && d < Cfg.Now.OwnMatch && d > Cfg.Now.PassFrom && closing > me.Speed && MathF.Abs(target.Altitude + Cfg.Now.OwnMatchOver - me.Altitude) > 200f)
             {
                 speed = best * 1.7f; burner = me.Speed < speed; maxG = 7f;
                 return Autopilot.HoldAltitude(w, me, dir, target.Altitude + Cfg.Now.OwnMatchOver);
