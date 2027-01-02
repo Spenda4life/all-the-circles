@@ -19,7 +19,7 @@ def convert(t):
     return t
 def write(p, t): p.write_text(t.replace('\r\n', '\n'))
 for f in ('BotAirfield.cs', 'Matchup.cs'): write(to / 'sim' / f, convert((src / f).read_text()))
-for f in ('Foresight.cs', 'Eight.cs', 'GroundWatch.cs', 'Maneuvers.cs', 'Shot.cs', 'Eyes.cs', 'MergePlan.cs', 'CutAcross.cs', 'Reattack.cs', 'ReadFoe.cs', 'BreakTurn.cs', 'FaceUp.cs', 'LeadTurn.cs', 'NoseOn.cs', 'PairPlan.cs', 'RateFight.cs', 'RunOut.cs', 'Wheel.cs'): write(bots / f, convert((src / f).read_text()).replace(', _dodgeSide = 1f', ''))
+for f in sorted(p.name for p in src.glob('*.cs') if p.name not in ('Cfg.cs', 'BotBrain.cs', 'Autopilot.cs', 'Team.cs', 'BotAirfield.cs', 'Matchup.cs', 'Arrive.cs', 'Point.cs')): write(bots / f, convert((src / f).read_text()).replace(', _dodgeSide = 1f', ''))
 # No unsafe code in the game: the tables read one lane at a time instead of gathered, the same numbers.
 e = (bots / 'Eight.cs').read_text()
 e = e.replace('static unsafe class', 'static class').replace('unsafe struct', 'struct').replace('float* t', 'float[] t').replace('b = Get(t + 1, i)', 'b = Get(t, i + Vector256<int>.One)')
@@ -34,7 +34,7 @@ def mine(t): # the other parts of BotBrain
     t = re.sub(r'(_against(?: \?\? BotNumbers\.Now)? \?\? )BotNumbers;', r'\1_numbers;', t)
     return t.replace('BotNumbers.ForTeam', '_numbers.ForTeam')
 write(bots / 'Team.cs', mine(re.sub(r'(?<![.\w])Level\.', '_level.', convert((src / 'Team.cs').read_text()))))
-for f in ('FaceUp.cs', 'Maneuvers.cs'): write(bots / f, mine((bots / f).read_text()))
+for f in sorted(p.name for p in bots.glob('*.cs') if p.name not in ('Team.cs', 'BotNumbers.cs', 'HardNumbers.cs')): write(bots / f, mine((bots / f).read_text()))
 b = convert((src / 'BotBrain.cs').read_text()).replace('public Role Role { get; set; }', 'public Role Role;')
 def swap(t, old, new):
     assert t.count(old) == 1, (t.count(old), old)
