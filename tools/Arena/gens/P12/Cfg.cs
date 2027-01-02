@@ -377,7 +377,16 @@ namespace AllTheCircles.Gens.P12
 
         public static AllTheCircles.Arena.IBot Make(int seed, AllTheCircles.Arena.Settings s)
         {
-            s = Mixed(s, seed);
+            if (s.Values.TryGetValue("MixRead", out float gain)) // no dice: the other way by how the enemy comes in (ReadRun.cs)
+            {
+                var plain = Pick(s, k => k != "MixShare" && k != "MixRead" && !k.StartsWith("Mix.", System.StringComparison.Ordinal));
+                return new BotBrain(seed, All(plain)) { Other = All(Both(plain, Under(s, "Mix."))), RunGain = gain };
+            }
+            return new BotBrain(seed, All(Mixed(s, seed)));
+        }
+
+        private static Cfg All(AllTheCircles.Arena.Settings s)
+        {
             var all = Own(s.Part(null)).Fill(new Cfg());
             all.For = new Cfg[4]; all.ForTeam = new Cfg[4];
             for (int i = 0; i < 4; i++)
@@ -388,7 +397,7 @@ namespace AllTheCircles.Gens.P12
             }
             int[] theirs = { 0, 2, 1, 3 };
             for (int i = 0; i < 4; i++) foreach (var c in new[] { all.For[i], all.For[i].Tail, all.For[i].Ahead, all.For[i].Fast }) if (c != null && c.FoeSeat > 0f) c.Seat = c.Seated(all.For[theirs[i]]);
-            return new BotBrain(seed, all);
+            return all;
         }
 
         /// <summary>Two ways to fight in one set, so that nobody learns the one by heart: MixShare of the bots (by their seed) take the numbers under Mix. on top (Mix.XR.FireNear=0).</summary>
