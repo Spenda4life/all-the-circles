@@ -294,7 +294,7 @@ namespace AllTheCircles.Gens.P12
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
             var ghost = f0;
             for (int i = 0; i < n; i++) { ghost.Fly(ghost.Load, false, c.PlanStep); _path[i] = ghost; }
-            FlyOthers(n, c.PlanStep);
+            FlyOthers(n, c.PlanStep, m0, c);
             _oneByOne = Others > 0 || Mates > 0; // the eight at a time know nothing of them
             int others = Others, mates = Mates; Others = Mates = 0;
             if (c.FoeThinks > 0f) GuessTheirs(w, m0, f0, same ? Best : Move.Lead, c, ground);
@@ -384,6 +384,8 @@ namespace AllTheCircles.Gens.P12
         {
             float dt = c.PlanStep, sum = 0f, weight = 0f, fade = 1f, keep = MathF.Exp(-dt / c.PlanFade);
             int steps = Math.Min(_path.Length, (int)(c.PlanAhead / dt)), first = (int)(c.PlanFirst / dt);
+            bool hunt = Others > 0 && c.TeamHunt > 0f;
+            if (hunt) Array.Copy(_others, _hunters, Others);
             float worst = float.MaxValue; _aimOurs = _aimTheirs = 0f; _barOurs = _theirSeat ? _bar1 : _bar0; _barTheirs = _theirSeat ? _bar0 : _bar1;
             for (int i = 0; i < steps; i++)
             {
@@ -396,6 +398,7 @@ namespace AllTheCircles.Gens.P12
                 }
                 else foe = path[i];
                 if (record != null) record[i] = me;
+                if (hunt) Hunt(me, i, dt);
                 if (i % 4 == 3) ground = Eyes.Ground(w, me.P);
                 worst = Math.Min(worst, me.P.Y + me.V.Y * 1.5f - ground);
                 sum += fade * (Judge(me, foe, c) + (Others > 0 ? JudgeOthers(me, i, c) : 0f) + (Mates > 0 ? JudgeHelp(foe, i, c) : 0f));
@@ -482,7 +485,7 @@ namespace AllTheCircles.Gens.P12
         }
 
         /// <summary>World.LockRate over its most, a little soft at the edge of the cone, where a guess at a nose is out by a few degrees.</summary>
-        private static float LockNow(float off, float between, float d)
+        internal static float LockNow(float off, float between, float d)
         {
             var k = WeaponDefs.Lock;
             return SimMath.Clamp01((k.Cone + 5f) * 0.1f - off * (SimMath.Rad2Deg * 0.1f)) * SimMath.Clamp01(1f - between * (SimMath.Rad2Deg / k.NoAspect)) * (1f - (1f - k.BuildFar) * SimMath.Clamp01((d - k.BuildNear) / (k.TopFar - k.BuildNear)));
