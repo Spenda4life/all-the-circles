@@ -9,6 +9,7 @@ r2 = r1 and 29 more numbers, 30 minutes (`r2.spec`): gun range, closing, cutting
 
 Moves tried on r2 v b3, 100 fights a row, same seeds (r2 62.9 +-10):
 - Lead turn by the merge planner from the first pass: advice 60, strong advice 53, flown as planned 49, with 25 deg offset 47, slower in 54. No gain.
+- Lead turn as its own move (`LeadTurn.cs`, `LeadTime`, off at 0: pass them to one side, start the hard turn 1 to 2 s before the pass), first pass only, same 100 fights: toward them 59 (1 s), 53 (2 s), limiter off 60; away, for one circle, 54, limiter off 57; 600 m aside 57; nose low 48, nose high 60. At every pass 19 (53 head-on deaths) and 53. No gain. With it off the 100 fights are the same.
 - Lag: fly to a place behind on their circle (`PlanTrail`) 60 at 400 m and 54 at 700 m; `LagTime` 2.5 54. No gain.
 - Make it overshoot (barrel rolls, idle and brake with them behind; slow break): 66 and 62; on 300 fights 62.3 and 61.6 v 66.3. Fewer deaths from behind, no more wins. Dropped.
 - Looking 10 s ahead: 40. One circle as a habit (`WCircle` -1.5): 62.

@@ -799,6 +799,12 @@ namespace AllTheCircles.Gens.P12
                 if (Cfg.Now.CutOver > 0f && me.Speed > best * Cfg.Now.CutFloor && _dark < Cfg.Now.DarkMost && SimMath.Angle(me.Forward, across) > Cfg.Now.CutOver * SimMath.Deg2Rad) _over = true;
                 return across;
             }
+            if (Cfg.Now.LeadTime > 0f && LeadTurn(w, me, target, d, dir, closing, out Vector3 led))
+            {
+                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG;
+                if (_leadTurnAt >= 0f && Cfg.Now.LeadOver > 0f && me.Speed > best * Cfg.Now.LeadOver && _dark < Cfg.Now.DarkMost) _over = true;
+                return led;
+            }
             if (Cfg.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, Cfg.Now, out Vector3 turn, out bool pulls, out bool holds))
             {
                 if (Cfg.Now.MergeOver > 0f && pulls && _ahead.OneCircle && me.Speed > best * Cfg.Now.MergeOver)
