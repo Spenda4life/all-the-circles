@@ -1,0 +1,9 @@
+The cockpit voice's words ("pull up", "altitude"), voices A, B and C. Made for this game on 2027-01-02 with Kokoro-82M v1.0, a speech
+model released under Apache License 2.0, weights included: https://huggingface.co/hexgrad/Kokoro-82M
+(run through kokoro-onnx, MIT: https://github.com/thewh1teagle/kokoro-onnx). No model or code of theirs is in the game, only these recordings.
+
+Each voice is a mix of two of the model's stock voices, so it is nobody's in particular:
+A  70% af_heart, 30% bf_emma        American
+B  55% bf_emma, 45% bf_isabella     British
+C  50% af_heart, 50% bf_isabella    American, lowered and slowed by 8%
+Then cut to a headset's range, evened out and brought to one loudness. 16-bit mono, 44.1 kHz.

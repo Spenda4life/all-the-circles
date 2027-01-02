@@ -65,9 +65,13 @@ namespace AllTheCircles.Game
         private readonly MasterCaution _caution = new MasterCaution();
         private readonly StallHorn _horn = new StallHorn();
         private readonly Buffet _buffet = new Buffet();
+        private readonly CockpitVoice _voice = new CockpitVoice();
+        private readonly GroundWarning _ground = new GroundWarning();
+        private GroundWarning.Call _called;
+        private int _voiceLoaded = -1;
         private Comms _commsL, _commsR;
         private readonly float[] _al = new float[N], _ar = new float[N];
-        private float _duckSeeker = 1f, _duckCaution = 1f;
+        private float _duckSeeker = 1f, _duckCaution = 1f, _duckVoice = 1f;
 
         /// <summary>A pre-rendered one-shot playing, with its distance applied (level, darkening, delay).</summary>
         private struct SVoice
@@ -194,6 +198,12 @@ namespace AllTheCircles.Game
                 _wasDebrief = InDebrief;
             }
             _ringOut -= dt;
+            if (_voiceLoaded != VoiceClips.Choice && !_voice.Talking)
+            {
+                _voiceLoaded = VoiceClips.Choice;
+                _voice.Altitude = VoiceClips.Load(_voiceLoaded, "altitude");
+                _voice.PullUp = VoiceClips.Load(_voiceLoaded, "pull_up");
+            }
 
             _seeker.Active = false;
             _caution.On = false;
@@ -253,12 +263,24 @@ namespace AllTheCircles.Game
                 }
             }
 
+            // The spoken ground warnings. With a missile coming only the one that can't wait is said: the caution has the ear.
+            if (flying && p != null && p.Alive && _voice.PullUp != null)
+            {
+                var call = _ground.Tick(ears?.World ?? Root.World, p);
+                _voice.PullUpOn = call == GroundWarning.Call.PullUp;
+                if (call == GroundWarning.Call.Altitude && !msl) _voice.SayAltitude();
+                if (call != _called && call != GroundWarning.Call.None) GD.Print($"[voice] {call}");
+                _called = call;
+            }
+            else { _ground.Reset(); _voice.Cut(); _called = GroundWarning.Call.None; }
+
             // Mix priorities
             if (running) _cueDuck = Mathf.Max(0f, _cueDuck - dt);
             float cue = _cueDuck > 0f ? 0.4f : 1f;
             _duckCaution = cue;
-            _duckSeeker = cue * (msl ? 0.55f : 1f);
-            _bed.Target = (cue < 1f ? 0.5f : 1f) * (msl ? 0.55f : locking ? 0.75f : 1f);
+            _duckVoice = msl ? 0.8f : 1f;
+            _duckSeeker = cue * (msl ? 0.55f : 1f) * (_voice.Talking ? 0.6f : 1f);
+            _bed.Target = (cue < 1f || _voice.Talking ? 0.5f : 1f) * (msl ? 0.55f : locking ? 0.75f : 1f); // the voice never turns the caution down
         }
 
         // ------------------------------------------------------------ events
@@ -422,6 +444,7 @@ namespace AllTheCircles.Game
             }
             _cueDuck = 0f;
             _lastChime = -1f;
+            _ground.Reset(); _voice.Cut();
             _ringOut = 1f;
         }
 
@@ -539,12 +562,13 @@ namespace AllTheCircles.Game
             _engG.Begin(0.2f); _engF.Begin(0.2f); _burnG.Begin(0.12f); _windG.Begin(0.2f);
             _gunG.Begin(0.01f); _gunHeat.Begin(0.05f);
 
-            if (!_seeker.Silent || !_caution.Silent || !_horn.Silent)
+            if (!_seeker.Silent || !_caution.Silent || !_horn.Silent || !_voice.Silent)
             {
                 System.Array.Clear(_al); System.Array.Clear(_ar);
                 _seeker.Render(_al, _ar, N, _duckSeeker);
                 _caution.Render(_al, _ar, N, _duckCaution);
                 _horn.Render(_al, _ar, N, _duckCaution * 0.8f);
+                _voice.Render(_al, _ar, N, _duckVoice);
                 for (int i = 0; i < N; i++) { _l[i] += _commsL.Tick(_al[i]); _r[i] += _commsR.Tick(_ar[i]); }
             }
 

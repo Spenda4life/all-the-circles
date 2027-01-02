@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using AllTheCircles.Game.Audio;
 
 // Renders the game's synthesised sounds to WAV for auditioning. Same code the game runs (game/Audio).
@@ -67,6 +68,23 @@ Save("flares_empty", SoundBank.DispenserEmpty(3u));
     tl.At(8.4f, Lab.Distant(SoundBank.Explosion(4u, false), 900f));
     Save("scene_defense_spiked_launch_flares", tl.Render());
 }
+
+// ---- the cockpit voice (game/voice): on its own, then with a growl and a missile warning going, as the game mixes them
+string voices = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../game/voice"));
+foreach (string file in Directory.GetFiles(voices, "*_pull_up.wav").OrderBy(f => f, StringComparer.Ordinal))
+{
+    string v = Path.GetFileName(file)[..^"_pull_up.wav".Length];
+    Lab.Timeline Scene(float seconds) => new Lab.Timeline(seconds)
+    {
+        Voice = new CockpitVoice { PullUp = Wav.Read(file), Altitude = Wav.Read(Path.Combine(voices, v + "_altitude.wav")) },
+        Altitude = 0.4f, PullUp = t => t >= 3.2f && t < 5.4f,
+    };
+    Save($"voice_{v}", Scene(6.5f).Render());
+    var busy = Scene(7.5f);
+    busy.Seeker = t => (t < 3.6f, Math.Clamp(t / 2.5f, 0f, 1f), t > 2.5f, false);
+    busy.Caution = t => t >= 2.6f && t < 7f;
+    Save($"scene_voice_{v}_with_missile", busy.Render());
+}
 Console.WriteLine("Done.");
 
 static class Lab
@@ -89,7 +107,9 @@ static class Lab
     public sealed class Timeline
     {
         public Func<float, (bool active, float q, bool locked, bool blocked)> Seeker;
-        public Func<float, bool> Caution;
+        public Func<float, bool> Caution, PullUp;
+        public CockpitVoice Voice;
+        public float Altitude; // s, when it is said
         private readonly Buf _mix;
         public Timeline(float seconds) { _mix = new Buf(seconds); }
 
@@ -122,7 +142,15 @@ static class Lab
                     var k = Seeker(t);
                     seeker.Active = k.active; seeker.Progress = k.q; seeker.Locked = k.locked; seeker.Blocked = k.blocked;
                 }
-                seeker.Render(l, r, N, missile ? 0.55f : 1f);
+                bool talking = false;
+                if (Voice != null)
+                {
+                    if (t >= Altitude && t - N * Dsp.Inv < Altitude) Voice.SayAltitude();
+                    Voice.PullUpOn = PullUp(t);
+                    talking = Voice.Talking;
+                    Voice.Render(l, r, N, missile ? 0.8f : 1f);
+                }
+                seeker.Render(l, r, N, (missile ? 0.55f : 1f) * (talking ? 0.6f : 1f));
                 caution.Render(l, r, N, 1f);
                 for (int i = 0; i < N && s0 + i < _mix.Length; i++)
                 {
@@ -138,6 +166,16 @@ static class Lab
 
 static class Wav
 {
+    /// <summary>A 16-bit mono WAV at the game's rate, as in game/voice.</summary>
+    public static Buf Read(string path)
+    {
+        byte[] d = File.ReadAllBytes(path);
+        int at = d.AsSpan().IndexOf("data"u8) + 8;
+        var b = new Buf((d.Length - at) / 2);
+        for (int i = 0; i < b.Length; i++) b.L[i] = b.R[i] = BitConverter.ToInt16(d, at + 2 * i) / 32768f;
+        return b;
+    }
+
     public static void Write(string path, Buf b)
     {
         using var w = new BinaryWriter(File.Create(path));

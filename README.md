@@ -45,6 +45,8 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 ### Flight test
 **Flight test** on the Settings page (Esc menu), or `godot --path . -- --flight`: one jet, no combat: the rate jet, or the radius jet with `--radius` or from the pause menu. `--gorge` starts it in the river gorge with the frame rate showing. F1 there has every number of both jets, five pages each, applied as you fly.
 
+**Cockpit voice.** "Altitude", then "Pull up", when the jet's present path ends in the ground and the time to pull out is running out; never for just being low. **Voice warnings** on Settings picks the voice or turns it off.
+
 **Older PCs.** Settings (Esc menu) has one choice, **Graphics: Normal** or **Simple (for older PCs)**, for a PC without a graphics card; the button beside it restarts the game with it. Simple needs OpenGL 3.3 and no Vulkan, and a PC without Vulkan gets it by itself. It looks plainer and plays the same, also online with friends on Normal. `-- --graphics=simple` tries it for one run.
 
 **Jet looks.** `--jetstyle=classic` draws the jets' plain look (lighter on slow machines); `--jetshow --shot=DIR` flies both jets past set cameras and saves a picture of each, then quits; `--vapourclip=DIR` (with `--fixed-fps 25` before the `--`) films a hard turn frame by frame, `--view=chase|close|front|far|above|below`, `--jet=0|1`, `--overpull` for a stall, or with `--launch` two missile launches (views `side`, `under` and `wing` as well) (`--ortho` for plan, side and front views, `--only=TEXT` for just the pictures with that in their name). The two jets come from `game/models/*.jet`, made from STL files by `tools/JetModels/build.py`.

@@ -10,6 +10,8 @@
   <ItemGroup>
     <EmbeddedResource Include="../../sim/flight/map.bin" LogicalName="map.bin" />
     <Compile Include="../../sim/**/*.cs" Link="Sim/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- When the cockpit voice speaks: engine-free, but the player's own, so not in sim/. -->
+    <Compile Include="../../game/GroundWarning.cs" Link="Game/GroundWarning.cs" />
     <!-- The harness's JSON report and diff (issue #16): engine- and sim-free, tested here. -->
     <Compile Include="../BalanceHarness/Report.cs" Link="Harness/Report.cs" />
     <!-- The harness's jet variants (issue #21): tested here that each buys what it says and pays for it. -->

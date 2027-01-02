@@ -3226,3 +3226,18 @@ Protocol 83, replay version 65. The radius jet is unchanged (281).
 - **Each jet has its own line of bots, by letter:** Rate Gen A and Radius Gen A first. Rate 22 and Radius 21, the Hard bots in the game, are the last with shared numbers.
 
 **Agent's calls.** The circle bars are the 1v1 figures; the 2v2 ones stay in `balance.json`. The balance is a data file, not flown by the script, since the count takes far longer than the picture. Chrome draws it, so Chrome and Pillow are needed to run it, not to build or play the game.
+
+## 2027-01-02: A cockpit voice that says "Altitude" and "Pull up"
+
+**Owner:** "Is 'bitching Betty' something we could add? Like 'pull up' and 'altitude'".
+
+**Decision (agent's calls, for him to hear).** `game/GroundWarning.cs` decides when, `game/Audio/CockpitVoice.cs` says it.
+- **By time, not height.** These jets fight low on purpose. It flies the jet on along its present path at its present pull; only if that hits the ground within 9 s does it ask how long the pilot can still wait before wings level and a full pull (no Override) no longer clears. Under 3 s: "Altitude", twice, once per descent. Under 1.2 s: "Pull up", until the path clears.
+- **The missile warning keeps its full level.** The voice turns the engine, wind and growl down while it talks. With a missile coming it is a little quieter itself, and "Altitude" isn't said.
+- **The red PULL UP text stays on its own, older rule**, which comes on earlier and more often.
+- **Settings: Voice warnings**, off or a voice. Three voices until the owner picks one. Heard in the debrief's follow view like the rest.
+- **The voices** are made with Kokoro-82M (Apache 2.0), each a mix of two stock voices: `game/voice/LICENSE.txt`.
+
+**Measured.** 216 test dives that needed a warning, both jets, 4 to 80 degrees, upright to inverted: all got one, and a pilot who starts to act 0.8 s after it lives in 214. Hard bots, 2v2: "Altitude" 0.4 and "Pull up" 0.1 times a minute per jet, the red text 0.95; the 3 that hit the ground were all warned.
+
+**Alternatives.** A height to warn below, as a real radar altimeter does: it would talk through every low fight. "Bingo fuel" and "Over G": not asked for.

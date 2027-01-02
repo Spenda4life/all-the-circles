@@ -241,10 +241,12 @@ namespace AllTheCircles.Game
             Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Music {(Music.Volume < 0.01f ? "off" : $"{Music.Volume * 100f:0}%")}</color>", _small);
             Music.Volume = Slider("music", R(rx + 200 * _scale, ry + 4 * _scale, 200 * _scale, 16 * _scale), Music.Volume, 0f, 1f);
             ry += 34 * _scale;
-            if (Button(R(rx, ry, bw, 40 * _scale), Root.InvertStick ? "Pitch: inverted" : "Pitch: pull back = climb", _buttonCenter, Root.InvertStick))
-                Root.InvertStick = !Root.InvertStick;
-            ry += 48 * _scale;
             float hw = bw / 2f - 4 * _scale;
+            if (Button(R(rx, ry, hw, 40 * _scale), Root.InvertStick ? "Pitch: inverted" : "Pitch: pull back = climb", _buttonCenter, Root.InvertStick))
+                Root.InvertStick = !Root.InvertStick;
+            if (Button(R(rx + hw + 8 * _scale, ry, hw, 40 * _scale), $"Voice warnings: {VoiceClips.Names[VoiceClips.Choice]}", _buttonCenter, VoiceClips.Choice > 0))
+                VoiceClips.Choice = (VoiceClips.Choice + 1) % VoiceClips.Names.Length;
+            ry += 48 * _scale;
             if (Button(R(rx, ry, hw, 40 * _scale), ChaseCamera.InvertLookY ? "Look up/down: inverted" : "Look up/down: normal", _buttonCenter, ChaseCamera.InvertLookY))
                 ChaseCamera.InvertLookY = !ChaseCamera.InvertLookY;
             if (Button(R(rx + hw + 8 * _scale, ry, hw, 40 * _scale), ChaseCamera.InvertLookX ? "Look left/right: inverted" : "Look left/right: normal", _buttonCenter, ChaseCamera.InvertLookX))
