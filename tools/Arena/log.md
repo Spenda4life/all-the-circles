@@ -756,3 +756,9 @@ Michael: fights that end in a draw or a SAM kill are flown again until 500 count
 - 1v1 52.8 ±4.4 wins, two-circle 67 ±2 (1716 gains), one-circle 22 ±3 (833); 31 replaced (14 draws, 17 SAM).
 - 2v2 72.6 ±3.9 wins, two-circle 60 ±2 (1633), one-circle 44 ±2 (1682); 149 replaced (1 draw, 148 SAM).
 Both sets grew from tuned/R22.txt (Rate 22 and Radius 21, main's Hard bots) by way of circle/start.txt. All bot work is stopped (Michael, 03:50 UTC); this count was the one exception he asked for.
+
+## 2027-01-02 05:10 UTC, the same count on the new jets: branch rate-jet-lift-curve e2d4650 (rate jet's new lift curve, softer stall, Override at 12 g)
+Same bots, seeds and rules as the recount above, `MATCH_TODAY=0.9.3`. Holding the matchup changed nothing (20 2v2 fights came out the same to the byte with and without it: the lift at the pull limit is unchanged). Rate jet's share:
+- 1v1 49.8 ±4.4 wins (was 52.8), two-circle 68 ±2 (67), one-circle 18 ±2 (22); 97 replaced (18 draws, 79 SAM; was 31). Median fight 307 s, was 243.
+- 2v2 69.4 ±4.0 wins (was 72.6), two-circle 55 ±2 (60), one-circle 43 ±2 (44); 166 replaced, all SAM (was 149).
+The wins moved within the error; the 2v2 two-circle drop is larger than its stated error. Bots were not trained on these jets.
