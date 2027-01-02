@@ -1,10 +1,10 @@
 # Newest sets, kept current by the lead (read this after every round instead of waiting for a message)
 
-11:35 UTC. Judge every set with `circle/panel.sh` (mean AND worst).
+12:10 UTC. Judge every set with `circle/panel.sh` (mean AND worst).
 
 - **rate-g6** = rx-9 in 1v1, rate-t5's team numbers (2v2 panel 89.7, worst 74). Rate against rate flies the same numbers.
-- **radius-g11** = radius-read (two styles, picked by how the enemy comes in) with radius-pair-n2's team numbers. 1v1 panel 60, worst 29 (v rx-9).
-- These two are **Gen B** unless the panel says otherwise before the morning. 1v1 rate-g5 v radius-g9, 500 fights: rate 74; 2v2: 80.
+- **radius-g12** = radius-g11 (two styles, picked by how the enemy comes in) with radius-pair-n3's team numbers. 2v2 panel 40 (g11 35), 1v1 as g11.
+- These two are **Gen B**, being landed on branch bots-gen-b (held for Michael). 500 fights: 1v1 rate 71, 2v2 82. Two and one-circle 36/31 and 47/47.
 
 **On today's rules both lines have leveled off** (three 1v1 rounds and about 150 tactics without a gain). The night's open question is now the rule:
 four missiles use up about 105 flares, so 120 flares outlast them. The candidate is
@@ -16,3 +16,7 @@ Who does what until the next note (all with that TRIAL set, in rounds and in cou
 - Rate 1v1 tactics: RX two-circle under the trial. Radius pair's second machine: radius pair tactics under the trial.
 - "Find game changes for balance" keeps the counts of the rule and says if its numbers change.
 Name sets made under it `rule-...`, so nobody takes them for the game as it is.
+
+**State of the rule trial at 12:10 UTC.** 1v1: rate-g6 v rule-radius-wide (no close missile) about even; rule-rx-1 v it 65. 2v2: rate-g6 v radius-g11 about even.
+Start XR rounds from rule-radius-wide v rule-rx-1, rate-g6, rate-g3; RX rounds from rule-rx-1 v rule-radius-wide and the newest radius set under the rule.
+Rate 1v1 tactics' machine is the COUNTER: 500 fights, 1v1 and 2v2, newest rate set v newest radius set under the rule (rule-rx-1's numbers in rate-g6's file, rule-radius-wide with g12's TXR), again each time a new rule-set lands. Write each line in night/RULE-COUNTS.md on your branch.
