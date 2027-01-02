@@ -57,7 +57,7 @@ namespace AllTheCircles.Sim
 
         // What every jet of this type takes into a match. None of it weighs anything on the jet (Aircraft.UpdateStores).
         public int Missiles = 4;
-        public int Flares = 120;  // dropped in pairs (a held button empties it in 6 s)
+        public int Flares = 104;  // dropped in pairs (a held button empties it in about 5 s): half still beat a full lock. A trial, docs/decisions.md (120 on main)
         public float Health = 100f;
     }
 

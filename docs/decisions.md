@@ -3305,3 +3305,13 @@ Protocol 91, replay version 71.
 **Measured.** Radius-g5 v four rate sets, 120 2v2s each, rate jet's wins of 100: 68 on average at 0.6, 60 at 1.5, 53 at 1.75, 42 at 2. In 1v1 26, 26, not run for all four at 1.75, and 25. Bots not trained on it.
 
 **The owner decides after flying it.** Protocol 92, replay version 72.
+
+## 2027-01-02: Trial, 104 flares a jet with the later fuse (not on main)
+
+**Why.** Four missiles cost the target about 105 flares (another thread's count), so 120 outlast them. The fuse alone did little with the newest bots; fewer flares alone moved 1v1 further than 2v2.
+
+**Trial.** 104 flares a jet (120 before), on top of the 1.75 s fuse. 104 and not 100: half of them, 52, take 160 of a full lock's 150 from a jet flying straight; 50 take 146.
+
+**Measured.** Rate jet's wins of 100, bots not trained on it. Rate-g6 v radius-g11, 200 fights each: 2v2 84 to 60, 1v1 70 to 55. Radius-g9 v four rate sets, 240 fights a pairing: 2v2 73 to 48, 1v1 55 to 46 on average.
+
+**The owner decides after flying it.** Protocol 93, replay version 73.
