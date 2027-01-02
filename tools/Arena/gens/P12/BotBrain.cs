@@ -891,6 +891,11 @@ namespace AllTheCircles.Gens.P12
                 speed = best * 1.7f; burner = me.Speed < speed; maxG = 7f;
                 return Autopilot.HoldAltitude(w, me, dir, target.Altitude + Cfg.Now.OwnMatchOver);
             }
+            if (Cfg.Now.OwnMatchTeam > 0f && _team && me.Type != target.Type && d < Cfg.Now.OwnMatchTeam && d > Cfg.Now.PassFrom && closing > me.Speed)
+            {
+                float height = target.Altitude + Cfg.Now.OwnMatchTeamOver + (NearMate(w, me) is { } first1 && first1.Id < me.Id ? Cfg.Now.OwnMatchTeamStep : 0f);
+                if (MathF.Abs(height - me.Altitude) > 200f) { speed = best * 1.7f; burner = me.Speed < speed; maxG = 7f; return Autopilot.HoldAltitude(w, me, dir, height); }
+            }
             if (Cfg.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, Cfg.Now, out Vector3 turn, out bool pulls, out bool holds))
             {
                 if (Cfg.Now.MergeOver > 0f && pulls && _ahead.OneCircle && me.Speed > best * Cfg.Now.MergeOver)
