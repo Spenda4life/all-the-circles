@@ -14,6 +14,8 @@ namespace AllTheCircles.Gens.P12
         public float BreakOver = 0f;      // x best turn speed: limiter off while faster than this (0: never)
         public float BreakKeep = 4f;      // s after it: still the one we fight
         public float BreakTilt = 0f;      // deg: the pull this far up (below 0: down) out of the plane to it
+        // Two on the last one: the free jet (Paired, Team.cs) holds this far (m) outside, across the enemy from the teammate, so that leaving the fight means flying past its nose; 0: never
+        public float HoldOut = 0f, HoldOutFor = 20f, HoldOutNose = 35f; // s at most; deg: its nose this near us, or ours on it, and we fight as ever
     }
 
     public sealed partial class BotBrain
@@ -48,6 +50,21 @@ namespace AllTheCircles.Gens.P12
             }
             if (worst != null) { _breakFoe = worst.Id; _breakFrom = w.Time; _breaking = true; }
             return worst;
+        }
+
+        private float _heldOut;
+        private bool HoldsOut(World w, Aircraft me, Aircraft t, float d, Vector3 dir, ref float speed, ref bool burner, ref float maxG, out Vector3 way)
+        {
+            var c = Cfg.Now; way = dir;
+            if (!_team || c.HoldOut <= 0f || _heldOut > c.HoldOutFor || !Duel(w, me, 2f) || Paired(w, me, t) != -1) return false;
+            if (SimMath.Angle(t.Forward, -dir) < c.HoldOutNose * SimMath.Deg2Rad || d < WeaponDefs.Gun.FarRange * 1.3f && SimMath.Angle(me.Forward, dir) < c.HoldOutNose * SimMath.Deg2Rad) return false;
+            Aircraft mate = null; foreach (var a in w.Aircraft) if (a.Alive && a.Team == me.Team && a != me) { mate = a; break; }
+            if (mate == null) return false;
+            _heldOut += SimConfig.Dt;
+            Vector3 across = SimMath.SafeNormalize(SimMath.Flat(t.Position - mate.Position), me.Right);
+            Vector3 to = t.Position + across * c.HoldOut + t.Velocity * 2f - me.Position;
+            speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; way = SimMath.SafeNormalize(to, dir);
+            return true;
         }
 
         private Vector3 BreakWay(Aircraft me, Vector3 dir, ref float speed, ref bool burner, ref float maxG)

@@ -707,3 +707,29 @@ Gun reach as a game change, same fights, both jets, the bots' GunRange raised wi
 | 1,200 m | 65.5 / 45 / 41 | 58.8 / 27 / 24 | 87:65 |
 
 It moves the wins and leaves the circles. Untrained bots on both sides.
+
+## The radius pair in 2v2: BFM ideas, one at a time (branch train-txr, 2027-01-02)
+
+Michael: fewer fights, more ideas, real BFM, draws and SAM losses left out. All v R22's rate pair, ARENA_CLEAN=1, 80 to 100 fights a try (about ±8), each batch beside its own starting point on the same seeds.
+Starting point: circle/radius-fast.txt = radius-best.txt with XR.Fast copied to TXR.Fast (26.3 v 21.1 of 300 in the old count, the same seeds).
+
+| idea | wins | starting point there |
+| --- | --- | --- |
+| both on one jet (TeamFocus 0.4, TeamSort 1) | 8 | 20 |
+| one ties it up in one circle, the other shoots (Pin., Free.) | 6 | 20 |
+| one circle at the pass, limiter off (MergeOne, MergeOver) | 14 | 20 |
+| turning against them all along (WCircle -5) | 15 | 20 |
+| bracket, 5,000 m apart | 17 | 20 |
+| drag a chaser past the teammate (TeamHome) | 19 | 20 |
+| scissors: brake and barrel rolls with one behind (Tail.TailMoves 2, SpeedWant 0.5, PlanBrake 0.5) | 27, 22 | 20, 18 |
+| cut across inside its turn (CutFrom 628), and with the limiter off | 14, 8 | 18 |
+| guns defence from 1,300 m | 20 | 18 |
+| break turn into the fast jet (BreakTurn.cs), seven ways | 10 to 17 | 22 |
+| keep speed until the shot (SpeedWant 1.3) | 20 | 11 |
+| go for the one on the teammate's tail (TeamSave 0.4, 0.15) | 18, 20 | 11 |
+| with one left, one holds outside where it would leave (HoldOut 1,200, 2,000 m) | 22, 23 | 26 |
+
+Kept: speed + scissors + covering the teammate = circle/txr-bfm.txt. Fresh seeds 9600000 and 9700000, 300 fights each before leaving out: 23.5 ±5.2 of 251 that count; radius-fast 17.0 ±4.7 of 250; start.txt 17.3 ±4.4 of 287.
+It had 49 fights left out and start.txt 13: its fights run longer, so more reach the SAM sites. The chosen set was the best of three in an earlier 200. WSpeed 12 on top: 22.2, nothing.
+
+Why (`died`, 40 radius jets shot from behind): for 8 s before, the rate jet comes in at about 530 kt on a 300 to 340 kt jet, closing at 75 to 180 m/s, known to it all the time. A break turn only shows it the side of the jet (kills from behind 79 to 37, from the side 32 to 83) and leaves it at about 200 kt.

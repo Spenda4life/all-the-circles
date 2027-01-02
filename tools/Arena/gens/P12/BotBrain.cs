@@ -711,6 +711,7 @@ namespace AllTheCircles.Gens.P12
             float offNose = SimMath.Angle(me.Forward, to);
             bool behind = Vector3.Dot(target.Forward, dir) > 0.4f;
             float best = me.BestTurnSpeed;
+            if (Cfg.Now.HoldOut > 0f && HoldsOut(w, me, target, d, dir, ref speed, ref burner, ref maxG, out Vector3 outside)) return outside;
             if (_breaking && target.Id == _breakFoe) return BreakWay(me, dir, ref speed, ref burner, ref maxG);
             // What this jet has over that one (tactics only; the classic yardstick fights every jet the same).
             var edge = Style.Tactics ? Matchup.Of(me, target) : Matchup.Even;
