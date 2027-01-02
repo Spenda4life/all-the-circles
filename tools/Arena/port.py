@@ -60,8 +60,9 @@ b = swap(b, '''        /// <summary>This bot's own numbers.</summary>
         private readonly int _seed;
         private BotLevel _level = BotLevels.All[BotLevels.Default]; // Level, or the one those numbers carry
 ''')
-b = swap(b, '            BotNumbers.Now = BotNumbers; ', '            if (_numbers?.Of != Level) { _numbers = BotNumbers.For(Level, me.Def.Type, _seed); _against = null; } // a bot keeps its jet\n            BotNumbers.Now = _numbers;\n            _level = _numbers.Level;\n            ')
+b = swap(b, '            BotNumbers.Now = BotNumbers; ', '            if (_numbers?.Of != Level) { _numbers = BotNumbers.For(Level, me.Def.Type, _seed); _against = null; _other = _numbers.Other; } // a bot keeps its jet\n            BotNumbers.Now = _numbers;\n            _level = _numbers.Level;\n            ')
 b = re.sub(r'\bBotNumbers\.(ForTeam|For)(?=\b(?!\())', lambda m: '_numbers.ForTeam' if m.group(1) == 'ForTeam' else '_numbers.ForDuel', b)
+b = re.sub(r'(?<![.\w])Other != null && !_team', '_other != null && !_team', b)
 b = b.replace('_against ?? BotNumbers)', '_against ?? _numbers)').replace('_against ?? BotNumbers;', '_against ?? _numbers;')
 # Trained on a player's gates: Hard bots fly them, the plain numbers of Easy and Medium the fixed limit they were made for.
 b, n = re.subn(r'        /// <summary>BOT_GATES=1: .*\n        public static readonly bool Gates = .*\n', '', b); assert n == 1
@@ -92,6 +93,12 @@ write(to / 'sim/Pilots.cs', a[:-1].rstrip() + '\n\n' + p[end:])
 f = (bots / 'Foresight.cs').read_text()
 f = f.replace('BotBrain.Gates', 'BotNumbers.Now.Gates').replace(' || Banned((Move)i, (int)c.PlanNoYoYo)', ''); f = re.sub(r'^.*static bool Banned\(.*\n', '', f, flags=re.M)
 write(bots / 'Foresight.cs', f)
+r = (bots / 'ReadRun.cs').read_text()
+r = swap(r, 'public BotNumbers Other;', 'private BotNumbers _other;').replace('RunFrom = 5400f, RunAt = 3300f, RunGain = 0.1f; // the gain in x its best turn speed', 'RunFrom = 5400f, RunAt = 3300f;')
+r = swap(r, 'public float RunFrom', 'private const float RunFrom')
+r = swap(r, '> RunGain) { BotNumbers = BotNumbers.Now = Other; _against = null; }', '> _numbers.RunGain) { _numbers = BotNumbers.Now = _other; _against = null; }')
+r = swap(r, '            Other = null;', '            _other = null;')
+write(bots / 'ReadRun.cs', r)
 # The Arena's switches for trial jets.
 m = (to / 'sim/Matchup.cs').read_text()
 m = re.sub(r'        // MATCH_TODAY=1:.*?(?=        private static Flight.FlightBody Read\()', '', m, flags=re.S)
@@ -121,9 +128,23 @@ c = swap(c, '''    /// <summary>One jet's missile and defence numbers. As they s
         /// <summary>The numbers a bot of this level flies by. Made anew for each bot, so the dev menu's changes count from the next one made.</summary>
         public static BotNumbers For(BotLevel level, AircraftType jet = AircraftType.RateJet, int seed = 0)
         {
-            var all = new BotNumbers { Level = level, Of = level };
-            if (level != BotLevels.Hard) return all;
-            all.Gates = true;
+            if (level != BotLevels.Hard) return new BotNumbers { Level = level, Of = level };
+            var s = jet == AircraftType.RadiusJet ? ForRadius : ForRate;
+            if (!s.Values.TryGetValue("MixRead", out float gain)) return All(Mixed(s, seed), level);
+            var plain = Pick(s, k => k != "MixShare" && k != "MixRead" && !k.StartsWith("Mix.", StringComparison.Ordinal));
+            var all = All(plain, level);
+            all.Other = All(Both(plain, Under(s, "Mix.")), level); all.RunGain = gain;
+            return all;
+        }
+
+        /// <summary>The other way to fight in 1v1 and what it takes to change to it (ReadRun.cs); null: there is one way only.</summary>
+        public BotNumbers Other;
+        public float RunGain;
+
+        private static BotNumbers All(Rows s, BotLevel level)
+        {
+            var all = new BotNumbers { Level = level, Of = level, Gates = true };
+            Own(s.Part(null)).Fill(all);
 ENTRY        }
 
         /// <summary>Numbers by name ("Radius.FireLock" reaches into a field).</summary>
@@ -147,9 +168,9 @@ ROWS
 full = convert((src / 'Cfg.cs').read_text())
 entry = full[full.index('        public static readonly string[] Pairings'):].rstrip()
 entry = entry[:entry.rindex('}')].rstrip(); entry = entry[:entry.rindex('}')].rstrip() # the class's and the namespace's ends
-make, rest = entry.split('            return new BotBrain(seed, all);\n        }\n')
-make = make[make.index('            all.For = new'):].replace('all.For', 'all.ForDuel').replace('ForDuelTeam', 'ForTeam').replace('Own(s.Part(null)).Fill(new BotNumbers())', 'all')
-make = '            var s = Mixed(jet == AircraftType.RadiusJet ? ForRadius : ForRate, seed);\n            Own(s.Part(null)).Fill(all);\n' + make + '            return all;\n'
+i = entry.index('        private static BotNumbers All('); j = entry.index('            return all;\n        }\n', i)
+make, rest = entry[i:j] + '            return all;\n', entry[j + len('            return all;\n        }\n'):]
+make = make[make.index('            all.For = new'):].replace('all.For', 'all.ForDuel').replace('ForDuelTeam', 'ForTeam')
 rest = rest.replace('AllTheCircles.Arena.Settings', 'Rows').replace('System.StringComparison', 'StringComparison').replace('System.Func', 'Func')
 core = (root / 'tools/Arena/Core.cs').read_text()
 core = core[core.index('        public readonly SortedDictionary<string, float> Values'):core.index('    /// <summary>A named contender')].rstrip()
