@@ -44,6 +44,7 @@ namespace AllTheCircles.Gens.P12
 
         public float CashRange = 1000f, CashAngle = 20f, CashFloor = 0f; // limiter off for the shot (BOT_GATES=1; a full pull is caught at a gate then): inside this range (m), with the nose this near the aim point (deg), above this x best turn speed
         public float GateCool = 0f;       // burner off on a full pull faster than this x the gate's speed, where the burner keeps the jet from slowing to it (low and fast it runs away); 0: never
+        public float PlanSell = 0f;       // 1: the look ahead thinks a move with the limiter off on to the end with it off (selling all the speed for the shot), not back on the limiter after PlanFirst; 2: and after every move
         public bool PlanCash = false;     // the look ahead knows of that: a chase inside CashRange and CashAngle pulls with the limiter off there too
         /// <summary>In a team match with one enemy left: fly the 1v1 numbers 0 never, 1 when this jet is alone too, 2 also with a teammate alive.</summary>
         public float SoloLast = 0f;
@@ -217,7 +218,22 @@ namespace AllTheCircles.Gens.P12
         public float GroundLead = 0f, GroundMiss = 60f; // s, m: pull up when flying on this long would leave no pull-up that clears the ground by this much; 0 s: the old margins (MinClearance)
         public float PlanReserve = 0f;    // m: a look ahead that ends with less than this in height over the ground and speed together counts against the move (slow and low it can't climb over the next slope); 0: off
         public float PlanFloor = 300f;    // m: a look ahead that comes nearer the ground than this counts against the move
+        /// <summary>FoeSeat 1: the guess at their move weighs it by what we would want in their jet against ours (our own numbers for that pairing), not by what we want in this one. 1v1 numbers only.</summary>
+        public float FoeSeat = 0f;
+        public Cfg Seat;
+        public Cfg Seated(Cfg o)
+        {
+            var c = Copy(); c.Seat = null;
+            c.WAngle = o.WAngle; c.WRange = o.WRange; c.WGun = o.WGun; c.WThreat = o.WThreat; c.WLock = o.WLock; c.WLocked = o.WLocked; c.WEnergy = o.WEnergy; c.WSpeed = o.WSpeed; c.WZone = o.WZone; c.WPast = o.WPast; c.ZoneAt = o.ZoneAt; c.ZoneWide = o.ZoneWide; c.PastTime = o.PastTime;
+            c.OffAngle = o.OffAngle; c.OffRange = o.OffRange; c.OffGun = o.OffGun; c.OffThreat = o.OffThreat; c.OffEnergy = o.OffEnergy; c.OffSpeed = o.OffSpeed;
+            c.DefAngle = o.DefAngle; c.DefRange = o.DefRange; c.DefGun = o.DefGun; c.DefThreat = o.DefThreat; c.DefEnergy = o.DefEnergy; c.DefSpeed = o.DefSpeed;
+            c.SpeedWant = o.SpeedWant; c.GunFar = o.GunFar; c.GunFade = o.GunFade; c.GunWide = o.GunWide; c.GunClose = o.GunClose; c.ThreatFar = o.ThreatFar; c.ThreatWide = o.ThreatWide; c.PlanNear = o.PlanNear; c.BurnBelow = o.BurnBelow; c.ThenKeep = o.ThenKeep; c.LagTime = o.LagTime; c.YoYo = o.YoYo; c.BotNoHeadOn = o.BotNoHeadOn;
+            return c;
+        }
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
+        // The gun as it is (Foresight.Hits): a round's chance to hit from the jet's size as seen from there, the cone, and the auto aim that only builds close behind. 0: the plain reckoning
+        // above (GunFar, GunFade, GunClose), which takes a head-on pass for as deadly as a seat behind them; 1: all of it; between: a mix. Ours, and theirs on us.
+        public float GunReal = 0f, ThreatReal = 0f;
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
         public float WAngle = 1f, WRange = 0.1f, WGun = 3f, WThreat = 3f, WLock = 0.3f, WLocked = 0.3f, WEnergy = 0.2f, WSpeed = 0.5f;
@@ -348,6 +364,8 @@ namespace AllTheCircles.Gens.P12
                 all.For[i] = With(s.Part(Pairings[i]), all, when);
                 all.ForTeam[i] = With(s.Part("T" + Pairings[i]), all.For[i], when);
             }
+            int[] theirs = { 0, 2, 1, 3 };
+            for (int i = 0; i < 4; i++) foreach (var c in new[] { all.For[i], all.For[i].Tail, all.For[i].Ahead, all.For[i].Fast }) if (c != null && c.FoeSeat > 0f) c.Seat = c.Seated(all.For[theirs[i]]);
             return new BotBrain(seed, all);
         }
 

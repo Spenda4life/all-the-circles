@@ -248,11 +248,11 @@ namespace AllTheCircles.Gens.P12
             int steps = Math.Min(_path.Length, (int)(c.PlanAhead / dt)), first = (int)(c.PlanFirst / dt);
             Span<float> gr = stackalloc float[8];
             Span<Move> after = stackalloc Move[8];
-            for (int i = 0; i < 8; i++) after[i] = mv[i] is Move.Extend or Move.Unload or Move.TrailOn ? mv[i] : c.ThenKeep ? Move.Keep : Move.Lead;
+            for (int i = 0; i < 8; i++) after[i] = mv[i] is Move.Extend or Move.Unload or Move.TrailOn ? mv[i] : Sells(mv[i], c) ? Move.OverLead : c.ThenKeep ? Move.Keep : Move.Lead;
             var now = new Asks(mv, c, m0.Jet.MaxG); var then = new Asks(after, c, m0.Jet.MaxG);
             var me = new Ghosts(m0); var foe = new Ghosts(f0);
             V sum = zero, worst = E.C(float.MaxValue), ground = E.C(ground0), step = E.C(dt);
-            V3 mine = me.Nose;
+            V3 mine = me.Nose; _aimOurs8 = _aimTheirs8 = zero;
             for (int i = 0; i < steps; i++)
             {
                 if (i == first) now = then;
@@ -322,7 +322,7 @@ namespace AllTheCircles.Gens.P12
             V a = E.Acos(V3.Dot(mine, dir)), b = E.Acos(-V3.Dot(theirs, dir));
             V near = one / (one + d * E.C(1f / c.PlanNear));
             V v = E.C(_k.Angle / MathF.PI) * (b - a) * near - E.C(_k.Range / 3000f) * d;
-            V ours = E.C(_k.Gun) * Gun8(me, foe, to, mine, d, c), other = E.C(_k.Threat) * Gun8(foe, me, default(V3) - to, theirs, d, c, true);
+            V ours = E.C(_k.Gun) * Gun8(me, foe, to, mine, d, c, false, ref _aimOurs8), other = E.C(_k.Threat) * Gun8(foe, me, default(V3) - to, theirs, d, c, true, ref _aimTheirs8);
             if (_k.Mute > 0f) ours = Vector256.ConditionalSelect(Vector256.LessThan(b, E.C(_k.Mute)), V.Zero, ours);
             if (_k.FoeMute > 0f) other = Vector256.ConditionalSelect(Vector256.LessThan(a, E.C(_k.FoeMute)), V.Zero, other);
             v += ours - other;
@@ -338,14 +338,32 @@ namespace AllTheCircles.Gens.P12
         }
 
 
-        private static V Gun8(in Ghosts s, in Ghosts t, in V3 to, in V3 nose, V d, Cfg c, bool threat = false)
+        private V _aimOurs8, _aimTheirs8;
+
+        /// <summary>As <see cref="Hits"/>.</summary>
+        private static V Hits8(in Ghosts t, in V3 dir, V d, V near, float dt, ref V aim)
         {
+            var g = WeaponDefs.Gun; V one = Vector256<float>.One, zero = Vector256<float>.Zero, step = E.C(dt);
+            V tail = V3.Dot(t.Nose, dir), build = E.Clamp01((E.C(g.FarRange) - d) * E.C(1f / (g.FarRange - g.CloseRange))) * E.Clamp01((E.Acos(-tail) - E.C(1.833f)) * E.C(1f / 0.5236f)) * near;
+            V top = Vector256.Min(one, build * build * E.C(GunDef.FullLock));
+            aim = E.If(Vector256.LessThan(aim, top), Vector256.Min(top, aim + build * step), Vector256.Max(top, aim - step));
+            V up = V3.Dot(t.U, dir), side2 = Vector256.Max(zero, one - tail * tail - up * up);
+            V size = Vector256.Sqrt(E.C(734f) * tail * tail + E.C(18350f) * up * up + E.C(1249f) * side2), cone = (E.C(g.SpreadRadians) + E.C(g.TightSpread - g.SpreadRadians) * aim) * d * E.C(2f);
+            return size / (size + cone * cone) * E.Clamp01((E.C(g.FarRange + 50f) - d) * E.C(0.01f));
+        }
+
+        private static V Gun8(in Ghosts s, in Ghosts t, in V3 to, in V3 nose, V d, Cfg c, bool threat, ref V aim)
+        {
+            float real = threat ? c.ThreatReal : c.GunReal;
             float wide = threat && c.ThreatWide > 0f ? c.ThreatWide : c.GunWide, far = threat && c.ThreatFar > 0f ? c.ThreatFar : c.GunFar;
             V one = Vector256<float>.One, time = d * E.C(1f / 1050f);
             V3 lead = to + (t.V - s.V) * time + t.U * (t.Load * E.C(0.5f * SimMath.G) * time * time);
             V off = E.Acos(V3.Dot(nose, lead) / Vector256.Max(lead.Length(), one)) * E.C(1f / (wide * SimMath.Deg2Rad));
             V inside = E.C(far) - d;
-            return E.Clamp01(inside * E.C(1f / c.GunFade)) * (one + E.C(c.GunClose) * E.Clamp01(inside * E.C(1f / (far - 152f)))) / (one + off * off);
+            V plain = E.Clamp01(inside * E.C(1f / c.GunFade)) * (one + E.C(c.GunClose) * E.Clamp01(inside * E.C(1f / (far - 152f)))) / (one + off * off);
+            if (real <= 0f) return plain;
+            V near = one / (one + off * off);
+            return plain + (Hits8(t, to * (one / d), d, near, c.PlanStep, ref aim) * E.C(1f + c.GunClose) * near - plain) * E.C(real);
         }
 
 

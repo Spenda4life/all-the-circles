@@ -210,6 +210,7 @@ namespace AllTheCircles.Gens.P12
             return up * MathF.Cos(o) + Vector3.Cross(up, f) * (spin * MathF.Sin(o));
         }
         public static bool IsOver(Move mv) => mv is >= Move.OverLead and <= Move.Over270 or Move.OverRollRight or Move.OverRollLeft or Move.TrailOver;
+        private static bool Sells(Move mv, Cfg c) => c.PlanSell > 0f && (c.PlanSell > 1.5f || IsOver(mv));
         /// <summary>Slowing down: idle and the speed brake, for an overshoot or a scissors (<see cref="Cfg.PlanBrake"/>).</summary>
         public static bool Brakes(Move mv) => mv is >= Move.BrakeLead and <= Move.Brake315 or >= Move.BrakeRollRight and <= Move.Brake225 or Move.TrailBrake;
         /// <summary>
@@ -339,6 +340,7 @@ namespace AllTheCircles.Gens.P12
         {
             var kept = _k;
             Look(w, m0, f0, ours, _path, _ours, c, ground);
+            if (c.Seat != null) c = c.Seat;
             _k = new Weights(c, f0, m0, true);
             Move best = Move.Lead; float top = float.MinValue;
             LookAll(w, f0, m0, Theirs, Theirs.Length, _ours, c, ground, _fought);
@@ -374,11 +376,11 @@ namespace AllTheCircles.Gens.P12
         {
             float dt = c.PlanStep, sum = 0f, weight = 0f, fade = 1f, keep = MathF.Exp(-dt / c.PlanFade);
             int steps = Math.Min(_path.Length, (int)(c.PlanAhead / dt)), first = (int)(c.PlanFirst / dt);
-            float worst = float.MaxValue;
+            float worst = float.MaxValue; _aimOurs = _aimTheirs = 0f;
             for (int i = 0; i < steps; i++)
             {
                 Vector3 to = foe.P - me.P;
-                Apply(ref me, foe, i < first ? mv : mv is Move.Extend or Move.Unload or Move.TrailOn ? mv : c.ThenKeep ? Move.Keep : Move.Lead, to, c, dt);
+                Apply(ref me, foe, i < first ? mv : mv is Move.Extend or Move.Unload or Move.TrailOn ? mv : Sells(mv, c) ? Move.OverLead : c.ThenKeep ? Move.Keep : Move.Lead, to, c, dt);
                 if (path == null)
                 {
                     float dd = to.Length();
@@ -413,7 +415,7 @@ namespace AllTheCircles.Gens.P12
             float v = _k.Angle * (b - a) / MathF.PI * near - _k.Range * d / 3000f;
             if (d < 1500f)
             {
-                v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c, true));
+                v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c, false, ref _aimOurs)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c, true, ref _aimTheirs));
             }
             v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
             if (_k.Zone != 0f || _k.Past != 0f)
@@ -426,13 +428,30 @@ namespace AllTheCircles.Gens.P12
             return v;
         }
 
-        private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, Cfg c, bool threat = false)
+        private float _aimOurs, _aimTheirs; // the auto aim of each gun along the way now looked at, 0 to 1
+
+        private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, Cfg c, bool threat = false) { float none = 0f; return Gun(s, t, nose, d, c, threat, ref none); }
+        private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, Cfg c, bool threat, ref float aim)
         {
+            float real = threat ? c.ThreatReal : c.GunReal;
             float wide = threat && c.ThreatWide > 0f ? c.ThreatWide : c.GunWide, far = threat && c.ThreatFar > 0f ? c.ThreatFar : c.GunFar;
             float time = d / 1050f;
             Vector3 lead = t.P - s.P + (t.V - s.V) * time + (t.U * t.Load * SimMath.G) * (0.5f * time * time);
             float off = Quick.Acos(Vector3.Dot(nose, lead) / Math.Max(lead.Length(), 1f)) / (wide * SimMath.Deg2Rad);
-            return SimMath.Clamp01((far - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((far - d) / (far - 152f))) / (1f + off * off);
+            float near = 1f / (1f + off * off), plain = SimMath.Clamp01((far - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((far - d) / (far - 152f))) * near;
+            return real <= 0f ? plain : plain + (Hits(t, (t.P - s.P) / d, d, near, c.PlanStep, ref aim) * (1f + c.GunClose) * near - plain) * real;
+        }
+
+        /// <summary>The chance of a round aimed well to hit, and the auto aim a step on: <see cref="GunDef"/>'s rules.</summary>
+        private static float Hits(in Ghost t, Vector3 dir, float d, float near, float dt, ref float aim)
+        {
+            var g = WeaponDefs.Gun; Vector3 nose = t.Nose;
+            float tail = Vector3.Dot(nose, dir), build = SimMath.Clamp01((g.FarRange - d) / (g.FarRange - g.CloseRange)) * SimMath.Clamp01((Quick.Acos(-tail) - 1.833f) / 0.5236f) * near;
+            float top = Math.Min(1f, build * build * GunDef.FullLock);
+            aim = aim < top ? Math.Min(top, aim + build * dt) : Math.Max(top, aim - dt);
+            float up = Vector3.Dot(t.U, dir), side2 = Math.Max(0f, 1f - tail * tail - up * up);
+            float size = MathF.Sqrt(734f * tail * tail + 18350f * up * up + 1249f * side2), cone = 2f * (g.SpreadRadians + (g.TightSpread - g.SpreadRadians) * aim) * d;
+            return size / (size + cone * cone) * SimMath.Clamp01((g.FarRange + 50f - d) / 100f);
         }
 
         /// <summary>How fast a heat seeker would lock, 0 to 1: the other in the cone off the nose, from behind it.</summary>

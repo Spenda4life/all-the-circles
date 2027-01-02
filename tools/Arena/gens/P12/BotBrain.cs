@@ -833,7 +833,7 @@ namespace AllTheCircles.Gens.P12
             }
             if (Cfg.Now.NoseFor > 0f && NoseOn(w, me, target, d, dir, closing, best, out Vector3 first))
             {
-                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = true; _over = me.Speed > best * Cfg.Now.NoseFloor && _dark < Cfg.Now.DarkMost;
+                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = true; _over = Cfg.Now.NoseOver > 0f && me.Speed > best * Cfg.Now.NoseFloor && _dark < Cfg.Now.DarkMost;
                 return first;
             }
             if (Cfg.Now.LeadTime > 0f && LeadTurn(w, me, target, d, dir, closing, out Vector3 led))
