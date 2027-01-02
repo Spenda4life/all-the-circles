@@ -3203,12 +3203,24 @@ Protocol 83, replay version 65. The radius jet is unchanged (281).
 
 **Alternatives.** A page of separate settings (he asked for super simple). Lowering the resolution alone: the land's shader and the see-through clouds would still be most of the work.
 
+## 2027-01-02: A real-looking lift curve and stall loop, and the rate jet's Override at 12 g
+
+**Owner (by voice).** Of the rate jet's lift curve, which peaked at 24°, dropped and ran flat: "No aircraft has a lift curve that shape." Of the stall: "these hysteresis curves below at post stall need to be fixed too." And: "let's limit the rate jet to 12 Gs. In the override."
+
+**Decision (numbers by the agent).**
+- **The rate jet's curve rounds over and falls smoothly**: the same up to 20°, peak 1.38 at 26°, 1.16 at 35° (was 1.37 at 24°, 1.01). The normal pull stays at 18° (`PullShare` 75% of 24° is now 69% of 26°).
+- **Not the real F-16's curve**, which climbs to 1.9 at 35° (NASA TP-1538): its computer, not its wing, stops it at 25°. With it both jets would peak at the same angle, and the owner wants the radius jet to have the higher one (2026-12-26).
+- **A stalled wing keeps most of its lift**: 73% in the rate jet, 62% in the radius jet. It kept under a third, while its drag was already a flat plate's; now the lift is the same plate's. On the way down it meets the plot again at 12° instead of jumping to it. The pilot's cues (shake, horn, vapour) still last until the jet flies again.
+- **The rate jet's Override is 12 g** (`OverG` 12 / 9.5). A 12 g pull now blacks out as fast as 14.25 g did, because the blackout goes by the jet's own Override limit.
+
+**Measured** at 13,000 ft on full burner. Rate jet, hardest Override turn: 27.7°/s at 545 kt to 25.6 at 501 kt, circle 1,902 to 1,889 ft. Radius jet: 27.7°/s at 360 kt, as before. Full pulls and held turns: unchanged in both. Override to stall: rate jet 1.47 to 1.49 s, radius jet 1.92 s as before. Out of the stall again after another 2.3 and 2.9 s, as before. Bots, 500 decided fights each with the newest trained bots, the rate jet's wins: 1v1 53 to 50, 2v2 73 to 69, within chance. They were run on these jets in another thread.
+
 ## 2027-01-02: Lock has no aim penalty, a wider cone, nothing from the front, and more from the side
 
 **Owner:** "I want to make missile lock build faster from a side profile." Then: "if you're lead or lag turning you won't have the target centered in your nose cone. I don't think we should deduct for that. It should be a binary they are or are not in you're cone. The cone should be pretty large." Then: "no lock build from the front aspect at all".
 
 **Decision (agent's numbers, a trial he has yet to fly).** Each on its own F1 slider (Lock page).
-- **Cone 35° (was 20°), all or nothing.** Flown in the flight model at 13,000 ft, a radius jet on the same circle as its target holds it 7 / 19 / 28 / 40° off the nose at 1,000 / 2,000 / 2,500 / 3,000 ft at its Radius gate, and 2 / 10 / 15 / 21° at the Rate gate. The nose points 10 to 17° inside the flight path in a full pull, which is why these are lower than plain circle geometry says.
+- **Cone 35° (was 20°), all or nothing** (owner, given the angles: "35 degree cone is good"). Flown in the flight model at 13,000 ft, a radius jet on the same circle as its target holds it 7 / 19 / 28 / 40° off the nose at 1,000 / 2,000 / 2,500 / 3,000 ft at its Radius gate, and 2 / 10 / 15 / 21° at the Rate gate. The nose points 10 to 17° inside the flight path in a full pull, which is why these are lower than plain circle geometry says.
 - **Nothing within 70° of the target's nose.** 20° ahead of its wingline still counts as its side: with the edge right on the wingline a crossing target would flicker in and out.
 - **The side at 40%.** With the aim penalty gone the old 17% would still take 5.2 s of a turn.
 - **Facing you stops the lock, it does not take it away.** Out of the cone it drains as before.
