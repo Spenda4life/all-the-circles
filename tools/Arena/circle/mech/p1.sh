@@ -1,0 +1,1 @@
+cd /home/user/mech; N=tools/Arena/circle/night; while IFS='|' read -r n t; do tools/Arena/circle/mech/m.sh $n-1 "$t" "--size 1" 60 73000000 ${RS:-$N/rate-a2.txt} ${XS:-$N/radius-x1.txt} >/dev/null 2>&1; python3 tools/Arena/circle/mech/line.py $n /tmp/m/$n-1.csv /tmp/m/$n-1.csv | tail -1| sed "s/^ */$n /"| tee -a /tmp/m/grid.txt; done

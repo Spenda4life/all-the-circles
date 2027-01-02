@@ -485,6 +485,7 @@ namespace AllTheCircles.Gens.P12
         public float OwnStepVRate = 0f, OwnTrailVRate = 0f; // m: radius jets against only rate jets: each next one this much higher, and this far behind the one before
         public float OwnHighVRadius = 0f; // m: a rate jet's height against a team of radius jets only; 0: OwnHighRate
         public float OwnHighSolo = 0f;  // m: OwnHighVRate or OwnHighVRadius in 1v1; 0: the same
+        public float OwnMatchTeam = 0f, OwnMatchTeamOver = 0f, OwnMatchTeamStep = 0f; // m: the same in teams, and the second jet of a pair this much higher than the first
         public float OwnMatch = 0f, OwnMatchOver = 0f; // m: 1v1, a jet on its way in goes to the height of the other kind of jet seen inside this, and this much over it: far above or below, the pass opens it to a shot; 0: off
         public float OwnMatchSpeed = 1.7f; // x best turn speed, on the way there
         public float OwnMatchOverDive = 0f;

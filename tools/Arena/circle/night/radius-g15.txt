@@ -1,5 +1,5 @@
 # radius-g15: radius-g14 that aims for the height the rate jet will HAVE at the pass, from its dive or climb now (OwnMatchLead 1). Against one that dives (faster than 40 m/s, PassDive) it stays 100 m over that
-# height (OwnMatchOverDive) and makes the pass flat (PassUpDive 1, else PassUp 2.45); against a level or climbing one 150 m under, as g14. Code on branch radius-tactics-1v1. 1v1 only, 2v2 as radius-g14.
+# height (OwnMatchOverDive) and makes the pass flat (PassUpDive 1, else PassUp 1.83); against a level or climbing one 150 m under, as g14. Code on branch radius-tactics-1v1. 1v1 only, 2v2 as radius-g14.
 # Why rate-g8 beats g14 from below: g14 follows the height it sees, the rate jet keeps diving, so at the pass it is 600 m lower with room to pull up early, its nose on first.
 # 1v1 on today's rules, wins of 100, 80 fights a foe, seeds 191000000: rate-g8 g7 g6 g3 g2 pair-lt, then g8 with OwnMatchOver -600, -2500, +1000 | mean worst
 #   radius-g15 66 51 53 88 90 68  43 66 70 | 66 43        radius-g14 13 64 59 83 90 73  40 14 13 | 50 13
