@@ -67,6 +67,8 @@ namespace AllTheCircles.Gens.P12
     /// </summary>
     public sealed partial class BotBrain : IBotPilot, AllTheCircles.Arena.IBot
     {
+        // mech trials: the rate jet's speed on OwnMatch's way in (x best turn speed), and on it all the way in
+        static readonly float MatchSpeed = float.Parse(Environment.GetEnvironmentVariable("MATCH_SPEED") ?? "1.7", System.Globalization.CultureInfo.InvariantCulture); static readonly bool MatchAll = Environment.GetEnvironmentVariable("MATCH_ALL") == "1";
         public BotStyle Style = BotStyle.Full;
         /// <summary>How good a pilot this bot is: the match's setting (<see cref="AllTheCircles.Sim.Net.MatchStart.Level"/>).</summary>
         public BotLevel Level = BotLevels.All[BotLevels.Default];

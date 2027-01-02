@@ -2,7 +2,33 @@
 
 Sim trials only; nothing here is in the game. Numbers are the rate jet's wins out of 100, and the goal is 50. The newest radius jet bots (radius-g5) flew against four sets of rate jet bots, 120 fights each, so one number is give or take 4 to 9.
 
-## Newest, about 13:15 UTC: no rule is ready for the game
+## Newest, about 13:45 UTC: why the rate jet wins when it comes in from below
+
+It's flying, not a lock or missile rule. Two things add up, and "below" isn't special: a big height gap either way works. 1v1, rate jet (rate-g8) v radius-g14, 200 fights each, rate jet's wins of 100:
+
+| The rate jet comes in | at 1.2 x its best turn speed | at 1.7 x |
+|---|---|---|
+| level with the radius jet | 35 | **64** |
+| 1,500 m below it (about 650 m by the pass) | 71 | **89** |
+| 1,500 m above it | | 91 |
+
+- **What happens:** the rate jet pulls up into the radius jet, turns its extra speed into height, and 18 s after the pass it is about 740 m above a radius jet that is out of speed. Then it dives and shoots, again and again.
+- **Level and slow, it has no height to spend.** Both end up at the same height, the radius jet turns inside it and gets a full lock, then the gun: 119 gun kills in 200 fights, against 6 when the rate jet comes from below.
+- No kill comes in the pass itself. They come one to two minutes later.
+
+**A rule that acts on the speed half: three times the drag near the speed of sound, both jets** (WaveDrag 0.012 to 0.036).
+
+| | today | 3 x drag |
+|---|---|---|
+| 1v1, rate-g8 v radius-g14 | 89, fresh 86 | **52, fresh 50** |
+| 1v1, rate-g8 v radius-g13 | 85 | 74 |
+| 1v1, rate-g7 v radius-g13 | 78 | 79 |
+| 2v2, rate-g7 v radius-g13 | 66 | 63 |
+
+- It stops this one move and does little elsewhere, and five times the drag is no better (64, and 74 in 2v2). It also lowers top speed for everybody. So: a candidate to keep counting, not a pick.
+- 50% more drag on the rate jet alone: 89 to 81, 78 to 72, 2v2 66 to 62.
+
+## About 13:15 UTC: no rule is ready for the game (still so)
 
 The newest rate jet bots (rate-g7) come in high, at 4,500 m. Every count below this section is between jets that came in low. With both jets coming in high, the rate jet's wins of 100:
 

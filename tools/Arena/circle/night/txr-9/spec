@@ -1,0 +1,6 @@
+gen P12
+start tools/Arena/circle/night/radius-g13.txt
+against P12@tools/Arena/circle/night/rate-g7.txt P12@tools/Arena/circle/night/rule-trx-3.txt P12@tools/Arena/circle/night/rate-g3.txt
+jets X
+size 2
+step 0.25
