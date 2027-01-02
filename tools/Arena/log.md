@@ -733,3 +733,6 @@ Kept: speed + scissors + covering the teammate = circle/txr-bfm.txt. Fresh seeds
 It had 49 fights left out and start.txt 13: its fights run longer, so more reach the SAM sites. The chosen set was the best of three in an earlier 200. WSpeed 12 on top: 22.2, nothing.
 
 Why (`died`, 40 radius jets shot from behind): for 8 s before, the rate jet comes in at about 530 kt on a 300 to 340 kt jet, closing at 75 to 180 m/s, known to it all the time. A break turn only shows it the side of the jet (kills from behind 79 to 37, from the side 32 to 83) and leaves it at about 200 kt.
+
+Trained round 1 (txr-v1.spec, 20 minutes, 18 numbers for speed and defence, half v R22 and half v rate-best-2v2.txt), from circle/txr-bfm2.txt (txr-bfm with r2's 1v1 numbers):
+txr-v1.txt 25.7 v R22 and 23.4 v rate-best-2v2, 226 fights each; txr-bfm2 20.6 of 226 and 17.8 of 246. Together 24.6 ±4.0 v 19.2 ±3.6, seeds 9900000 and 9910000, ARENA_CLEAN=1; 148 and 128 of 600 left out.
