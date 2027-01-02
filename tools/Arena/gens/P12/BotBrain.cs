@@ -212,6 +212,14 @@ namespace AllTheCircles.Gens.P12
             _rebuild = _limiterOff = _over = _brake = _unloading = _planning = false;
         }
 
+        private bool _alone;
+        /// <summary>No enemy but this one within so many m of us: a 1v1 for now (Cfg.SoloNear).</summary>
+        private static bool Alone(World w, Aircraft me, Aircraft target, float near)
+        {
+            foreach (var id in me.KnownContacts) { var e = w.Get(id); if (e != null && e.Alive && e.Id != target.Id && e.Team != me.Team && Vector3.Distance(e.Position, me.Position) < near) return false; }
+            return true;
+        }
+
         /// <summary>One enemy left in a team match (and with solo under 2, no teammate either).</summary>
         private static bool Duel(World w, Aircraft me, float solo)
         {
@@ -245,6 +253,7 @@ namespace AllTheCircles.Gens.P12
                 int pair = (me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0);
                 _against = (_team ? Cfg.ForTeam : Cfg.For)[pair];
                 if (_team && _against.SoloLast > 0f && Duel(w, me, _against.SoloLast)) _against = Cfg.For[pair];
+                else if (_team && _against.SoloNear > 0f && (_alone = Alone(w, me, target, _against.SoloNear * (_alone ? 0.85f : 1f)))) _against = Cfg.For[pair];
             }
             Cfg.Now = _against ?? Cfg;
             bool fast = Cfg.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
