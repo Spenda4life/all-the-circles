@@ -2,8 +2,8 @@
   "about": "Balance for the one-page picture (sheet.py overview.png): the best trained bots against each other. share is the rate jet's, in %. fights is how many were decided: draws and SAM endings are flown again until there are 500 (the owner's rule). The picture shows both wins and the 1v1 circles; the 2v2 circles are kept here. goal: 50, over 50 means at least, under 50 at most. Whoever has newer fights replaces the rows, bots, jets and date.",
   "date": "2 January 2027",
   "jets": "0327f95",
-  "bots": { "rate": "circle/rate-best.txt", "radius": "circle/radius-best.txt" },
-  "flown_by": "the rate jet's is trained on from generation 22, the radius jet's from generation 21. Generations 22 and 21 are the Hard bots in the game. These newer ones are not in it yet.",
+  "bots": { "rate": { "name": "Rate Gen A", "set": "circle/rate-best.txt" }, "radius": { "name": "Radius Gen A", "set": "circle/radius-best.txt" } },
+  "flown_by": "Rate Gen A flew the rate jet, Radius Gen A the radius jet. They are the newest bots and aren't in the game yet.",
   "circles": "from the 1v1 fights. A jet scores when it gets its nose 60° closer to pointing at the enemy than the enemy's is to it, within 1.6 NM, for about a second. It counts as two-circle if both were mostly turning the same way round while it won that angle, one-circle if opposite ways. The bar is the rate jet's share of those scores.",
   "groups": [
     { "name": "1v1", "fights": 500, "error": 4, "rows": [

@@ -204,6 +204,8 @@ def bot(jet, d):
 
 def bot_card(jet, d, color, short=False):
     name, text = bot(jet, d)
+    newest = json.loads((HERE / 'balance.json').read_text())['bots'][jet]['name']
+    if newest != name: text += f' The newest bot, {newest}, isn\'t in the game yet.'
     return f'<div class="card bot"><div><div class="k">Hard bot{" in the " + NAME[jet].lower() if short else ""}</div><b style="color:{color}">{name}</b></div><p>{text}</p></div>'
 
 
