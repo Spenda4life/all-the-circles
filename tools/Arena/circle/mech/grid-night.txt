@@ -154,3 +154,9 @@ g2b-today 1v1 wins 64±8 (all 64±8), first loss radius 64, missile 81% of losse
 g2b-arm15feed20 1v1 wins 49±8 (all 49±8), first loss radius 49, missile 85% of losses (on rate 73, on radius 54), gun 4:18, SAM 0/150, median 108 s
 g1-arm15feed20         2v2 wins 57±7 (all 57±7), first loss radius 50, missile 82% of losses (on rate 198, on radius 194), gun 25:59, SAM 0/200, median 94 s
 g1-arm15feed20 1v1 wins 41±8 (all 41±8), first loss radius 41, missile 86% of losses (on rate 83, on radius 46), gun 5:16, SAM 0/150, median 80 s
+g3-today               2v2 wins 86±5 (all 86±5), first loss radius 60, missile 80% of losses (on rate 105, on radius 310), gun 53:45, SAM 0/200, median 109 s
+g3-arm15feed20         2v2 wins 68±6 (all 68±6), first loss radius 44, missile 83% of losses (on rate 167, on radius 263), gun 45:37, SAM 0/200, median 112 s
+g3-arm2                2v2 wins 64±7 (all 64±7), first loss radius 24, missile 42% of losses (on rate 162, on radius 53), gun 81:192, SAM 0/200, median 154 s
+g3-today 1v1 wins 78±7 (all 78±7), first loss radius 78, missile 93% of losses (on rate 29, on radius 111), gun 4:6, SAM 0/150, median 154 s
+g3-arm15feed20 1v1 wins 55±8 (all 55±8), first loss radius 55, missile 95% of losses (on rate 64, on radius 79), gun 3:4, SAM 0/150, median 145 s
+g3-arm2 1v1 wins 78±7 (all 78±7), first loss radius 78, missile 50% of losses (on rate 29, on radius 46), gun 4:66, SAM 0/150, median 171 s
