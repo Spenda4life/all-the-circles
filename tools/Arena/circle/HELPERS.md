@@ -49,3 +49,4 @@ Start files: `circle/start.txt` (both jets' best untrained), `circle/start-xr.tx
 - Draws and SAM endings left out (`ARENA_CLEAN=1`), always print how many. No gun changes.
 - Push each confirmed set at once to your branch as `circle/night/<line>-<n>.txt` with its counts in the first lines, and tell the lead: it swaps the foes.
 - A line stops after two full rounds without 2 wins in 100; then change the method or the idea, not the seed.
+- **START SETS from 07:05 UTC: `circle/night/rate-a1.txt` and `circle/night/radius-a1.txt`** on b5b366f or later. They look ahead by the new lock rules: LockReal, LockedReal (1v1 look ahead), LockNow (team part), Radius/Rate.PreCone 35. LockNew and the other threads' own versions are not merged: use these. The rate jet also keeps its burner on when chased (HotRange, HotSpeed, HotEvade). Sets trained without them don't carry over; WLock and WLocked were trained on the old scale and will want to grow. FlareClose 1500 gave nothing.
