@@ -30,3 +30,8 @@ Rate-best-2v2 = start.txt + TRX.WSpeed 5. Wins / two-circle / one-circle, same f
 - Radius-best alone, seeds 985000000, 200 flown: start 83.1 ±5.6 / 56.0 ±3.9 / 45.0, left out 28; WSpeed 5 87.4 ±4.9 / 59.0 ±3.7 / 49.0, left out 26. Lost to the gun from behind 27 -> 8.
 - Both together, wins 87.0 of 446 against 90.4 of 449: +3.4 ±4.2, so likely but not proven. It was picked as the best of ten on other seeds (960000000).
 Then on hold as the radius pair's opponent.
+
+## Night of 2027-01-02, the new lock and missile (ARENA_CLEAN=1)
+- Rounds of all TRX numbers from rate-a2: 89.9 ±3.6 v its start's 88.5 ±3.9 on a second set of 300 v radius-a1, and 83 v 88 on radius-t1 and x1. Top 24 numbers again v three foes: 87.9 v 83.0 there, 65.9 v 67.6 v radius-p1. None kept.
+- rate-pair-lt (lead and trail) checked: 94.0 ±3.3 of 199 v rate-g1's 84.0 ±5.1, v radius-t3 and radius-g1.
+- Radius pair's answer: night/radius-pair-w1.txt, counts in its first line. Small looks (80 to 100 fights) v rate-pair-lt: radius-t3 4 and 11; trail 1.5 / 2.2 / 3 / 4.5 / 6 km 22 / 25 / 24 / 25 / 25; 3 / 5 / 8 km apart 21 / 21 to 25 / 13; 5 km apart and 3 km trail 31; the second 2 km higher 5, with trail 5; faster or slower in 6.
