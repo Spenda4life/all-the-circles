@@ -737,6 +737,14 @@ Why (`died`, 40 radius jets shot from behind): for 8 s before, the rate jet come
 Trained round 1 (txr-v1.spec, 20 minutes, 18 numbers for speed and defence, half v R22 and half v rate-best-2v2.txt), from circle/txr-bfm2.txt (txr-bfm with r2's 1v1 numbers):
 txr-v1.txt 25.7 v R22 and 23.4 v rate-best-2v2, 226 fights each; txr-bfm2 20.6 of 226 and 17.8 of 246. Together 24.6 ±4.0 v 19.2 ±3.6, seeds 9900000 and 9910000, ARENA_CLEAN=1; 148 and 128 of 600 left out.
 
+Round 2 (txr-v2.spec, aim, closing, cutting across): dropped, 21.3 v 24.7 for txr-v1, 224 and 223 fights that count, seeds 9920000.
+1v1 numbers whenever no second enemy is near (SoloNear 2,000 / 3,000 / 4,500 m): 21, 23, 18 v 28 without, 119 to 120 and 114 fights. No gain.
+
+What decides a 2v2 now (`died`, radius-best v rate-best, 120 fights that count, seeds 9940000): the first kill. Ours first 42 times, won 39; theirs first 78 times, won 0. With both rate jets alive, 66% of our losses are to the one we were not fighting 5 s before (theirs 21%); both were on the one that died in 57%.
+Going for the one attacking the teammate (TeamSave 1e-8 inside 2,500 m: TeamChoose 18.7 swamps a mild one) looked like 31.4 v 20.9 on 95 fights, the best of six. It did not hold.
+Round 3 (txr-v3.spec, who to go for, from there) was flat too. Fresh seeds 9960000 and 9970000, v rate-best, TRIAL rate.RollRate=5.24, 300 fights each less those left out:
+radius-best 27.5 ±5.7 of 238; TeamSave 24.0 ±5.4 of 243; round 3 22.7 ±5.3 of 241; TeamChoose 4 and TeamSave 0.1 25.3 ±5.5 of 242.
+Two rounds in a row without a gain: stopped. radius-best (with txr-v1) stays the best.
 ## 2027-01-02, radius jet: real BFM, one idea at a time (draws and SAM endings left out)
 Michael: fewer sims, real radius fighter BFM, leave out draws and fights lost to SAMs. Everything v the best trained rate jet unless it says R22; 60 to 100 fights an idea (about +-9), 300 to count.
 - **1v1, settled about even.** r2 (29 numbers, 45 min from r1) won 66 v b3; b4 is the rate jet's answer. On 028733b the rate jet wins 51.6 +-5.8, two-circle 68, one-circle 26.
