@@ -3246,7 +3246,7 @@ Protocol 86, replay version 68.
 
 **Owner:** "It'd be cool to see it launch and pull hard toward the high aspect jet", and then: "I wonder if we just make it have some initial launch / track situation so we don't have to completely redo how the missile lock works."
 
-**Decision (owner's idea, numbers by the agent).** On main at his word after the clip and the numbers below, before he had flown it; the lock rules above came with it. From 0.3 to 1 s after launch the motor's exhaust adds 30 g sideways, as an AIM-9X's does, and the turn costs no lock. After that nothing is changed: 35 g at most, the fins, the lock drain and the flares. Both numbers are on the F1 Missile page. In the picture the missile's nose leads its path in a turn.
+**Decision (owner's idea, numbers by the agent).** On main at his word after the clip and the numbers below, before he had flown it; the lock rules above came with it. From 0.3 to 1 s after launch the motor's exhaust adds 30 g sideways, as an AIM-9X's does, and until 1 s following the target costs no lock. After that nothing is changed: 35 g at most, the fins, the lock drain and the flares. Both numbers are on the F1 Missile page. In the picture the missile's nose leads its path in a turn.
 
 - **It aims at the meeting point in that phase.** The plain law steers by how fast it closes; fired at a crossing jet off the nose it closes slowly at first and barely turned (18° in the first second, 53° now).
 - **Flares work from the first moment**, or a close shot could not be beaten.

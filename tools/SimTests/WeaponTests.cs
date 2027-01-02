@@ -83,6 +83,9 @@ namespace AllTheCircles.Tests
             Assert.That(m.Lock, Is.EqualTo(100f));
             Until(WeaponDefs.Missile.LaunchTime + 0.2f);
             Assert.That(m.Lock, Is.LessThan(100f), "and after it, as ever");
+            var none = WeaponDefs.Missile.Clone();
+            none.LaunchG = 0f;
+            Assert.That(MissileFlight.Launching(none, 0.5f), Is.False, "with no extra g there is no phase, and nothing is free");
         }
 
         // ------------------------------------------------------------------ a missile range
