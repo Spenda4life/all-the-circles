@@ -2,6 +2,22 @@
 
 500 decided fights each (draws and SAM endings left out and flown again), by `circle/rulecount.sh`. Everything is the rate jet's share of 100. Two-circle and one-circle: position gained by the rate jet. Kills: by gun / missile.
 
+## Height before the pass, 1v1 (14:00 UTC), seeds from 730000000
+
+| Rules | Rate set | Radius set | Rate wins | Two-circle | One-circle | Rate kills | Radius kills | Left out |
+|---|---|---|---|---|---|---|---|---|
+| today | rate-g8 (1,500 m below) | radius-g14 | 88.6 ±2.8 | 48 ±5 | 32 ±9 | 206 / 237 | 15 / 41 | 0 |
+| today | rate-g8 | radius-g13 | 85.8 ±3.1 | 29 ±3 | 42 ±6 | 107 / 321 | 9 / 62 | 1 |
+| today | rate-g8-above (1,500 m above) | radius-g14 | 93.2 ±2.2 | 18 ±2 | 10 ±3 | 116 / 347 | 3 / 31 | 0 |
+| today | rate-g8-above | radius-g13 | 86.4 ±3.0 | 20 ±3 | 12 ±4 | 102 / 330 | 17 / 51 | 0 |
+| today | rate-g7 (4,500 m, no matching) | radius-g14 | 32.2 ±4.1 | 32 ±5 | 27 ±4 | 25 / 135 | 295 / 44 | 0 |
+| fuse | rate-g8 | radius-g14 | 86.0 ±3.0 | 50 ±4 | 43 ±7 | 314 / 114 | 22 / 47 | 0 |
+| fuse | rate-g8 | radius-g13 | 84.0 ±3.2 | 34 ±3 | 50 ±5 | 285 / 131 | 14 / 66 | 3 |
+| fuse | rate-g7 | radius-g14 | 31.6 ±4.1 | 36 ±5 | 29 ±4 | 74 / 77 | 297 / 45 | 0 |
+
+- Being 1,500 m above the radius jet wins as much as being 1,500 m below. It is the gap in height that helps the rate jet, not being below. Small counts (80 fights): 500 m below v radius-g14 72, 1,000 m 82, 2,500 m 88.
+- The radius jet's own offset (radius-g14, its wins, 80 fights each, seeds 1660000): v rate-g8 +500 m 32, -1,500 29, no matching 24, +1,500 20; v rate-g8-above +500 m 56, +1,500 39, -1,500 25, no matching 15.
+
 ## The fuse alone: `TRIAL="Missile.ArmTime=1.75"`, 120 flares (from 13:00 UTC)
 
 | Size | Rate set | Radius set | Rate wins | Two-circle | One-circle | Rate kills | Radius kills | Left out | Seeds from |

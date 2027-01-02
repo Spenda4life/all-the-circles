@@ -67,6 +67,8 @@ namespace AllTheCircles.Gens.P12
     /// </summary>
     public sealed partial class BotBrain : IBotPilot, AllTheCircles.Arena.IBot
     {
+        // mech trials: the rate jet's speed on OwnMatch's way in (x best turn speed), and on it all the way in
+        static readonly float MatchSpeed = float.Parse(Environment.GetEnvironmentVariable("MATCH_SPEED") ?? "1.7", System.Globalization.CultureInfo.InvariantCulture); static readonly bool MatchAll = Environment.GetEnvironmentVariable("MATCH_ALL") == "1";
         public BotStyle Style = BotStyle.Full;
         /// <summary>How good a pilot this bot is: the match's setting (<see cref="AllTheCircles.Sim.Net.MatchStart.Level"/>).</summary>
         public BotLevel Level = BotLevels.All[BotLevels.Default];
@@ -98,7 +100,7 @@ namespace AllTheCircles.Gens.P12
         // Pilot quality: how hard they pull, how steady they aim, how quickly they see a missile.
         private readonly float _skill;
         private float Skill => Level.Skill ?? _skill;
-        private float _passAt = -100f, _passSide = 1f, _passTurn, _passDraw = -1f; // the last way in to a head-on pass, and the side it went
+        private float _passAt = -100f, _passSide = 1f, _passTurn, _passSoon, _passDraw = -1f, _passUp; // the last way in to a head-on pass, and the side it went
         private float _wideAt = -100f;                // when the enemy was last seen going wide of a head-on pass
 
         /// <summary>Whether the pass is one to come in wide on: the enemy's nose near us, or with PassMin only once it holds that nose off us itself.</summary>
@@ -652,6 +654,11 @@ namespace AllTheCircles.Gens.P12
             if (me.Missiles <= Cfg.Now.EndCount && w.Time - _lastShot < Cfg.Now.EndLate) return LastShot(w, me, t, d);
             if (d < Cfg.Now.FireNear || SimMath.Angle(me.Forward, t.Position - me.Position) > Cfg.Now.FireNose * SimMath.Deg2Rad || t.Speed > t.BestTurnSpeed * Cfg.Now.FireFast) return false;
             if (Cfg.Now.FirePull > 0f && World.FlarePull(t) > Cfg.Now.FirePull) return false;
+            if (Cfg.Now.ArmWait > 0f)
+            {   // a missile that gets there before its fuse is live (MissileDef.ArmTime) flies past
+                float vca = Vector3.Dot(me.Velocity - t.Velocity, t.Position - me.Position) / Math.Max(d, 1f);
+                if ((-vca + MathF.Sqrt(Math.Max(vca * vca + 2f * MotorPush * d, 0f))) / MotorPush < Cfg.Now.ArmWait * WeaponDefs.Missile.ArmTime) return false;
+            }
             if (Cfg.Now.FireTime > 0f)
             {
                 float vcc = Vector3.Dot(me.Velocity - t.Velocity, t.Position - me.Position) / Math.Max(d, 1f), flies = (-vcc + MathF.Sqrt(Math.Max(vcc * vcc + 2f * MotorPush * d, 0f))) / MotorPush;
@@ -742,6 +749,9 @@ namespace AllTheCircles.Gens.P12
             foreach (var m in w.Missiles) if (m.Alive && m.ShooterId == me.Id && m.Homing(t.Id)) n++;
             return n;
         }
+
+        /// <summary>The height to come in at: theirs at the pass, as they climb or dive now (OwnMatchLead of it), and OwnMatchOver over that (OwnMatchOverDive at one that dives, by PassDive).</summary>
+        private static float MatchHeight(Aircraft foe, float d, float closing) => foe.Altitude + (Cfg.Now.PassDive != 0f && foe.Velocity.Y < -Cfg.Now.PassDive ? Cfg.Now.OwnMatchOverDive : Cfg.Now.OwnMatchOver) + Cfg.Now.OwnMatchLead * foe.Velocity.Y * d / Math.Max(closing, 1f);
 
         private Vector3 Fight(World w, Aircraft me, Aircraft target, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
         {
@@ -886,10 +896,15 @@ namespace AllTheCircles.Gens.P12
                 if (_leadTurnAt >= 0f && Cfg.Now.LeadOver > 0f && me.Speed > best * Cfg.Now.LeadOver && _dark < Cfg.Now.DarkMost) _over = true;
                 return led;
             }
-            if (Cfg.Now.OwnMatch > 0f && !_team && me.Type != target.Type && d < Cfg.Now.OwnMatch && d > Cfg.Now.PassFrom && closing > me.Speed && MathF.Abs(target.Altitude + Cfg.Now.OwnMatchOver - me.Altitude) > 200f)
+            if (Cfg.Now.OwnMatch > 0f && !_team && me.Type != target.Type && d < Cfg.Now.OwnMatch && d > Cfg.Now.PassFrom && closing > me.Speed && MathF.Abs(MatchHeight(target, d, closing) - me.Altitude) > 200f)
             {
-                speed = best * 1.7f; burner = me.Speed < speed; maxG = 7f;
-                return Autopilot.HoldAltitude(w, me, dir, target.Altitude + Cfg.Now.OwnMatchOver);
+                speed = best * Cfg.Now.OwnMatchSpeed; burner = me.Speed < speed; maxG = 7f;
+                return Autopilot.HoldAltitude(w, me, dir, MatchHeight(target, d, closing));
+            }
+            if (Cfg.Now.OwnMatchTeam > 0f && _team && me.Type != target.Type && d < Cfg.Now.OwnMatchTeam && d > Cfg.Now.PassFrom && closing > me.Speed)
+            {
+                float height = target.Altitude + Cfg.Now.OwnMatchTeamOver + (NearMate(w, me) is { } first1 && first1.Id < me.Id ? Cfg.Now.OwnMatchTeamStep : 0f);
+                if (MathF.Abs(height - me.Altitude) > 200f) { speed = best * 1.7f; burner = me.Speed < speed; maxG = 7f; return Autopilot.HoldAltitude(w, me, dir, height); }
             }
             if (Cfg.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, Cfg.Now, out Vector3 turn, out bool pulls, out bool holds))
             {
@@ -912,18 +927,22 @@ namespace AllTheCircles.Gens.P12
                 Vector3 path = SimMath.SafeNormalize(me.Velocity, me.Forward);
                 return pulls ? SimMath.SafeNormalize(turn + path * 0.3f, turn) : turn;
             }
+            if (Cfg.Now.PassFromVary > 0f && _passAt < 0f && _passSoon == 0f) _passSoon = _rng.Range(-Cfg.Now.PassFromVary, Cfg.Now.PassFromVary); // the first pass
             if (Cfg.Now.PassShare < 1f && _passDraw < 0f) _passDraw = _rng.Value(); // wide or straight in, drawn once a fight
-            if (Cfg.Now.PassAngle > 0f && _passDraw < Cfg.Now.PassShare && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && (Cfg.Now.PassToTime > 0f ? d > closing * Cfg.Now.PassToTime : d > Cfg.Now.PassTo) && Wide(w, SimMath.Angle(target.Forward, -dir)))
+            if (Cfg.Now.PassAngle > 0f && _passDraw < Cfg.Now.PassShare && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom + _passSoon && (Cfg.Now.PassToTime > 0f ? d > closing * Cfg.Now.PassToTime : d > Cfg.Now.PassTo) && Wide(w, SimMath.Angle(target.Forward, -dir)))
             {
                 if (Cfg.Now.PassSpeed > 0f) { speed = best * Cfg.Now.PassSpeed; burner = me.Speed < speed; }
                 maxG = me.Body.Fbw.MaxG;
                 Vector3 side = SimMath.SafeNormalize(Vector3.Cross(Vector3.UnitY, dir), me.Right);
+                bool fresh = w.Time - _passAt > 5f;
+                if (Cfg.Now.PassFromVary > 0f && w.Time - _passAt > 5f) _passSoon = _rng.Range(-Cfg.Now.PassFromVary, Cfg.Now.PassFromVary); // the next pass starts from another distance
                 if (Cfg.Now.PassVary > 0f && w.Time - _passAt > 5f) _passTurn = _rng.Range(-Cfg.Now.PassVary, Cfg.Now.PassVary); // another angle each pass
                 if (w.Time - _passAt > 5f) _passSide = Vector3.Dot(me.Velocity - target.Velocity, side) >= 0f ? 1f : -1f; // the side it is drifting to already
                 if (Cfg.Now.PassOut != 0f && w.Time - _passAt > 5f && _team && OtherEnemy(w, me, target) is Aircraft second)
                     _passSide = (Vector3.Dot(second.Position - target.Position, side) >= 0f ? -1f : 1f) * MathF.Sign(Cfg.Now.PassOut);
                 _passAt = w.Time;
-                Vector3 off = SimMath.SafeNormalize(side * _passSide + Vector3.UnitY * Cfg.Now.PassUp, side);
+                if (fresh) _passUp = Cfg.Now.PassDive != 0f && target.Velocity.Y < -Cfg.Now.PassDive ? Cfg.Now.PassUpDive : Cfg.Now.PassUp;
+                Vector3 off = SimMath.SafeNormalize(side * _passSide + Vector3.UnitY * _passUp, side);
                 float a = (Cfg.Now.PassAngle + _passTurn) * SimMath.Deg2Rad;
                 return SimMath.SafeNormalize(dir * MathF.Cos(a) + off * MathF.Sin(a), dir);
             }

@@ -108,6 +108,7 @@ namespace AllTheCircles.Sim
         internal Autopilot.RoomAnswer RoomKept;
         internal Gunnery.AimAnswer AimKept;
         /// <summary>Seconds since one last fired at it, while it is hunted (<see cref="SamSites.Hunted"/>).</summary>
+        internal float RunTime; // trial (TrialRule.SamRunner): s it has been running from every enemy
         public float SamQuiet;
 
         // Stores

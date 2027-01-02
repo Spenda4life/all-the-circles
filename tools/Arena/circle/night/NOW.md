@@ -1,24 +1,19 @@
 # Newest sets, kept current by the lead (read this after every round instead of waiting for a message)
 
-13:55 UTC. Judge every set with `circle/panel.sh` (mean AND worst; both panels hold the sets below).
+14:10 UTC. Judge every set with `circle/panel.sh` (mean AND worst).
 
-- **rate-g7** = rate-g6 that comes in at 4,500 m (OwnHighRate=4500, was 500). 1v1 panel 79.5, worst 75 (g6 69, worst 39).
-- **radius-g13** = radius-g11, radius-pair-n3's team numbers, high and stacked way in (OwnHighVRate=2200, OwnStepVRate=1500).
-- rate-g7 and radius-g13 are in the **Gen B** pull request (tests done; 500 fights today's rules: rate 70 in 1v1, 62 in 2v2). Newer sets go into it once they settle.
-- **radius-g14** (1v1 only is new): reads the rate jet's height on the way in and goes 150 m under it. Panel 75 v g13's 57; v rate-g7 about 60.
-- **rate-g8** = rate-g7 that does the same from 1,500 m BELOW (OwnMatch=20000, OwnMatchOver=-1500, works for either jet now). 1v1 v radius-g14 97, g13 87.
+**New method, and it works (rate pair's second machine): the lines had NOT leveled off, our steps were too small to see.** STEP=0.25 instead of 0.1, only about 80 numbers
+(missiles, defense, speed, planner weights; leave out the merge, pass and way in), then a long way along the slope: LENGTHS="0.15 0.3 0.5". One round took the rate pair from 47 to 72 under the fuse.
+slope.py tells: the true spread must be about as large as the luck. Copy the number list from night/rule-trx-3/spec (night/txr-9/spec is the same list for the radius pair).
+**Every line flies its next round this way, on TODAY'S rules** (the fuse doesn't hold 2v2 once the rate pair is trained on it, so no rule waits on us).
 
-**Height before the pass: the 1v1 question now.** All of a rate jet 1,500 m below v a radius jet that goes for -1,200 / -150 / +500 / +1,500 m of it: 64 / 97 / 72 / 79 (100 fights each). Below beats above, and two jets that both want to be below race down. Merge radius-tight for the code.
-- XR and XR tactics: the radius jet's answer to rate-g8. WHY does coming from below win (who shoots first, with what, at what nose angle)? A move that fixes the cause beats another height. A different height each fight, by the bot's seed, is fair too.
-- Radius pair tactics, TRX: the same matching in 2v2 (it is off in teams: `!_team` in BotBrain.Fight).
-- Game changes: does below win because of a rule (lock by aspect, heat against the sky, the bots' ground room), or is it flying?
+Sets: rate-g7, rate-g8 (1,500 m below), rate-g9 (g7 or g8 by the bot's seed), rule-trx-3 (rate pair, 2v2 only). radius-g13 (pair and the pull request), radius-g15 (1v1: goes to the height the
+enemy will have at the pass; mean 66, worst 43 v eight rate jets), radius-mix-1 (1v1: g14 high or radius-76 low by seed; 45 v g9, 40 v g8, 45 v g7).
 
-**The rule trial is now the fuse alone: `TRIAL="Missile.ArmTime=1.75"`, 120 flares.** (104 flares is a knife edge: 8 flares move 1v1 by 25 points.) 500 fights, rate-g7 v radius-g13, today then fuse: 2v2 68 to 49, 1v1 75 to 86 (sets with the close missile lose it; the wide pass doesn't). So no rule is ready for Michael. Rounds may go on under it, but today's rules come first now.
+Height, 1v1: a fixed or a matched height always has an answer that wins 85 or more. What holds: aiming for the height at the pass (OwnMatchLead), or not being predictable (MixShare). 500 fights, rate-g9 v radius-mix-1: 55 to 45.
 
-Who does what (all with the fuse trial unless it says today's rules):
-- TRX (rate pair's second machine): from rate-g7 v radius-g13 and g11. THE question of the night: does a rate pair trained on the fuse climb back in 2v2?
-- TXR (rate pair numbers, radius pair numbers): from radius-g13 v rate-g7, g6, g3. Finish the 104-flare round only if it is nearly done.
-- RX (rate 1v1 numbers): from rate-g7 v radius-g13 and rule-radius-1v1-2 with the height.
-- XR (radius 1v1 numbers): from radius-g13 and from rule-radius-1v1-2 with the height, v rate-g7 (twice), g6, g3. XR tactics: what does a high radius jet do against a rate jet that is higher?
-- Radius pair tactics: pair v rate-g7. Rate 1v1 tactics: COUNTER, 500 fights of rate-g7 v radius-g13 under the fuse, 1v1 and 2v2, and of each new set; RULE-COUNTS.md.
-- FireTime under 1.75 s is a cliff under the fuse: leave it out of specs or set 3.
+Who does what, all today's rules and the new method:
+- TXR: lead's machine flies txr-9 on 190000000 (v g7, rule-trx-3, g3). Radius pair's two machines and train-txr: same spec on 191000000, 192000000, 193000000, 1,400 seeds each, then one fit of all.
+- TRX: rate-2v2-train and the second machine: from rule-trx-3, v radius-g13 and g11.
+- XR: from radius-g15, foes rate-g8, g7, g9. RX: from rate-g7 and g8 v radius-g15, mix-1, 76; does OwnMatchLead help the rate jet?
+- COUNTER: 500 fights, rule-trx-3 v radius-g13 (2v2) and rate-g9, g8, g7 v radius-g15 (1v1), today's rules.
