@@ -78,6 +78,16 @@ namespace AllTheCircles.Sim
         public float LiftArea = 0.12f;     // m², fins and body: lateral force = q * this * pull (pull 0..1)
         public float InducedArea = 0.55f;  // m²: induced drag = lateral force² / (q * this)
         public float MaxG = 35f;           // structural limit
+        // The launch phase (owner, 2027-01-02: "launch and pull hard toward the high aspect jet", "some initial launch / track
+        // situation so we don't have to completely redo how the missile lock works"): until LaunchTime the motor's exhaust
+        // swings it onto its target, as an AIM-9X's does, where the fins have next to no grip at a jet's speed, and the turn
+        // costs it no lock (World.StepLock). Flares work on it as ever. After that it is the plain missile.
+        public float LaunchG = 0f;         // g sideways at the most, on top of the fins; 0 is no launch phase
+        public float LaunchTime = 0f;      // s after launch that it ends
+        public float LaunchFrom = 0.3f;    // s after launch that it starts: first it falls clear and the motor lights (the picture's MissileLaunch.Ignite)
+        public float LaunchCost = 0.5f;    // share of the push forward gone while it steers with all of LaunchG
+        public float LaunchGain = 200f;    // m/s it counts on gaining on its way, when it works out where it will meet its target
+        public float LaunchSettle = 0.15f; // s in which it turns out what is left of the swing: shorter is a harder stop on the line
         public float NavConstant = 4f;     // proportional navigation gain
         public float MaxAge = 30f;         // s, self-destruct
         public float MinSpeed = 160f;      // m/s: slower than this after the motor is out, it falls away
@@ -174,19 +184,19 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// The missile game as one number, lock (owner, 2026-12-24; docs/decisions.md). A jet builds it on the enemy it has
-    /// designated, at a rate that is one product: Build x aspect x boresight x the target's heat (<see cref="World.LockRate"/>).
+    /// designated, at a rate that is one product: Build x distance x aspect x the target's heat (<see cref="World.LockRate"/>).
     /// A missile leaves with the lock its shooter has, and tracks for as long as any is left. The defender must take it to zero
     /// by pulling g and flaring, or be hit.
     /// </summary>
     public sealed class LockDef
     {
-        public float Build = 40f;          // per s: dead astern, nose right on it, a cold jet. Less from farther (BuildFar)
+        public float Build = 40f;          // per s: dead astern, a cold jet. Less from farther (BuildFar)
         public float Range = 15000f;       // m: farther than this, nothing builds. As far as the jet's own radar sees (SimConfig.RadarRange; owner, 2026-12-30)
-        public float Cone = 20f;           // deg off the nose: lock builds out to here...
-        public float Edge = 0.05f;         // ...at this share of the rate at the edge, all of it on boresight, falling with the square between
-        public float Nose = 0.05f;         // share of the rate from head-on the target
-        public float AspectCurve = 3f;     // how the share rises from head-on to dead astern: 1 is a straight line, 3 keeps most of it for the rear
-        public float Drain = 15f;          // per s once the target is out of the cone, or is no longer the designated one
+        public float Cone = 35f;           // deg off the nose: a target in here builds lock at the full rate wherever it sits, for lead and lag turns, and nothing builds outside (owner, 2027-01-02)
+        // Aspect angle: between the two jets' noses, 0 nose to tail (both point the same way), 90 crossing, 180 nose to nose.
+        // The rate falls in a straight line from all of it at 0 to nothing here, and there is none beyond (owner, 2027-01-02).
+        public float NoAspect = 135f;
+        public float Drain = 15f;          // per s once the target is out of the cone, or is no longer the designated one. Facing you inside the cone it only stops building
         public float Max = 150f;           // the most lock there is: the full length of the HUD's bars
         // Closer builds faster (owner, 2026-12-30): the full rate inside BuildNear, falling in a straight line to this share of it
         // at TopFar, and no lower beyond.
@@ -240,7 +250,7 @@ namespace AllTheCircles.Sim
 
     public static class WeaponDefs
     {
-        public static readonly MissileDef Missile = new MissileDef();
+        public static readonly MissileDef Missile = new MissileDef { LaunchG = 30f, LaunchTime = 1f };
         /// <summary>A SAM site's: the same seeker and warhead, bigger, with a motor that carries it to any jet that runs.</summary>
         public static readonly MissileDef Sam = new MissileDef
         {

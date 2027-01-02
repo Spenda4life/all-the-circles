@@ -340,7 +340,8 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Lock built by one jet on the enemy it has designated, and on no other (owner, 2026-12-23): while that enemy is
-        /// inside the cone off the nose and within range, from any aspect. On anyone else, and out of the cone, it drains.
+        /// inside the cone off the nose and within range, the faster the nearer it is to nose to tail (<see cref="AspectShare"/>).
+        /// Nose to nose it stops where it is. On anyone else, and out of the cone, it drains.
         /// </summary>
         private void UpdateLock(Aircraft a, float dt)
         {
@@ -355,10 +356,9 @@ namespace AllTheCircles.Sim
                 if (!b.Alive) { a.Built.Remove(b.Id); continue; }
                 a.Built.TryGetValue(b.Id, out float built);
                 bool mine = picked >= 0 && a.ContactId(b.Id) == picked; // jets our radar can't tell apart are one contact: designating it means any of them
-                float rate = mine ? LockRate(a, b) : 0f;
-                if (rate > 0f && !Sensors.Open(this, a, b)) rate = 0f; // behind a ridge, or low and far
-                float top = rate > 0f ? LockTop(Vector3.Distance(a.Position, b.Position)) : 0f;
-                built = built < top ? Math.Min(top, built + rate * dt) : Math.Max(top, built - k.Drain * dt);
+                bool seen = mine && InLockCone(a, b) && Sensors.Open(this, a, b); // not behind a ridge, or low and far
+                float top = seen ? LockTop(Vector3.Distance(a.Position, b.Position)) : 0f; // kept while it faces us in the cone, though nothing builds then
+                built = built < top ? Math.Min(top, built + LockRate(a, b) * dt) : Math.Max(top, built - k.Drain * dt);
                 if (built > 0f) a.Built[b.Id] = built; else a.Built.Remove(b.Id);
                 if (mine && built > most) { most = built; best = b; }
             }
@@ -385,31 +385,32 @@ namespace AllTheCircles.Sim
             return SimMath.Lerp(k.Max, Math.Min(k.TopLock, k.Max), SimMath.InverseLerp(k.TopNear, k.TopFar, distance));
         }
 
-        /// <summary>
-        /// Lock per second that <paramref name="a"/> builds on <paramref name="t"/> right now (owner, 2026-12-24): the rate times
-        /// the distance, the aspect, the boresight angle and t's heat. 0 outside the cone or the range.
-        /// </summary>
-        public static float LockRate(Aircraft a, Aircraft t)
+        /// <summary>Whether <paramref name="t"/> is where <paramref name="a"/>'s missiles can see it: in the cone off its nose and in range.</summary>
+        public static bool InLockCone(Aircraft a, Aircraft t)
         {
             var k = WeaponDefs.Lock;
             Vector3 to = t.Position - a.Position;
             float d = to.Length();
-            if (d > k.Range || d < 1f) return 0f;
-            float boresight = BoresightShare(SimMath.Angle(a.Forward, to));
-            return boresight == 0f ? 0f : k.Build * SimMath.Lerp(1f, k.BuildFar, SimMath.InverseLerp(k.BuildNear, k.TopFar, d)) * AspectShare(SimMath.Angle(t.Forward, -to)) * boresight * t.Heat;
+            return d <= k.Range && d >= 1f && SimMath.Angle(a.Forward, to) * SimMath.Rad2Deg <= k.Cone;
         }
 
-        /// <summary>1 from dead astern, falling along <see cref="LockDef.AspectCurve"/> to <see cref="LockDef.Nose"/> head-on, for an angle off the target's nose in radians.</summary>
-        public static float AspectShare(float offNose) =>
-            SimMath.Lerp(WeaponDefs.Lock.Nose, 1f, MathF.Pow(offNose / MathF.PI, WeaponDefs.Lock.AspectCurve));
-
-        /// <summary>1 with the nose right on the target, falling to <see cref="LockDef.Edge"/> at the edge of the cone and 0 past it, for an angle off the shooter's nose in radians.</summary>
-        public static float BoresightShare(float offBoresight)
+        /// <summary>
+        /// Lock per second that <paramref name="a"/> builds on <paramref name="t"/> right now: the rate times the distance, the
+        /// aspect and t's heat. Where in the cone t sits makes no difference (owner, 2027-01-02). 0 outside the cone or the range.
+        /// </summary>
+        public static float LockRate(Aircraft a, Aircraft t)
         {
+            if (!InLockCone(a, t)) return 0f;
             var k = WeaponDefs.Lock;
-            float x = 1f - offBoresight * SimMath.Rad2Deg / Math.Max(k.Cone, 0.1f);
-            return x < 0f ? 0f : SimMath.Lerp(k.Edge, 1f, x * x);
+            Vector3 to = t.Position - a.Position;
+            return k.Build * SimMath.Lerp(1f, k.BuildFar, SimMath.InverseLerp(k.BuildNear, k.TopFar, to.Length())) * AspectShare(SimMath.Angle(a.Forward, t.Forward)) * t.Heat;
         }
+
+        /// <summary>
+        /// For an aspect angle in radians, the angle between the two jets' noses: 1 at 0, nose to tail, falling in a straight line
+        /// to nothing at <see cref="LockDef.NoAspect"/> and beyond, nose to nose.
+        /// </summary>
+        public static float AspectShare(float aspect) => SimMath.Clamp01(1f - aspect * SimMath.Rad2Deg / Math.Max(WeaponDefs.Lock.NoAspect, 1f));
 
         /// <summary>
         /// A missile homing on its jet, for one step: the jet's heat feeds its lock, and following the jet costs it (owner,
@@ -425,7 +426,7 @@ namespace AllTheCircles.Sim
             Vector3 sight = SimMath.SafeNormalize(jet.Position - m.Position, m.Direction);
             Vector3 turn = jet.Acceleration - Vector3.Dot(jet.Acceleration, sight) * sight; // your own, as the missile sees it
             needed = Math.Min(needed, k.PullShare * turn.Length() / SimMath.G);
-            float taken = PullTaken(needed, m.Position.Y);
+            float taken = m.Age < m.Def.LaunchTime ? 0f : PullTaken(needed, m.Position.Y); // the launch phase's hard turn is free
             m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (jet.Heat - 1f) - taken) * dt);
             if (m.Lock <= 0f) BreakLock(m, "shaken off");
         }
@@ -850,7 +851,7 @@ namespace AllTheCircles.Sim
                 Vector3 want;
                 if (sees &&
                     (m.Track != TrackKind.Flare || Vector3.Distance(tp, m.Position) < m.Def.FlareSnap * m.Speed))
-                    want = MissileFlight.Guidance(m.Def, m.Position, m.Velocity, tp, tv);
+                    want = MissileFlight.Guidance(m.Def, m.Age, m.Position, m.Velocity, tp, tv);
                 else want = new Vector3(0, SimMath.G, 0); // hold the line it was on
                 if (m.Homing(m.TargetId)) StepLock(m, want, dt);
                 float whip = m.Track == TrackKind.Flare ? m.Def.FlareWhip : 1f;
