@@ -1,3 +1,10 @@
+# V the rate jet's answer (rate-1v1 b4.txt), 2027-01-02: about even, stopped there
+
+Clean counts, 300 fights: r2 44.4 +-5.8 (from 1020000000), 46.5 +-5.8 (1040000000). Nothing beats r2 by more than the error:
+- `r3.spec`, 22 minutes v b4, b4, b3, G17 with the lead turn to learn: 40.4 v 44.4. Dropped; head-on deaths 32 to 57. Without its lead turn 42 (120 fights).
+- No head-on gun wanted (`Fast.BotNoHeadOn` 45) 46.2, earlier dodge (`DodgeEarly` 0.3) 48.6, both 49.5 v 46.5: head-on deaths 23 to 12, a gain not proven.
+- 120 fights a row, r2 48: forcing one circle 47 and 37, two circles 37, an offset pass 42 and 41, more fear of the gun 41 to 50, more energy 39, generation 15's numbers 29.
+
 # Radius jet, 1v1, clean counts (draws and SAM kills left out, `ARENA_CLEAN=1`, `sc.sh`), 2027-01-02
 
 | Radius jet | v the trained rate jet (rate-1v1 b3.txt), 300 fights from 1010000000 | v R22, 200 from 1011000000 |
