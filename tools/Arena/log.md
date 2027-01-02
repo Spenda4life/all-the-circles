@@ -784,3 +784,12 @@ The wins moved within the error; the 2v2 two-circle drop is larger than its stat
 Nothing left out. Distance between the two matters: 1.5 km 25, 2 km 41, 2.5 km 31, 3 km 32. Without the drag at 2 km 30. Bait for 5 to 8 s is too short; climbing, diving, burner off: no better.
 
 No gain: keeping missiles for the last duel (LastKeep, ShotRest, 22 ways). The last radius jet starts that duel with 0.5 missiles against 3.4, but loses as often with 2: the second rate jet is already behind it (tool `after`: what follows a 2v2's first kill).
+
+## Radius pair v rate-g4, g3, g2: what its missiles and flares do (2027-01-02, branch rate-pair-tactics)
+
+`spend` radius-g8 v rate-g4, 160 fights: radius missiles 1,149 fired, 106 kills (9%), 27 flares each; 86% of the 58 fired at a jet with fewer than 20 flares left. Rate missiles 353 fired, 202 kills (57%), nearly all from under 700 m, at a radius jet under 0.6 x best turn speed or under 4 g. The pair's eight missiles burn about 216 of the 240 flares: it runs out just before they do.
+
+Radius wins of 100 on radius-g8, pooled over the three foes:
+- Flares held once any enemy within 700 m points at us with a lock of 40 (`radius-pair-f1.txt`): 36.9 v 32.4 (268 each), on panel.sh 39.3 v 35.5, worst 25.0 v 23.8 (80 a foe). Small, not proven. In 1v1 flares before a launch change nothing.
+- Faster (SpeedWant 1, WSpeed 30): 37.2 v 28.0 on the first 150, then 36.9 v 37.4 on 180 fresh. Both on the jet short of flares (TeamDry 3): 34.2, then 29.4. Missiles kept until it is dry: 21 to 24. No gain.
+- Two against one on radius-g5 (HoldOut, Pin., Free., SoloLast 0), 150 each: 20.8 to 26.0 v 26.0. Ways in (drag, trail, wide, stack): 20.7 to 29.3 v 26.0. No gain.
