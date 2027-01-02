@@ -36,6 +36,10 @@ namespace AllTheCircles.Gens.P12
         public float HotSpeed = 1.1f;     // x best turn speed: while slower than this
         public float HotEvade = 0f;       // 1: also with its missile on the way
         public float HotFlares = 30f;     // with at least so many flares left
+        // The missile that leaves no time to answer: a lock built from the side stays while they turn to face us in the cone, so it can be kept for the moment they close.
+        public float FireTime = 0f;       // s: no missile that flies longer than this; 0: never mind
+        public float FireTimeDry = 0f;    // s: the same at an enemy with FireTimeAt flares or fewer left, by those seen; 0: FireTime
+        public float FireTimeAt = 40f;
         // Room behind: what the look ahead pays for an enemy behind us nearer than RoomAt, all of it with their nose on us.
         public float WRoom = 0f, RoomAt = 1000f;
     }
