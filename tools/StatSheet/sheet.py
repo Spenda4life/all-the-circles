@@ -186,8 +186,8 @@ i{font-style:normal;color:#93a4b8;font-weight:400;font-size:.72em;margin-left:5p
 .bot{display:flex;gap:30px;align-items:center;padding:20px 24px;margin-bottom:14px} .bot b{font-size:40px;font-weight:800;white-space:nowrap} .bot .k{color:#93a4b8;font-size:21px} .bot p{font-size:24px;color:#c9d4e0} .bots{display:grid;grid-template-columns:1fr 1fr;gap:14px} .bots .bot{display:block}
 footer{color:#93a4b8;font-size:20px;line-height:1.45;margin-top:18px}
 .pad{padding:22px 24px} .card h3{font-size:32px;font-weight:700} .card h3 span{font-size:23px;font-weight:400;color:#93a4b8;margin-left:12px} .legend{font-size:23px;color:#c9d4e0;margin:8px 0 6px} .legend span{margin-right:30px} .legend svg{vertical-align:middle;margin-right:10px} s{display:inline-block;width:20px;height:20px;border-radius:5px;margin-right:10px;vertical-align:-2px}
-.bar{display:grid;grid-template-columns:180px 1fr;align-items:start;margin-top:10px} .bar>b{font-size:27px;font-weight:500;line-height:50px} .track{position:relative;display:flex;gap:3px;height:50px;margin-bottom:30px;color:#0b0f15;font-weight:800;font-size:31px;line-height:50px} .track .a{background:#4db8ff;border-radius:8px 0 0 8px;padding-left:14px} .track .b{flex:1;background:#ff9f43;border-radius:0 8px 8px 0;text-align:right;padding-right:14px}
-.track u{position:absolute;top:-7px;width:7px;height:64px;margin-left:-3.5px;background:#fff;border:1.5px solid #121a25;border-radius:3px} .track em{position:absolute;top:56px;transform:translateX(-50%);font:400 20px/1.2 Inter,sans-serif;color:#c9d4e0;white-space:nowrap} .foot{font-size:22px;line-height:1.4;color:#93a4b8;margin-top:10px} .foot b{color:#c9d4e0;font-weight:600}
+.bar{display:grid;grid-template-columns:180px 1fr;align-items:start;margin-top:10px} .bar>b{font-size:27px;font-weight:500;line-height:50px} .track{position:relative;display:flex;gap:3px;height:50px;color:#0b0f15;font-weight:800;font-size:31px;line-height:50px} .track .a{background:#4db8ff;border-radius:8px 0 0 8px;padding-left:14px} .track .b{flex:1;background:#ff9f43;border-radius:0 8px 8px 0;text-align:right;padding-right:14px}
+.foot{font-size:22px;line-height:1.4;color:#93a4b8;margin-top:14px} .foot b{color:#c9d4e0;font-weight:600}
 .jets{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:12px} .jet svg{display:block;margin:-14px auto -12px} .jet h2{font-size:46px;letter-spacing:-.02em;font-weight:800} .jet p{font-size:23px;color:#93a4b8}
 .tape{display:grid;grid-template-columns:1fr 330px 1fr;align-items:center;text-align:center;border-top:1.5px solid #1e2937;min-height:58px} .tape .v{font-size:36px;padding:7px 0} .tape .l{font-size:23px;color:#93a4b8} .tape .v small{font-size:21px} .tape .v small:empty{display:none}
 '''
@@ -272,9 +272,7 @@ def overview(path, name, d):
     share = lambda group, row: next(r for r in groups[group]['rows'] if r['name'] == row)
     bars = []
     for label, r in (('1v1 Wins', share('1v1', 'Wins')), ('2v2 Wins', share('2v2', 'Wins')), ('Two-circle', share('1v1', 'Two-circle')), ('One-circle', share('1v1', 'One-circle'))):
-        goal = f'goal {r["goal"]}{"" if r["goal"] == 50 else "+" if r["goal"] > 50 else " or less"}'
-        bars.append(f'<div class="bar"><b>{label}</b><div class="track"><div class="a" style="width:calc({r["share"]}% - 1.5px)">{r["share"]}</div><div class="b">{100 - r["share"]}</div>'
-                    f'<u style="left:{r["goal"]}%"></u><em style="left:{r["goal"]}%">{goal}</em></div></div>')
+        bars.append(f'<div class="bar"><b>{label}</b><div class="track"><div class="a" style="width:calc({r["share"]}% - 1.5px)">{r["share"]}</div><div class="b">{100 - r["share"]}</div></div></div>')
     fights = {g['fights'] for g in b['groups']}
     size = f'{n(fights.pop())} fights each' if len(fights) == 1 else ', '.join(f'{n(g["fights"])} {g["name"]} fights' for g in b['groups'])
     last = any(moved(jet, measure(b['jets']), d) for jet in NAME)
