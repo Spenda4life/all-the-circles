@@ -389,7 +389,7 @@ namespace AllTheCircles.Sim.Flight
                 if (_stallTime >= f.StallMinTime && size < f.ReattachAngle && Math.Abs(a.Beta) < f.ReattachAngle
                     && (a.Speed > f.RecoverSpeed * stallSpeed || _stallTime > f.LongestHang)) _stallTime = _stallSide = 0f;
             }
-            a.Aero.Attached = 1f - Separated;
+            a.Aero.Attached = 1f - SimMath.Lerp(_separated, 1f, Stall * f.StallHold(a.Alpha)); // the pilot's cues (Separated) stay until it flies again
             a.Aero.Stall = Stall;
         }
 

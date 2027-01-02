@@ -24,7 +24,7 @@ namespace AllTheCircles.Sim.Flight
         {
             SinAlpha = MathF.Sin(s.Alpha);
             SinBeta = MathF.Sin(s.Beta);
-            Lift = f.Lift.Lift(s.Alpha, s.Attached);
+            Lift = f.WingLift(s);
             float t = Derivative.Steps(s.Alpha);
             Clb = f.Clb.Along(t); Clp = f.Clp.Along(t); AileronPower = f.Clda.Along(t) * Airframe.Left(f.StallAileron, s.Stall);
             Cma = f.Cma.Along(t); Cmq = f.Cmq.Along(t); Cmde = f.Cmde.Along(t); ElevatorPower = Cmde * Airframe.Left(f.StallElevator, s.Stall);
@@ -40,7 +40,7 @@ namespace AllTheCircles.Sim.Flight
     public sealed partial class Airframe
     {
         /// <summary>Lift, across the flow. The plot (<see cref="Lift"/>) in steady flight, more or less than it while the flow catches up.</summary>
-        public float CL(in AeroState s) => CL(s, Lift.Lift(s.Alpha, s.Attached));
+        public float CL(in AeroState s) => CL(s, WingLift(s));
         // The flight's own calls hand over what the coefficients share, worked out once for the step.
         internal float CL(in AeroState s, float lift) => lift + CLq * s.Q + CLde * s.Elevator;
 
@@ -81,6 +81,23 @@ namespace AllTheCircles.Sim.Flight
         };
 
         // ------------------------------------------------------------------ their parts
+
+        /// <summary>
+        /// The wing's own lift: the plot, or in the stall the way back below it. A stalled wing is a flat plate, its force square
+        /// to it, so its lift goes with its drag (<see cref="SeparatedDrag"/>), and it meets the plot again at <see cref="ReattachAngle"/>.
+        /// </summary>
+        internal float WingLift(in AeroState s)
+        {
+            if (s.Stall <= 0f) return Lift.Lift(s.Alpha, s.Attached);
+            return SimMath.Lerp(Lift.Steady(s.Alpha), 0.5f * SeparatedDrag * MathF.Sin(2f * s.Alpha), s.Stall * StallHold(s.Alpha));
+        }
+
+        /// <summary>1..0: how much of a stalled wing's flow is still off on the way back down, all of it above <see cref="ReattachFrom"/>.</summary>
+        internal float StallHold(float alpha)
+        {
+            float t = SimMath.Clamp01((Math.Abs(alpha) - ReattachAngle) / Math.Max(ReattachFrom - ReattachAngle, 0.01f));
+            return t * (2f - t);
+        }
 
         /// <summary>The share of a surface's power left in the wake of a wing that has let go this far (0 to 1): <paramref name="all"/> when all of it has.</summary>
         internal static float Left(float all, float stall) => 1f + (all - 1f) * stall;

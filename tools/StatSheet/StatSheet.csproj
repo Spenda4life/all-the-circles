@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The sim to measure: this checkout's, or another version's (sheet.py passes it). -->
+    <SimDir Condition="'$(SimDir)' == ''">../../sim</SimDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(SimDir)/flight/map.bin" LogicalName="map.bin" />
+    <Compile Include="$(SimDir)/**/*.cs" Link="Sim/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
