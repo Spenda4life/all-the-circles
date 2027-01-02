@@ -574,14 +574,13 @@ namespace AllTheCircles.Tests
             Assert.That(w.ShotBlocker(me), Is.Null);
         }
 
-        [TestCase(0f, TestName = "ACoolJetHeadOnLocksSlowly")]
-        [TestCase(1f, TestName = "ABurnerHeadOnLocksSlowlyToo")] // the flame is behind it
-        public void HeadOnLocksSlowly(float throttle)
+        [TestCase(0f, TestName = "ACoolJetHeadOnDoesNotLock")]
+        [TestCase(1f, TestName = "ABurnerHeadOnDoesNotLockEither")]
+        public void HeadOnDoesNotLock(float throttle)
         {
             var (w, me, _, them) = Scene(new Vector3(0, 0, 4000), -SimMath.Forward, throttle);
-            T.Run(w, 1.5f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
-            Assert.That(me.LockTargetId, Is.EqualTo(them.Id), "any aspect locks");
-            Assert.That(me.LockProgress, Is.LessThan(0.2f), "far from a good shot");
+            T.Run(w, 3f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
+            Assert.That(me.Lock, Is.Zero, "nothing nose to nose (owner, 2027-01-02)");
         }
 
         [Test]
