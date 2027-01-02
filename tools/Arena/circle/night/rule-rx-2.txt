@@ -1,5 +1,6 @@
 # ONLY FOR THE TRIAL RULE: TRIAL="rate.Flares=104,radius.Flares=104,Missile.ArmTime=1.75". Round from rule-rx-1 v rule-radius-1v1-1, rule-radius-wide and radius-g9 (seeds 151000000), step 0.15.
 # 1v1 under that TRIAL, 150 fresh fights a foe from 591000000, rule-rx-1 in brackets: mean 78.6 worst 72.7 (63.9, 57.3): rule-radius-1v1-1 72.7 (63.3), rule-radius-wide 87.3 (68.0), g9 81.3 (64.0), g6 77.2 (57.3), 76 74.5 (66.7). Team numbers are rate-g6's; 2v2 not counted.
+# 2v2 v radius-g13 / g11, 200 fights each from 593000000: 41.5 +-6.8 / 55.5 +-6.9; with the 1v1 numbers copied to the pair 47.2 / 44.5: no gain, not taken. V rule-radius-1v1-1 again, 300 fights from 592000000: 70.7 +-5.2, two-circle 37, one-circle 29.
 BotAvoidMiss=21
 BotAvoidTime=0.76
 BotShotSlow=0.32630718
