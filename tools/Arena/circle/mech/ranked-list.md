@@ -2,7 +2,24 @@
 
 Sim trials only; nothing here is in the game. Numbers are the rate jet's wins out of 100, and the goal is 50. The newest radius jet bots (radius-g5) flew against four sets of rate jet bots, 120 fights each, so one number is give or take 4 to 9.
 
-## Where it stands, about 12:50 UTC: the later fuse alone leads, fewer flares are set aside
+## Newest, about 13:15 UTC: no rule is ready for the game
+
+The newest rate jet bots (rate-g7) come in high, at 4,500 m. Every count below this section is between jets that came in low. With both jets coming in high, the rate jet's wins of 100:
+
+| | today | fuse 1.75 s |
+|---|---|---|
+| 2v2, rate-g7 v radius-g13 (200 fights) | 66 | **46** |
+| 2v2, rate-g7 v radius-g11 (200) | 78 | **67** |
+| 1v1, rate-g7 v radius-g13 (500, two counts) | 74 | **87, worse** |
+| 1v1, rate-g7 v radius-g11 (200) | 75 | **85, worse** |
+| 1v1, rate-g7 v rule-radius-1v1-1 (200) | 68 | 66 |
+
+- **The later fuse is a 2v2 fix that can cost 1v1.** In 1v1 it takes away half the radius jet's missile kills, and the rate jet wins the gun fight that follows.
+- A shorter fuse is no way round it: 1v1 is 79 at 1.25 s and 85 at 1.5 s, against 78 today.
+- **Starts don't fix it.** Starting at 4,500 m: 1v1 78 to 69, 2v2 66 to 62. At 1,200 m: 70 and 82. Teams half as far apart (8 km, not 15, from the middle): 73 and 71.
+- **Advice: put no balance rule in the game yet.** What's missing is a rule that helps the radius jet in 1v1 without hanging on a few flares.
+
+## Earlier, about 12:45 UTC, before the high way in: the later fuse alone led, fewer flares were set aside
 
 **1. Missile fuse that goes live at 1.75 s (0.6 now), both jets, 120 flares as today.** It does one job, 2v2, and has done it with every set of the newest bots. 200 fights a cell, each +-7, rate jet's wins of 100:
 
