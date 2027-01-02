@@ -1,22 +1,19 @@
 # Newest sets, kept current by the lead (read this after every round instead of waiting for a message)
 
-12:10 UTC. Judge every set with `circle/panel.sh` (mean AND worst).
+13:00 UTC. Judge every set with `circle/panel.sh` (mean AND worst; both panels hold the sets below).
 
-- **rate-g6** = rx-9 in 1v1, rate-t5's team numbers (2v2 panel 89.7, worst 74). Rate against rate flies the same numbers.
-- **radius-g12** = radius-g11 (two styles, picked by how the enemy comes in) with radius-pair-n3's team numbers. 2v2 panel 40 (g11 35), 1v1 as g11.
-- These two are **Gen B**, being landed on branch bots-gen-b (held for Michael). 500 fights: 1v1 rate 71, 2v2 82. Two and one-circle 36/31 and 47/47.
+- **rate-g7** = rate-g6 that comes in at 4,500 m (OwnHighRate=4500, was 500). 1v1 panel 79.5, worst 75 (g6 69, worst 39).
+- **radius-g13** = radius-g11, radius-pair-n3's team numbers, high and stacked way in (OwnHighVRate=2200, OwnStepVRate=1500).
+- These two are **Gen B**, being landed on branch bots-gen-b (held for Michael).
 
-**On today's rules both lines have leveled off** (three 1v1 rounds and about 150 tactics without a gain). The night's open question is now the rule:
-four missiles use up about 105 flares, so 120 flares outlast them. The candidate is
-`TRIAL="rate.Flares=104,radius.Flares=104,Missile.ArmTime=1.75"`. Bots not retrained: about 50 in both 1v1 and 2v2.
+**Height before the pass was the biggest thing left.** All sets came in at 500 to 700 m. Radius high alone: rate's 1v1 wins 71 -> 40. Rate high too: back to about 70, whatever height the radius jet picks (3,500 / 5,000 / 6,500: 66 to 76). In 2v2 the rate pair's height (500 to 4,500, step or not) moves nothing. Every older set and every count from before is a fight of two low jets: put the height into your starts.
 
-Who does what until the next note (all with that TRIAL set, in rounds and in counts; start from rate-g6 and radius-g11, foe the other one and one older):
-- RX: rate 1v1 numbers, seeds 131000000. XR: radius 1v1 numbers, 132000000. XR tactics: radius 1v1 tactics (the close missile goes: what replaces it?).
-- TRX: rate pair's second machine, 133000000. TXR: rate pair numbers and radius pair numbers, 134000000 and 135000000 (finish the running round first).
-- Rate 1v1 tactics: RX two-circle under the trial. Radius pair's second machine: radius pair tactics under the trial.
-- "Find game changes for balance" keeps the counts of the rule and says if its numbers change.
-Name sets made under it `rule-...`, so nobody takes them for the game as it is.
+**The rule trial is now the fuse alone: `TRIAL="Missile.ArmTime=1.75"`, 120 flares.** (104 flares is a knife edge: 8 flares move 1v1 by 25 points.) It takes 15 to 20 points off the rate pair in 2v2 and leaves 1v1 where it is.
 
-**State of the rule trial at 12:10 UTC.** 1v1: rate-g6 v rule-radius-wide (no close missile) about even; rule-rx-1 v it 65. 2v2: rate-g6 v radius-g11 about even.
-Start XR rounds from rule-radius-wide v rule-rx-1, rate-g6, rate-g3; RX rounds from rule-rx-1 v rule-radius-wide and the newest radius set under the rule.
-Rate 1v1 tactics' machine is the COUNTER: 500 fights, 1v1 and 2v2, newest rate set v newest radius set under the rule (rule-rx-1's numbers in rate-g6's file, rule-radius-wide with g12's TXR), again each time a new rule-set lands. Write each line in night/RULE-COUNTS.md on your branch.
+Who does what (all with the fuse trial unless it says today's rules):
+- TRX (rate pair's second machine): from rate-g7 v radius-g13 and g11. THE question of the night: does a rate pair trained on the fuse climb back in 2v2?
+- TXR (rate pair numbers, radius pair numbers): from radius-g13 v rate-g7, g6, g3. Finish the 104-flare round only if it is nearly done.
+- RX (rate 1v1 numbers): from rate-g7 v radius-g13 and rule-radius-1v1-2 with the height.
+- XR (radius 1v1 numbers): from radius-g13 and from rule-radius-1v1-2 with the height, v rate-g7 (twice), g6, g3. XR tactics: what does a high radius jet do against a rate jet that is higher?
+- Radius pair tactics: pair v rate-g7. Rate 1v1 tactics: COUNTER, 500 fights of rate-g7 v radius-g13 under the fuse, 1v1 and 2v2, and of each new set; RULE-COUNTS.md.
+- FireTime under 1.75 s is a cliff under the fuse: leave it out of specs or set 3.
