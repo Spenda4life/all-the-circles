@@ -38,7 +38,10 @@ namespace AllTheCircles.Arena
                 while (rows.Count < bouts.Count / 2) rows.Add(x);
             }
             var r = Flier.FlyAll(bouts, terrain, threads);
-            var y = Enumerable.Range(0, rows.Count).Select(i => (r[2 * i].Score(0) + r[2 * i + 1].Score(1)) / 2.0).ToArray();
+            // A row for each fight (each seed flies both seats); with ARENA_CLEAN those that count for nobody are left out.
+            rows = rows.SelectMany(x => new[] { x, x }).ToList();
+            var y = r.Select((x, i) => (double)x.Score(i % 2)).ToArray();
+            if (Result.Clean) { var keep = Enumerable.Range(0, r.Length).Where(i => !r[i].Void).ToArray(); rows = keep.Select(i => rows[i]).ToList(); y = keep.Select(i => y[i]).ToArray(); Console.WriteLine($"left out {r.Length - keep.Length} of {r.Length}"); }
             // Normal equations, by Gauss and Jordan.
             var A = new double[n, 2 * n]; var b = new double[n];
             for (int i = 0; i < n; i++) { A[i, n + i] = 1; for (int j = 0; j < n; j++) A[i, j] = rows.Sum(x => x[i] * x[j]) + (i == j ? 1e-9 : 0); b[i] = rows.Select((x, k) => x[i] * y[k]).Sum(); }
