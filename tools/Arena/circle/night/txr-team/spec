@@ -1,0 +1,39 @@
+gen P12
+start tools/Arena/circle/night/radius-g5.txt
+against P12@tools/Arena/circle/night/rate-g3.txt
+against P12@tools/Arena/circle/night/rate-g2.txt
+against P12@tools/Arena/circle/night/rate-pair-lt.txt
+against P12@tools/Arena/circle/night/rate-t3.txt
+jets X
+size 2
+step 0.2
+x TXR.TeamAssign 2 500 log
+x TXR.AssignKeep 0.3 1.3
+x TXR.AssignFace 0.4 1.6
+x TXR.TeamSave 0.03 2 log
+x TXR.TeamSaveRange 1500 9000 log
+x TXR.TeamThreat 0.003 0.3 log
+x TXR.TeamThreatRange 1200 7000 log
+x TXR.TeamChoose 4 40 log
+x TXR.TeamChooseRear 0.3 1.3
+x TXR.TeamDry 0 3
+x TXR.TeamFocus 0.3 3 log
+x TXR.TeamSort 0.6 3.5 log
+x TXR.TeamRear 0.8 7 log
+x TXR.TeamAngle 0.5 6 log
+x TXR.TeamStick 0.6 2.2 log
+x TXR.TeamMissile 0.6 6 log
+x TXR.TeamSeeTurn 30 180
+x TXR.TeamSee 1800 8000 log
+x TXR.TeamShot 0.8 12 log
+x TXR.TeamShotFar 700 3200 log
+x TXR.TeamLocked 1.2 20 log
+x TXR.TeamWary 0 3
+x TXR.TailPick 150 1500 log
+x TXR.FireNear 400 950 log
+x TXR.PlanFirst 2.2 8 log
+x TXR.TeamBusy 0 0.8
+x OwnHighVRate 250 2000 log
+x OwnTrailVRate 1000 8000 log
+x OwnSpacingVRate 1500 15000 log
+x OwnSideVRate 500 6000 log

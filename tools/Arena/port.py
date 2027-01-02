@@ -50,15 +50,17 @@ b = swap(b, '''        public BotBrain(int seed) : this(seed, new BotNumbers()) 
             Level = cfg.Level;
 ''', '''        public BotBrain(int seed)
         {
+            _seed = seed;
             BotNumbers.Now = null; // the plain ones, until it thinks
 ''')
 b = swap(b, '''        /// <summary>This bot's own numbers.</summary>
         public BotNumbers BotNumbers = new BotNumbers();
         private BotNumbers _against; // the numbers for the jet it last fought
 ''', '''        private BotNumbers _numbers, _against; // for its level, and of those the ones for the jet it last fought
+        private readonly int _seed;
         private BotLevel _level = BotLevels.All[BotLevels.Default]; // Level, or the one those numbers carry
 ''')
-b = swap(b, '            BotNumbers.Now = BotNumbers; ', '            if (_numbers?.Of != Level) { _numbers = BotNumbers.For(Level, me.Def.Type); _against = null; } // a bot keeps its jet\n            BotNumbers.Now = _numbers;\n            _level = _numbers.Level;\n            ')
+b = swap(b, '            BotNumbers.Now = BotNumbers; ', '            if (_numbers?.Of != Level) { _numbers = BotNumbers.For(Level, me.Def.Type, _seed); _against = null; } // a bot keeps its jet\n            BotNumbers.Now = _numbers;\n            _level = _numbers.Level;\n            ')
 b = re.sub(r'\bBotNumbers\.(ForTeam|For)(?=\b(?!\())', lambda m: '_numbers.ForTeam' if m.group(1) == 'ForTeam' else '_numbers.ForDuel', b)
 b = b.replace('_against ?? BotNumbers)', '_against ?? _numbers)').replace('_against ?? BotNumbers;', '_against ?? _numbers;')
 # Trained on a player's gates: Hard bots fly them, the plain numbers of Easy and Medium the fixed limit they were made for.
@@ -117,7 +119,7 @@ c = swap(c, '''    /// <summary>One jet's missile and defence numbers. As they s
         private static readonly Rows ForRate = Rows.Read(HardNumbers.Rate), ForRadius = Rows.Read(HardNumbers.Radius);
 
         /// <summary>The numbers a bot of this level flies by. Made anew for each bot, so the dev menu's changes count from the next one made.</summary>
-        public static BotNumbers For(BotLevel level, AircraftType jet = AircraftType.RateJet)
+        public static BotNumbers For(BotLevel level, AircraftType jet = AircraftType.RateJet, int seed = 0)
         {
             var all = new BotNumbers { Level = level, Of = level };
             if (level != BotLevels.Hard) return all;
@@ -147,7 +149,7 @@ entry = full[full.index('        public static readonly string[] Pairings'):].rs
 entry = entry[:entry.rindex('}')].rstrip(); entry = entry[:entry.rindex('}')].rstrip() # the class's and the namespace's ends
 make, rest = entry.split('            return new BotBrain(seed, all);\n        }\n')
 make = make[make.index('            all.For = new'):].replace('all.For', 'all.ForDuel').replace('ForDuelTeam', 'ForTeam').replace('Own(s.Part(null)).Fill(new BotNumbers())', 'all')
-make = '            var s = jet == AircraftType.RadiusJet ? ForRadius : ForRate;\n            Own(s.Part(null)).Fill(all);\n' + make + '            return all;\n'
+make = '            var s = Mixed(jet == AircraftType.RadiusJet ? ForRadius : ForRate, seed);\n            Own(s.Part(null)).Fill(all);\n' + make + '            return all;\n'
 rest = rest.replace('AllTheCircles.Arena.Settings', 'Rows').replace('System.StringComparison', 'StringComparison').replace('System.Func', 'Func')
 core = (root / 'tools/Arena/Core.cs').read_text()
 core = core[core.index('        public readonly SortedDictionary<string, float> Values'):core.index('    /// <summary>A named contender')].rstrip()
@@ -165,7 +167,7 @@ def numbers(f, jet):
     for l in open(root / 'tools/Arena/tuned/modes.txt'): # the modes the arena doesn't fly
         if '=' in l and l[0] != '#': k, v = l.strip().split('=', 1); rows.setdefault(k, v)
     other = 'X' if jet == 'R' else 'R'
-    return '\n'.join(f'{k}={v}' for k, v in sorted(rows.items()) if not re.match(rf'T?{other}[RX]\.', k)) # the other jet's own stay out
+    return '\n'.join(f'{k}={v}' for k, v in sorted(rows.items()) if not re.match(rf'(Mix\.)?T?{other}[RX]\.', k)) # the other jet's own stay out
 write(bots / 'HardNumbers.cs', '''namespace AllTheCircles.Sim
 {
     /// <summary>
