@@ -2,7 +2,35 @@
 
 Sim trials only; nothing here is in the game. Numbers are the rate jet's wins out of 100, and the goal is 50. The newest radius jet bots (radius-g5) flew against four sets of rate jet bots, 120 fights each, so one number is give or take 4 to 9.
 
-## Lead candidate since about 11:50 UTC: two small changes together
+## Where it stands, about 12:50 UTC: the later fuse alone leads, fewer flares are set aside
+
+**1. Missile fuse that goes live at 1.75 s (0.6 now), both jets, 120 flares as today.** It does one job, 2v2, and has done it with every set of the newest bots. 200 fights a cell, each +-7, rate jet's wins of 100:
+
+| 2v2 | today | fuse |
+|---|---|---|
+| rate-g6 v radius-g13 (newest) | 68 | **50** |
+| rate-g5 v radius-g13 | 72 | **56** |
+| rate-g3 v radius-g13 | 60 | **48** |
+| rate-g2 v radius-g13 | 52 | **40** |
+| rate-g6 v rule-radius-pair-1 | 76 | **60** |
+
+- **1v1 does not move:** 87 to 86 (rule-rate-c1 v rule-radius-c1), 48 to 48 (rate-g6 v rule-radius-1v1-1). Against two older radius sets it rose by 6 and 9.
+- 1v1 today is anywhere from 48 to 87 depending on which bots fly, so there is no fixed 1v1 gap for a rule to close yet.
+- Cost: no missile kills up close (distances below). Bots trained for the fuse in 2v2 are not counted yet.
+
+**2. Fewer flares: set aside.** They move 1v1, but the result hangs on a few flares. The bots' first three missiles each cost the rate jet about 27 flares (another thread's count), so everything turns on what is left for the fourth. All with the fuse:
+
+| Flares a jet | 96 | 100 | 104 | 108 | 112 | 120 |
+|---|---|---|---|---|---|---|
+| 1v1, rule-rate-c1 v rule-radius-c1 | 40 | 48 | 65 | 74 | 79 | 86 |
+| 1v1, rule-rate-c1 v rule-radius-1v1-1 | 34 | | 62 | | 77 | 83 |
+| 2v2, rate-g6 v rule-radius-pair-1 | 43 | 50 | 50 | | 59 | 60 |
+
+- And it goes too far with other bots: at 104, 1v1 rate-g6 v rule-radius-1v1-1 falls from 48 to 22, and 2v2 v radius-g13 to 41.
+- A hotter burner in place of fewer flares is as steep in 1v1 (71 at 120 flares, 56 at 112, 38 at 104).
+- Any rule that works through the flare supply should have the same edge. Real pilots waste flares less evenly than the bots, so for them it may be softer; that isn't tested.
+
+## Earlier, about 11:50 UTC: two small changes together (set aside since, see above)
 
 **104 flares a jet (120 now), and a missile fuse that goes live at 1.75 s (0.6 now), for both jets.**
 
@@ -38,7 +66,7 @@ After the tables further down were made, stronger bots came in: radius-g8 and ra
 
 - **The fuse's effect in 2v2 has shrunk as the bots trained:** 15 points off with radius-g5, 10 with radius-pair-n1 (61 to 51), 7 now, and little or nothing between the two newest. It can now raise the rate jet's 1v1 wins.
 - **The burner rule (20 a second) is the one that evens the newest pair:** 2v2 76 to 52 and 1v1 62 to 43. With rate-g3 and rate-g2 it took 2v2 from 76 to 68 and 43 to 40, and pushed 1v1 too far, 36 to 21 and 45 to 32.
-- **Advice then, and still: put no balance rule in the game yet.** Wait until the bots stop changing, then count both rules once more. Flying the fuse is still worthwhile, to see how it feels.
+- **Advice then: put no balance rule in the game yet.** Wait until the bots stop changing, then count both rules once more. Flying the fuse is still worthwhile, to see how it feels.
 
 The rest of this page is the earlier count, with radius-g5.
 
