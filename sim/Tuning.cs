@@ -52,6 +52,8 @@ namespace AllTheCircles.Sim
             Add("Missile", "Drag area (cm2)", 20, 400, 5, () => m.DragArea * 1e4f, v => m.DragArea = v * 1e-4f);
             Add("Missile", "Fin lift area (m2 x100)", 1, 60, 0.5f, () => m.LiftArea * 100f, v => m.LiftArea = v / 100f);
             Add("Missile", "Max turn (g)", 5, 80, 1, () => m.MaxG, v => m.MaxG = v);
+            Add("Missile", "Launch phase: turn (g, 0 none)", 0, 80, 1, () => m.LaunchG, v => m.LaunchG = v);
+            Add("Missile", "Launch phase: ends after (s)", 0, 5.5f, 0.1f, () => m.LaunchTime, v => m.LaunchTime = v);
             Add("Missile", "Guidance gain", 2, 6, 0.25f, () => m.NavConstant, v => m.NavConstant = v);
             Add("Missile", "Fuse radius (m)", 2, 40, 1, () => m.FuseRadius, v => m.FuseRadius = v);
             Add("Missile", "Blast radius (m)", 5, 60, 1, () => m.BlastRadius, v => m.BlastRadius = v);

@@ -78,6 +78,16 @@ namespace AllTheCircles.Sim
         public float LiftArea = 0.12f;     // m², fins and body: lateral force = q * this * pull (pull 0..1)
         public float InducedArea = 0.55f;  // m²: induced drag = lateral force² / (q * this)
         public float MaxG = 35f;           // structural limit
+        // The launch phase (owner, 2027-01-02: "launch and pull hard toward the high aspect jet", "some initial launch / track
+        // situation so we don't have to completely redo how the missile lock works"): until LaunchTime the motor's exhaust
+        // swings it onto its target, as an AIM-9X's does, where the fins have next to no grip at a jet's speed, and the turn
+        // costs it no lock (World.StepLock). Flares work on it as ever. After that it is the plain missile.
+        public float LaunchG = 0f;         // g sideways at the most, on top of the fins; 0 is no launch phase
+        public float LaunchTime = 0f;      // s after launch that it ends
+        public float LaunchFrom = 0.3f;    // s after launch that it starts: first it falls clear and the motor lights (the picture's MissileLaunch.Ignite)
+        public float LaunchCost = 0.5f;    // share of the push forward gone while it steers with all of LaunchG
+        public float LaunchGain = 200f;    // m/s it counts on gaining on its way, when it works out where it will meet its target
+        public float LaunchSettle = 0.15f; // s in which it turns out what is left of the swing: shorter is a harder stop on the line
         public float NavConstant = 4f;     // proportional navigation gain
         public float MaxAge = 30f;         // s, self-destruct
         public float MinSpeed = 160f;      // m/s: slower than this after the motor is out, it falls away
@@ -240,7 +250,7 @@ namespace AllTheCircles.Sim
 
     public static class WeaponDefs
     {
-        public static readonly MissileDef Missile = new MissileDef();
+        public static readonly MissileDef Missile = new MissileDef { LaunchG = 30f, LaunchTime = 1f };
         /// <summary>A SAM site's: the same seeker and warhead, bigger, with a motor that carries it to any jet that runs.</summary>
         public static readonly MissileDef Sam = new MissileDef
         {

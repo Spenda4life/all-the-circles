@@ -426,7 +426,7 @@ namespace AllTheCircles.Sim
             Vector3 sight = SimMath.SafeNormalize(jet.Position - m.Position, m.Direction);
             Vector3 turn = jet.Acceleration - Vector3.Dot(jet.Acceleration, sight) * sight; // your own, as the missile sees it
             needed = Math.Min(needed, k.PullShare * turn.Length() / SimMath.G);
-            float taken = PullTaken(needed, m.Position.Y);
+            float taken = m.Age < m.Def.LaunchTime ? 0f : PullTaken(needed, m.Position.Y); // the launch phase's hard turn is free
             m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (jet.Heat - 1f) - taken) * dt);
             if (m.Lock <= 0f) BreakLock(m, "shaken off");
         }
@@ -846,7 +846,7 @@ namespace AllTheCircles.Sim
                 Vector3 want;
                 if (sees &&
                     (m.Track != TrackKind.Flare || Vector3.Distance(tp, m.Position) < m.Def.FlareSnap * m.Speed))
-                    want = MissileFlight.Guidance(m.Def, m.Position, m.Velocity, tp, tv);
+                    want = MissileFlight.Guidance(m.Def, m.Age, m.Position, m.Velocity, tp, tv);
                 else want = new Vector3(0, SimMath.G, 0); // hold the line it was on
                 if (m.Homing(m.TargetId)) StepLock(m, want, dt);
                 float whip = m.Track == TrackKind.Flare ? m.Def.FlareWhip : 1f;
