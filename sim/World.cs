@@ -445,7 +445,12 @@ namespace AllTheCircles.Sim
         /// </summary>
         private void UpdateSams(Aircraft a, float dt)
         {
-            if (!a.Alive || !SamSites.Out(this, Time)) { a.SamTime = a.SamSecond = 0f; return; }
+            if (TrialRule.SamRunner > 0f && a.Alive)
+            {
+                a.RunTime = TrialRule.Runs(this, a) ? a.RunTime + dt : Math.Max(a.RunTime - 3f * dt, 0f);
+                if (a.RunTime >= TrialRule.SamRunner) { a.RunTime = 0f; SendHunter(a); }
+            }
+            if (!a.Alive || !SamSites.Out(this, Time) || TrialRule.Spared(this, a)) { a.SamTime = a.SamSecond = 0f; return; }
             if (!SamSites.Hunted(this, a.Position, Time)) a.SamQuiet = 0f;
             else if ((a.SamQuiet += dt) >= SimConfig.SamHuntAfter) SendHunter(a);
             SamSites.Firing(this, a.Position, Time, _firing);

@@ -78,6 +78,28 @@ namespace AllTheCircles.Sim
             foreach (var x in w.Aircraft) if (x.Team != a.Team && n++ == slot) return x;
             return null;
         }
+        /// <summary>s: a jet that has run from every enemy for this long (none within RunnerRange, all behind its wings and within RunnerFar) gets a hunting SAM site, and another every so long. 0: off.</summary>
+        public static float SamRunner = 0f, RunnerRange = 1852f, RunnerFar = 15000f;
+        /// <summary>SAM sites fire only at the side with fewer jets left, while the sides differ.</summary>
+        public static bool SamFewer = false;
+        public static bool Runs(World w, Aircraft a)
+        {
+            bool any = false;
+            foreach (var e in w.Aircraft)
+            {
+                if (!e.Alive || e.Team == a.Team) continue;
+                var to = e.Position - a.Position; float d = to.Length();
+                if (d < RunnerRange || d < RunnerFar && System.Numerics.Vector3.Dot(to, a.Forward) > 0f) return false;
+                any |= d < RunnerFar;
+            }
+            return any;
+        }
+        public static bool Spared(World w, Aircraft a)
+        {
+            if (!SamFewer) return false;
+            int mine = 0, theirs = 0; foreach (var x in w.Aircraft) if (x.Alive) { if (x.Team == a.Team) mine++; else theirs++; }
+            return mine > theirs;
+        }
         /// <summary>Whether these two enemies are kept apart by Paired.</summary>
         public static bool Apart(World w, Aircraft a, Aircraft b) => PairOf(w, a) is { Alive: true } own && own != b || PairOf(w, b) is { Alive: true } his && his != a;
         public static float GunAspect(System.Numerics.Vector3 round, System.Numerics.Vector3 nose)

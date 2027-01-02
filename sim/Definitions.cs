@@ -371,7 +371,7 @@ namespace AllTheCircles.Sim
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
         public const float SpawnAltitude = 2438f;  // 8,000 ft: a dive from here gets under SweepFloor before the first ground sweep
         public static float SpawnSpeed = 220f;
-        public const float SpawnSpacing = 300f;    // m between teammates abreast: close enough to slide into a tight formation before the first sweep
+        public static float SpawnSpacing = 300f;    // m between teammates abreast: close enough to slide into a tight formation before the first sweep
         // Free-for-all (World, FreeForAll.cs). Fixed, not on F1: the lobby packet has no room for more shared values.
         public const int KillsToWin = 5;              // owner, 2026-12-30
         public const float RespawnDelay = 5f;         // s down before a fresh jet
