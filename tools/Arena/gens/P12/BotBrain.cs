@@ -810,6 +810,13 @@ namespace AllTheCircles.Gens.P12
                 over = SimMath.SafeNormalize(over.Length() < 0.1f ? me.Up - fwd * Vector3.Dot(me.Up, fwd) : over, me.Up);
                 return SimMath.Angle(me.Forward, dir) > 1.2f ? SimMath.SafeNormalize(over + fwd * 0.3f, over) : dir;
             }
+            if (Cfg.Now.FaceLock > 0f && Unlock(me, target, lead, d, dir))
+            {
+                speed = 1000f; burner = me.Speed < best; maxG = me.Body.Fbw.MaxG; _deep = true; _over = me.Speed > best * Cfg.Now.FaceLockOver && _dark < Cfg.Now.DarkMost;
+                Vector3 fwd = SimMath.SafeNormalize(me.Velocity, me.Forward), swing = -target.Forward - fwd * Vector3.Dot(-target.Forward, fwd); // the shortest way to nose against nose
+                swing = SimMath.SafeNormalize(swing.Length() < 0.1f ? dir - fwd * Vector3.Dot(dir, fwd) : swing, me.Up);
+                return SimMath.SafeNormalize(swing + fwd * 0.3f, swing);
+            }
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
             if (Cfg.Now.SideRange > 0f && SideBreak(w, me, target, lead, out Vector3 broke)) { speed = best * Cfg.Now.SideSpeed; burner = me.Speed < speed; maxG = me.Body.Fbw.MaxG; return broke; }
             if (Cfg.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }
