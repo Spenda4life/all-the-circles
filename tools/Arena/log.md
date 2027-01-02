@@ -750,3 +750,9 @@ Michael: fewer sims, real radius fighter BFM, leave out draws and fights lost to
 - **First kill round (f1), four machines, 32 min each, about 40,000 fights, mean of four answers:** 26 v 28 for its start over 240 fights. Four machines ended far apart on most numbers: the ground is flat there. Six rounds without a gain in 2v2: leveled off.
 - **Pooled count, best v best, jets of 9837296 (or 028733b), rate jet's share:** 2v2 76.6 wins (466 fights) / 60 / 47; 1v1 55.2 (567) / 68 / 25.
 - **Jet changes again with MATCH_TODAY=1** (120 a size, drag 300), 2v2 wins / two / one, then 1v1 wins: rate CD0 +50% 56 / 50 / 40, 44; rate burner -15% 64 / 54 / 43, 28; radius burner +20% 64 / 53 / 42, 22; radius lift +15% 68 / 55 / 42, 45; rate MaxG 8 63 / 51 / 36, 12. Both in the rate jet 21, both in the radius jet 6 (earlier 6 and 3 without MATCH_TODAY). None opens the circles in 2v2.
+
+## 2027-01-02 04:25 UTC, balance recount for the picture: 500 decided fights a size on release 0.9.3
+Michael: fights that end in a draw or a SAM kill are flown again until 500 count. `ARENA_TARGET=500 ARENA_CLEAN=1 BOT_GATES=1 style P12@circle/rate-best.txt P12@circle/radius-best.txt`, main 0327f95 merged, fresh seeds from 31000000 (1v1) and 32000000 (2v2). Rate jet's share:
+- 1v1 52.8 ±4.4 wins, two-circle 67 ±2 (1716 gains), one-circle 22 ±3 (833); 31 replaced (14 draws, 17 SAM).
+- 2v2 72.6 ±3.9 wins, two-circle 60 ±2 (1633), one-circle 44 ±2 (1682); 149 replaced (1 draw, 148 SAM).
+Both sets grew from tuned/R22.txt (Rate 22 and Radius 21, main's Hard bots) by way of circle/start.txt. All bot work is stopped (Michael, 03:50 UTC); this count was the one exception he asked for.
