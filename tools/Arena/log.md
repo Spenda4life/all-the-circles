@@ -793,3 +793,14 @@ Radius wins of 100 on radius-g8, pooled over the three foes:
 - Flares held once any enemy within 700 m points at us with a lock of 40 (`radius-pair-f1.txt`): 36.9 v 32.4 (268 each), on panel.sh 39.3 v 35.5, worst 25.0 v 23.8 (80 a foe). Small, not proven. In 1v1 flares before a launch change nothing.
 - Faster (SpeedWant 1, WSpeed 30): 37.2 v 28.0 on the first 150, then 36.9 v 37.4 on 180 fresh. Both on the jet short of flares (TeamDry 3): 34.2, then 29.4. Missiles kept until it is dry: 21 to 24. No gain.
 - Two against one on radius-g5 (HoldOut, Pin., Free., SoloLast 0), 150 each: 20.8 to 26.0 v 26.0. Ways in (drag, trail, wide, stack): 20.7 to 29.3 v 26.0. No gain.
+
+## Radius pair in 2v2 on the new lock and missile (train-txr, 2027-01-02 night)
+
+Sim, wins of 100, fights that end in a draw or by a SAM site left out (3 of 3,000 or fewer a round).
+
+- PlanFirst 5 (a planned move is held 5 s before the jet goes back to chasing): 32.1 v 22.2 and 26.9 v 20.2, 200 fights each, v rate-g1. 3.5, 7 and 10 s give nothing. In every radius set since g3.
+- Of five rounds of my own, the first gained. Rounds on all TXR numbers need several machines: 7,000 fights from radius-g5 gave 36.3 v 32.0 (1,200 fresh fights each), 12,800 gave radius-pair-n1.
+- `fired` (every missile of each side): at 120 lock or more and over 40 flares left ours kill 6, theirs 73. Theirs are fired from about 450 m at a jet at 160 kt and 2 g, and fly 1.7 s; ours fly 3 s to one at 300 kt and 4 g.
+- No gain: Override while flaring (FlareOverSpeed 0), cold engine (ColdLock, ColdCone), SpeedWant, WSpeed and DefSpeed up, WLocked x 8 to 32 (31 v 23 on 120 fights, 31 v 31 on 200 fresh ones), PassOut 1 and -1, TeamSee 8000, TeamSave 0.6, TeamShot 8, TurnShare, SoloLast 0 and 1.
+- radius-pair-n2 v rate-g5: first kill 96 ours, 104 theirs; after ours 51 of 96 won, after theirs 1 of 104.
+- Trial rule (104 flares, fuse live at 1.75 s), radius-g11 not retrained: 53.3 v rate-g6 (25.0 without it), 60.3 v rate-g3 (31.8), 120 fights each. First kill 145 to 155, and whoever has it wins 116 of 145 (ours) and 129 of 155 (theirs).
