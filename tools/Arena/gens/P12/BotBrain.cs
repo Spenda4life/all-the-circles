@@ -67,6 +67,8 @@ namespace AllTheCircles.Gens.P12
     /// </summary>
     public sealed partial class BotBrain : IBotPilot, AllTheCircles.Arena.IBot
     {
+        // mech trials: the rate jet's speed on OwnMatch's way in (x best turn speed), and on it all the way in
+        static readonly float MatchSpeed = float.Parse(Environment.GetEnvironmentVariable("MATCH_SPEED") ?? "1.7", System.Globalization.CultureInfo.InvariantCulture); static readonly bool MatchAll = Environment.GetEnvironmentVariable("MATCH_ALL") == "1";
         public BotStyle Style = BotStyle.Full;
         /// <summary>How good a pilot this bot is: the match's setting (<see cref="AllTheCircles.Sim.Net.MatchStart.Level"/>).</summary>
         public BotLevel Level = BotLevels.All[BotLevels.Default];
@@ -886,9 +888,9 @@ namespace AllTheCircles.Gens.P12
                 if (_leadTurnAt >= 0f && Cfg.Now.LeadOver > 0f && me.Speed > best * Cfg.Now.LeadOver && _dark < Cfg.Now.DarkMost) _over = true;
                 return led;
             }
-            if (Cfg.Now.OwnMatch > 0f && !_team && me.Type != target.Type && d < Cfg.Now.OwnMatch && d > Cfg.Now.PassFrom && closing > me.Speed && MathF.Abs(target.Altitude + Cfg.Now.OwnMatchOver - me.Altitude) > 200f)
+            if (Cfg.Now.OwnMatch > 0f && !_team && me.Type != target.Type && d < Cfg.Now.OwnMatch && d > Cfg.Now.PassFrom && closing > me.Speed && (MathF.Abs(target.Altitude + Cfg.Now.OwnMatchOver - me.Altitude) > 200f || MatchAll && me.Type == 0))
             {
-                speed = best * 1.7f; burner = me.Speed < speed; maxG = 7f;
+                speed = best * (me.Type == 0 ? MatchSpeed : 1.7f); burner = me.Speed < speed; maxG = 7f;
                 return Autopilot.HoldAltitude(w, me, dir, target.Altitude + Cfg.Now.OwnMatchOver);
             }
             if (Cfg.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, Cfg.Now, out Vector3 turn, out bool pulls, out bool holds))
