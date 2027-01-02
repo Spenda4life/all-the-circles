@@ -3202,3 +3202,27 @@ Protocol 83, replay version 65. The radius jet is unchanged (281).
 - **No clouds (owner):** "you can just remove clouds for simple, that's probably better than solid clouds (that seems like a disadvantage)". The agent's first version had solid ones. Online, a Simple player now sees a jet that a cloud hides from a Normal player; nothing in the rules uses clouds.
 
 **Alternatives.** A page of separate settings (he asked for super simple). Lowering the resolution alone: the land's shader and the see-through clouds would still be most of the work.
+
+## 2027-01-02: Lock has no aim penalty, a wider cone, nothing from the front, and more from the side
+
+**Owner:** "I want to make missile lock build faster from a side profile." Then: "if you're lead or lag turning you won't have the target centered in your nose cone. I don't think we should deduct for that. It should be a binary they are or are not in you're cone. The cone should be pretty large." Then: "no lock build from the front aspect at all".
+
+**Decision (agent's numbers, a trial he has yet to fly).** Each on its own F1 slider (Lock page).
+- **Cone 35° (was 20°), all or nothing.** Flown in the flight model at 13,000 ft, a radius jet on the same circle as its target holds it 7 / 19 / 28 / 40° off the nose at 1,000 / 2,000 / 2,500 / 3,000 ft at its Radius gate, and 2 / 10 / 15 / 21° at the Rate gate. The nose points 10 to 17° inside the flight path in a full pull, which is why these are lower than plain circle geometry says.
+- **Nothing within 70° of the target's nose.** 20° ahead of its wingline still counts as its side: with the edge right on the wingline a crossing target would flicker in and out.
+- **The side at 40%.** With the aim penalty gone the old 17% would still take 5.2 s of a turn.
+- **Facing you stops the lock, it does not take it away.** Out of the cone it drains as before.
+
+| Inside 1 NM, cold target | Before, on the nose | Before, 15° off | Now, anywhere within 35° |
+| --- | --- | --- | --- |
+| Dead astern | 0.9 s | 8.0 s | 0.9 s |
+| 45° off the tail | 1.9 s | 17.7 s | 1.8 s |
+| The side | 5.2 s | 47 s | 2.2 s |
+| 45° off the nose | 13.5 s | over 2 min | never |
+| Head-on | 17.5 s | over 2 min | never |
+
+**The tone is not a promise of a hit.** A missile needs room to turn: no flares, 400 kt, 75 lock, one fired 30° or more off the nose inside 2,000 ft mostly flies past, as does one 20° off from straight behind.
+
+**Not measured.** The bots' fights will change: no lock comes from a head-on pass any more, and crossing and turning shots come much sooner. No bot fights were run: bot work is stopped at the owner's word. SAM missiles get their lock from `SamLock`, so none of this touches them.
+
+Protocol 86, replay version 68.

@@ -25,9 +25,11 @@ namespace AllTheCircles.Tests
         }
 
         [TestCase(0f, 1f, TestName = "BuildsFastestFromDeadAstern")]
-        [TestCase(45f, 0.45f, TestName = "BuildsNearlyHalfHalfwayToTheBeam")]
-        [TestCase(90f, 0.17f, TestName = "BuildsSlowlyOnTheBeam")]
-        [TestCase(180f, 0.05f, TestName = "BuildsALittleHeadOn")]
+        [TestCase(45f, 0.475f, TestName = "BuildsNearlyHalfHalfwayToTheBeam")]
+        [TestCase(90f, 0.4f, TestName = "BuildsUnderHalfOnTheBeam")]
+        [TestCase(105f, 0.4f, TestName = "BuildsAsFastJustAheadOfTheWingline")]
+        [TestCase(115f, 0f, TestName = "NothingFromTheFrontQuarter")]
+        [TestCase(180f, 0f, TestName = "NothingHeadOn")]
         public void TheRateFollowsTheAspectAndTheHeatMultipliesIt(float offTail, float share)
         {
             var (_, me, them) = Pair(offTail);
@@ -35,6 +37,41 @@ namespace AllTheCircles.Tests
             Assert.That(cold, Is.EqualTo(K.Build * share).Within(2.4f)); // the jets fly a few degrees nose up
             them.Heat = 3f;
             Assert.That(World.LockRate(me, them), Is.EqualTo(3f * cold).Within(0.01f));
+        }
+
+        /// <summary>Owner, 2027-01-02: no lock from the front. What was built stays while it faces us, and drains once it is out of the cone.</summary>
+        [Test]
+        public void TurningToFaceUsStopsTheLockButKeepsIt()
+        {
+            var w = new World(1);
+            T.Park(w, 0);
+            var them = w.Spawn(AircraftType.RateJet, 1, new Vector3(0, 5000, 1500f), SimMath.Forward, 200f, new FixedPilot());
+            var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, 5000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Designated = them.Id + 1 } });
+            me.Frozen = them.Frozen = true;
+            T.Run(w, 1.5f);
+            float built = me.Lock;
+            Assert.That(built, Is.GreaterThan(K.Tone));
+            them.Rotation = SimMath.LookRotation(-SimMath.Forward, SimMath.Up);
+            T.Run(w, 1f);
+            Assert.That(me.Lock, Is.EqualTo(built).Within(1f));
+            me.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, (K.Cone + 5f) * SimMath.Deg2Rad), SimMath.Up);
+            T.Run(w, 1f);
+            Assert.That(me.Lock, Is.EqualTo(built - K.Drain).Within(1.5f));
+        }
+
+        /// <summary>Owner, 2027-01-02: a side profile should lock faster. It took 5.2 s before.</summary>
+        [Test]
+        public void TheToneComesInABitOverTwoSecondsFromTheSide()
+        {
+            var w = new World(1);
+            T.Park(w, 0);
+            var them = w.Spawn(AircraftType.RateJet, 1, new Vector3(0, 5000, 1500f), SimMath.Right, 200f, new FixedPilot());
+            var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, 5000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Designated = them.Id + 1 } });
+            me.Frozen = them.Frozen = true;
+            T.Run(w, 2f);
+            Assert.That(me.LockProgress, Is.LessThan(1f));
+            T.Run(w, 0.5f);
+            Assert.That(me.LockProgress, Is.EqualTo(1f));
         }
 
         [Test]
@@ -75,7 +112,7 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheRateFallsAwayFromTheNoseToNothingPastTheCone()
+        public void AnywhereInTheConeIsAsGoodAsOnTheNose()
         {
             float Off(float deg)
             {
@@ -83,9 +120,9 @@ namespace AllTheCircles.Tests
                 me.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, deg * SimMath.Deg2Rad), SimMath.Up);
                 return World.LockRate(me, them);
             }
-            float on = Off(0f);
-            Assert.That(Off(K.Cone / 2f), Is.InRange(on * 0.2f, on * 0.4f), "halfway out");
-            Assert.That(Off(K.Cone - 0.5f), Is.InRange(on * 0.03f, on * 0.08f), "very slowly at the edge");
+            Assert.That(K.Cone, Is.EqualTo(35f));
+            Assert.That(Off(K.Cone / 2f), Is.EqualTo(Off(0f)).Within(0.01f));
+            Assert.That(Off(K.Cone - 0.5f), Is.EqualTo(Off(0f)).Within(0.01f), "a lead or lag turn costs nothing");
             Assert.That(Off(K.Cone + 0.5f), Is.Zero);
         }
 

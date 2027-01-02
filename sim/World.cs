@@ -340,7 +340,8 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Lock built by one jet on the enemy it has designated, and on no other (owner, 2026-12-23): while that enemy is
-        /// inside the cone off the nose and within range, from any aspect. On anyone else, and out of the cone, it drains.
+        /// inside the cone off the nose and within range, from its side or behind it. Turning to face us stops it where it is. On
+        /// anyone else, and out of the cone, it drains.
         /// </summary>
         private void UpdateLock(Aircraft a, float dt)
         {
@@ -355,10 +356,9 @@ namespace AllTheCircles.Sim
                 if (!b.Alive) { a.Built.Remove(b.Id); continue; }
                 a.Built.TryGetValue(b.Id, out float built);
                 bool mine = picked >= 0 && a.ContactId(b.Id) == picked; // jets our radar can't tell apart are one contact: designating it means any of them
-                float rate = mine ? LockRate(a, b) : 0f;
-                if (rate > 0f && !Sensors.Open(this, a, b)) rate = 0f; // behind a ridge, or low and far
-                float top = rate > 0f ? LockTop(Vector3.Distance(a.Position, b.Position)) : 0f;
-                built = built < top ? Math.Min(top, built + rate * dt) : Math.Max(top, built - k.Drain * dt);
+                bool seen = mine && InLockCone(a, b) && Sensors.Open(this, a, b); // not behind a ridge, or low and far
+                float top = seen ? LockTop(Vector3.Distance(a.Position, b.Position)) : 0f; // kept while it faces us in the cone, though nothing builds then
+                built = built < top ? Math.Min(top, built + LockRate(a, b) * dt) : Math.Max(top, built - k.Drain * dt);
                 if (built > 0f) a.Built[b.Id] = built; else a.Built.Remove(b.Id);
                 if (mine && built > most) { most = built; best = b; }
             }
@@ -385,30 +385,36 @@ namespace AllTheCircles.Sim
             return SimMath.Lerp(k.Max, Math.Min(k.TopLock, k.Max), SimMath.InverseLerp(k.TopNear, k.TopFar, distance));
         }
 
-        /// <summary>
-        /// Lock per second that <paramref name="a"/> builds on <paramref name="t"/> right now (owner, 2026-12-24): the rate times
-        /// the distance, the aspect, the boresight angle and t's heat. 0 outside the cone or the range.
-        /// </summary>
-        public static float LockRate(Aircraft a, Aircraft t)
+        /// <summary>Whether <paramref name="t"/> is where <paramref name="a"/>'s missiles can see it: in the cone off its nose and in range.</summary>
+        public static bool InLockCone(Aircraft a, Aircraft t)
         {
             var k = WeaponDefs.Lock;
             Vector3 to = t.Position - a.Position;
             float d = to.Length();
-            if (d > k.Range || d < 1f) return 0f;
-            float boresight = BoresightShare(SimMath.Angle(a.Forward, to));
-            return boresight == 0f ? 0f : k.Build * SimMath.Lerp(1f, k.BuildFar, SimMath.InverseLerp(k.BuildNear, k.TopFar, d)) * AspectShare(SimMath.Angle(t.Forward, -to)) * boresight * t.Heat;
+            return d <= k.Range && d >= 1f && SimMath.Angle(a.Forward, to) * SimMath.Rad2Deg <= k.Cone;
         }
 
-        /// <summary>1 from dead astern, falling along <see cref="LockDef.AspectCurve"/> to <see cref="LockDef.Nose"/> head-on, for an angle off the target's nose in radians.</summary>
-        public static float AspectShare(float offNose) =>
-            SimMath.Lerp(WeaponDefs.Lock.Nose, 1f, MathF.Pow(offNose / MathF.PI, WeaponDefs.Lock.AspectCurve));
+        /// <summary>
+        /// Lock per second that <paramref name="a"/> builds on <paramref name="t"/> right now: the rate times the distance, the
+        /// aspect and t's heat. Where in the cone t sits makes no difference (owner, 2027-01-02). 0 outside the cone or the range.
+        /// </summary>
+        public static float LockRate(Aircraft a, Aircraft t)
+        {
+            if (!InLockCone(a, t)) return 0f;
+            var k = WeaponDefs.Lock;
+            Vector3 to = t.Position - a.Position;
+            return k.Build * SimMath.Lerp(1f, k.BuildFar, SimMath.InverseLerp(k.BuildNear, k.TopFar, to.Length())) * AspectShare(SimMath.Angle(t.Forward, -to)) * t.Heat;
+        }
 
-        /// <summary>1 with the nose right on the target, falling to <see cref="LockDef.Edge"/> at the edge of the cone and 0 past it, for an angle off the shooter's nose in radians.</summary>
-        public static float BoresightShare(float offBoresight)
+        /// <summary>
+        /// For an angle off the target's nose in radians: nothing in front of it, closer than <see cref="LockDef.Front"/>,
+        /// <see cref="LockDef.Side"/> from there to its wingline, rising along <see cref="LockDef.AspectCurve"/> to 1 dead astern.
+        /// </summary>
+        public static float AspectShare(float offNose)
         {
             var k = WeaponDefs.Lock;
-            float x = 1f - offBoresight * SimMath.Rad2Deg / Math.Max(k.Cone, 0.1f);
-            return x < 0f ? 0f : SimMath.Lerp(k.Edge, 1f, x * x);
+            float deg = offNose * SimMath.Rad2Deg;
+            return deg < k.Front ? 0f : SimMath.Lerp(k.Side, 1f, MathF.Pow(SimMath.Clamp01(deg / 90f - 1f), k.AspectCurve));
         }
 
         /// <summary>

@@ -174,19 +174,19 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// The missile game as one number, lock (owner, 2026-12-24; docs/decisions.md). A jet builds it on the enemy it has
-    /// designated, at a rate that is one product: Build x aspect x boresight x the target's heat (<see cref="World.LockRate"/>).
+    /// designated, at a rate that is one product: Build x distance x aspect x the target's heat (<see cref="World.LockRate"/>).
     /// A missile leaves with the lock its shooter has, and tracks for as long as any is left. The defender must take it to zero
     /// by pulling g and flaring, or be hit.
     /// </summary>
     public sealed class LockDef
     {
-        public float Build = 40f;          // per s: dead astern, nose right on it, a cold jet. Less from farther (BuildFar)
+        public float Build = 40f;          // per s: dead astern, a cold jet. Less from farther (BuildFar)
         public float Range = 15000f;       // m: farther than this, nothing builds. As far as the jet's own radar sees (SimConfig.RadarRange; owner, 2026-12-30)
-        public float Cone = 20f;           // deg off the nose: lock builds out to here...
-        public float Edge = 0.05f;         // ...at this share of the rate at the edge, all of it on boresight, falling with the square between
-        public float Nose = 0.05f;         // share of the rate from head-on the target
-        public float AspectCurve = 3f;     // how the share rises from head-on to dead astern: 1 is a straight line, 3 keeps most of it for the rear
-        public float Drain = 15f;          // per s once the target is out of the cone, or is no longer the designated one
+        public float Cone = 35f;           // deg off the nose: a target in here builds lock at the full rate wherever it sits, for lead and lag turns, and nothing builds outside (owner, 2027-01-02)
+        public float Front = 70f;          // deg off the TARGET's nose: nothing builds from in front of it, closer to its nose than this (owner, 2027-01-02). Its side, 20 deg ahead of the wingline included, is not its front
+        public float Side = 0.4f;          // share of the rate from there to straight off its side
+        public float AspectCurve = 3f;     // how the share rises from the side to dead astern: 1 is a straight line, 3 keeps most of it for the rear
+        public float Drain = 15f;          // per s once the target is out of the cone, or is no longer the designated one. Facing you inside the cone it only stops building
         public float Max = 150f;           // the most lock there is: the full length of the HUD's bars
         // Closer builds faster (owner, 2026-12-30): the full rate inside BuildNear, falling in a straight line to this share of it
         // at TopFar, and no lower beyond.
