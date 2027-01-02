@@ -685,7 +685,7 @@ namespace AllTheCircles.Gens.P12
         {
             var my = My(me);
             if (me.LockOnMe < my.PreLock || me.Incoming != null) return false;
-            bool On(Aircraft t) { if (t == null || !t.Alive) return false; Vector3 to = me.Position - t.Position; return to.Length() <= my.PreRange && SimMath.Angle(t.Forward, to) <= 20f * SimMath.Deg2Rad && (my.PreNose >= 180f || SimMath.Angle(me.Forward, -to) <= my.PreNose * SimMath.Deg2Rad); }
+            bool On(Aircraft t) { if (t == null || !t.Alive) return false; Vector3 to = me.Position - t.Position; return to.Length() <= my.PreRange && SimMath.Angle(t.Forward, to) <= (Cfg.Now.LockNew ? WeaponDefs.Lock.Cone : 20f) * SimMath.Deg2Rad && (my.PreNose >= 180f || SimMath.Angle(me.Forward, -to) <= my.PreNose * SimMath.Deg2Rad); }
             bool on = On(PickTarget(w, me));
             if (!on && my.PreAny > 0f) foreach (var id in me.KnownContacts) if (On(See(w, id))) { on = true; break; }
             if (!on) return false;

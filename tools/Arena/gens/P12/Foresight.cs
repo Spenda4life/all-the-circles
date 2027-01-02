@@ -418,7 +418,8 @@ namespace AllTheCircles.Gens.P12
             {
                 v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c, true));
             }
-            v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
+            if (c.LockNew) { float n = LockNew(Quick.Acos(Vector3.Dot(mine, theirs)), d); v += _k.Lock * InCone(a) * n - _k.Locked * InCone(b) * n; }
+            else v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
             if (_k.Zone != 0f || _k.Past != 0f)
             {
                 float behind = SimMath.Clamp01(b * (2f / MathF.PI) - 1f), away = (d - c.ZoneAt) / c.ZoneWide;
@@ -446,6 +447,11 @@ namespace AllTheCircles.Gens.P12
             float r = aspect / MathF.PI;
             return x * x * (0.05f + 0.95f * r * r * r);
         }
+
+        /// <summary>The lock rule since 2027-01-02 (World.LockRate): the same all over the cone, soft only at its edge, where a guess a few seconds ahead is off by some degrees...</summary>
+        public static float InCone(float off) => SimMath.Clamp01((WeaponDefs.Lock.Cone + 3f - off * SimMath.Rad2Deg) / 6f);
+        /// <summary>...and by the angle between the two noses, and the distance: 0 to 1.</summary>
+        public static float LockNew(float noses, float d) { var k = WeaponDefs.Lock; return SimMath.Clamp01(1f - noses * SimMath.Rad2Deg / k.NoAspect) * (1f - (1f - k.BuildFar) * SimMath.Clamp01((d - k.BuildNear) / (k.TopFar - k.BuildNear))); }
 
         /// <summary>Where round the clock a pull goes, degrees.</summary>
         private static float Clock(Move mv) => mv switch { Move.Pull0 or Move.Over0 or Move.Brake0 => 0f, Move.Pull45 or Move.Brake45 => 45f, Move.Pull90 or Move.Over90 or Move.Brake90 => 90f, Move.Pull135 or Move.Brake135 => 135f, Move.Pull180 or Move.Over180 => 180f, Move.Pull225 or Move.Brake225 => 225f, Move.Pull270 or Move.Over270 or Move.Brake270 => 270f, Move.Pull315 => 315f,
