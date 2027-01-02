@@ -491,14 +491,6 @@ namespace AllTheCircles.Gens.P12
             return x * x * (0.05f + 0.95f * r * r * r);
         }
 
-        // The game's lock (World.LockRate, InLockCone), as shares; the cone's edge is soft, 4 deg either way, so the look ahead feels it coming.
-        private static float LockRate(float aspect, float d)
-        {
-            var k = WeaponDefs.Lock;
-            return SimMath.Clamp01(1f - aspect * SimMath.Rad2Deg / k.NoAspect) * (1f - (1f - k.BuildFar) * SimMath.Clamp01((d - k.BuildNear) / (k.TopFar - k.BuildNear)));
-        }
-        private static float InCone(float off) => SimMath.Clamp01((WeaponDefs.Lock.Cone + 4f - off * SimMath.Rad2Deg) * 0.125f);
-
         /// <summary>Where round the clock a pull goes, degrees.</summary>
         private static float Clock(Move mv) => mv switch { Move.Pull0 or Move.Over0 or Move.Brake0 => 0f, Move.Pull45 or Move.Brake45 => 45f, Move.Pull90 or Move.Over90 or Move.Brake90 => 90f, Move.Pull135 or Move.Brake135 => 135f, Move.Pull180 or Move.Over180 => 180f, Move.Pull225 or Move.Brake225 => 225f, Move.Pull270 or Move.Over270 or Move.Brake270 => 270f, Move.Pull315 => 315f,
                                   Move.Hold45 => 45f, Move.Hold90 => 80f, Move.Hold270 => 280f, _ => 315f };

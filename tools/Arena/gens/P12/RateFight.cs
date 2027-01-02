@@ -36,8 +36,6 @@ namespace AllTheCircles.Gens.P12
         public float HotSpeed = 1.1f;     // x best turn speed: while slower than this
         public float HotEvade = 0f;       // 1: also with its missile on the way
         public float HotFlares = 30f;     // with at least so many flares left
-        // The look ahead's lock: 0 the old rule (20 deg, mostly from behind), 1 the game's since 2027-01-02 (all of the 35 deg cone, by the angle between the two noses, nothing from 135 deg), between: a mix.
-        public float LockReal = 0f;
         // Room behind: what the look ahead pays for an enemy behind us nearer than RoomAt, all of it with their nose on us.
         public float WRoom = 0f, RoomAt = 1000f;
     }
