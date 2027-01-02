@@ -119,6 +119,9 @@ namespace AllTheCircles.Gens.P12
 
             if (_pass == Pass.Out)
             {
+                // A fast jet's pull-out starts just before its bomb would reach the field: let it go as the mark crosses.
+                if (ground < Cfg.Now.BotFieldDive && WantsBomb(w, me) && Bombing.Impact(w, me, out Vector3 mark, out _)
+                    && SimMath.Flat(field.Position - mark).Length() < Cfg.Now.BotFieldBombError) input.FireMissile = true;
                 if (ground < Cfg.Now.BotFieldTurnBack) return Transit(w, me, SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), _low, 0f);
                 _pass = Pass.In;
             }

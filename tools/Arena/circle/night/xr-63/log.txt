@@ -1,0 +1,31 @@
+219 numbers
+368 s
+0 SAM endings given to the side ahead, nan% ours
+left out 8 of 6000 fights
+3000 seeds; wins 29.1, left -0.418, hits -0.105
+expected gain 14.6 points of the mixed score
+true spread of the slopes 0.023, luck 0.044
+XR.PlanFirst                +4.1 sd  win slope  +3.5 ±1.8 a step      2.256 -> 3.659
+XR.SpeedWant                -3.7 sd  win slope  -3.3 ±1.8 a step     0.7192 -> 0.461
+XR.GunFar                   +3.5 sd  win slope  +3.2 ±1.8 a step       1529 -> 2321
+XR.PlanRange                -2.8 sd  win slope  -2.5 ±1.8 a step       2395 -> 1708
+XR.WAngle                   +2.8 sd  win slope  +2.5 ±1.8 a step       2.96 -> 4.148
+XR.Radius.DrawLock          +2.8 sd  win slope  +2.6 ±1.8 a step      242.1 -> 338.8
+XR.Radius.BreakNose         -2.8 sd  win slope  -2.5 ±1.8 a step    -0.3066 -> -0.6087
+XR.UpOff                    -2.7 sd  win slope  -2.5 ±1.8 a step     0.1436 -> -0.1457
+XR.MergeNear                -2.5 sd  win slope  -2.3 ±1.8 a step       1672 -> 1244
+XR.ShotAhead                -2.5 sd  win slope  -2.1 ±1.8 a step     0.2922 -> 0.2181
+XR.PullRolling              +2.4 sd  win slope  +2.2 ±1.8 a step     0.5276 -> 0.7018
+XR.WSpeed                   -2.4 sd  win slope  -2.1 ±1.8 a step      17.52 -> 13.18
+radius-t3.txt v rx-5b.txt: 36.1 ±5.5 left out 1 of 300 
+step-0.08.txt v rx-5b.txt: 45.2 ±5.7 left out 1 of 300 
+step-0.15.txt v rx-5b.txt: 51.0 ±5.7 left out 0 of 300 
+step-0.22.txt v rx-5b.txt: 41.5 ±5.6 left out 1 of 300 
+radius-t3.txt v rx-3t.txt: 60.7 ±5.5 left out 0 of 300 
+step-0.08.txt v rx-3t.txt: 85.7 ±4.0 left out 0 of 300 
+step-0.15.txt v rx-3t.txt: 70.3 ±5.2 left out 0 of 300 
+step-0.22.txt v rx-3t.txt: 36.0 ±5.4 left out 0 of 300 
+
+real	8m41.624s
+user	33m55.917s
+sys	0m1.829s
