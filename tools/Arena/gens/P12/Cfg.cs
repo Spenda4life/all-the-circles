@@ -47,7 +47,7 @@ namespace AllTheCircles.Gens.P12
         public bool PlanCash = false;     // the look ahead knows of that: a chase inside CashRange and CashAngle pulls with the limiter off there too
         /// <summary>In a team match with one enemy left: fly the 1v1 numbers 0 never, 1 when this jet is alone too, 2 also with a teammate alive.</summary>
         public float SoloLast = 0f;
-        public float SoloNear = 0f; // m: in teams, with no other enemy this near us, the 1v1 numbers as well; 0: never
+        public float SoloFar = 0f, SoloAhead = 3f; // m: in teams, the 1v1 numbers too while every other enemy is farther than this, now and (at 0.6 of it) SoloAhead s from now; 0: never
         public float MergeRange = 8000f;
         public float FireNear = 0f, FireNose = 180f, FireFast = 99f; // no missile from nearer than this (m), with our nose farther than this off them (deg), or at a jet flying faster than this x its best turn speed: those only waste it
         public float TurnShare = 0f;      // no missile with less lock than this share of what their turn would take off it on the way (0: don't ask): a jet at 8 g beats one in a second
