@@ -13,7 +13,7 @@ namespace AllTheCircles.Sim
         /// <summary>Of the alpha limit: how deep a pull with the limiter off goes, a little short of it.</summary>
         public const float OverShare = 0.96f;
         private readonly float[] _cl = new float[N + 1], _cd = new float[N + 1], _alphaFor = new float[N + 1];
-        public readonly float AlphaMax, ClMax, ClWork, Area, MaxG, OverG, Roll, BrakeCd;
+        public readonly float AlphaMax, ClMax, ClWork, Polar, Area, MaxG, OverG, Roll, BrakeCd;
         private readonly Airframe _f;
 
         private static readonly ConcurrentDictionary<(Airframe, float), JetSense> All = new ConcurrentDictionary<(Airframe, float), JetSense>();
@@ -31,6 +31,7 @@ namespace AllTheCircles.Sim
                 _cd[i] = f.CD(new AeroState { Alpha = al, Attached = f.Lift.SteadyAttached(al) });
             }
             ClMax = _cl[N];
+            { int i = Math.Clamp((int)(N * 0.85f * work / alphaMax), 1, N); Polar = (_cd[i] - _cd[0]) / (_cl[i] * _cl[i]); } // drag due to lift over CL² most of the way to the limit
             for (int i = 0, k = 0; i <= N; i++)
             {
                 float cl = ClMax * i / N;
@@ -88,6 +89,8 @@ namespace AllTheCircles.Sim
         public JetSense Jet;
         public Vector3 P, V, U, F; // place, velocity, lift direction, flight path (unit)
         public float Speed, Load, Alpha, Mass, Best;
+        public float RateV, RateG, RadiusV, RadiusG; // the gates a full pull is caught at (HeldTurn); RateV 0: the fixed limit
+        public float Switch; // m/s: above it the rate gate; infinite once the limiter was off, which leads to the radius gate
         public bool Over; // the limiter is off
         public bool Brake; // at idle with the speed brake out
         public float RollBy; // share of the roll rate it counts on; 0: RollShare
@@ -103,6 +106,8 @@ namespace AllTheCircles.Sim
             Vector3 up = mine || Load < 1.5f ? a.Up : lift;
             U = SimMath.SafeNormalize(up - F * Vector3.Dot(up, F), a.Up);
             Alpha = Eyes.Alpha(a);
+            RateV = RateG = RadiusV = RadiusG = Switch = 0f;
+            if (BotNumbers.Now.Gates) { var b = a.Body.BestHeld; RateV = b.Rate.Speed; RateG = b.Rate.G; RadiusV = b.Radius.Speed; RadiusG = b.Radius.G; Switch = a.Body.Gate == PullGate.RadiusLocked ? float.MaxValue : 0.5f * (RateV + RadiusV); }
         }
 
         // Flown for real, a move starts late: the stick, the ailerons and the roll take their time. Measured (Arena ghost): this halves the error.
@@ -145,16 +150,32 @@ namespace AllTheCircles.Sim
             U = U * Quick.Cos(most) + side * Quick.Sin(most);
         }
 
+        /// <summary>The lift coefficient of <see cref="HeldTurn.Limit"/>, near enough: drag as a parabola.</summary>
+        private readonly float HoldCl(float qs, float w, float lapse, float mach, bool burner, out float want)
+        {
+            bool rate = Speed > Switch; float v = rate ? RateV : RadiusV, holds = rate ? RateG : RadiusG;
+            float left = Jet.Thrust(lapse, mach, Alpha, burner) - qs * Jet.Drag(0f, mach), spare = want = Mass * ((v - Speed) / HeldTurn.Settle - SimMath.G * Math.Max(-F.Y, 0f));
+            if (spare > 0f) spare = Math.Min(spare, HeldTurn.SpareShare * Math.Max(left, 0f));
+            float cl = MathF.Sqrt(Math.Max(left - spare, 0f) / (qs * Jet.Polar));
+            return Math.Min(Math.Max(cl, w / qs * Math.Max(1f, spare > 0f ? 1f : holds * Speed / v)), Jet.ClWork);
+        }
+
         /// <summary>One step at this load factor with the wings where they are.</summary>
         public void Fly(float n, bool burner, float dt)
         {
             JetSense.Air(P.Y, out float rho, out float lapse, out float sound);
             float qs = 0.5f * rho * Speed * Speed * Jet.Area, w = Mass * SimMath.G, mach = Speed / sound;
-            n = SimMath.Clamp(n, 0f, Math.Min(Over ? Jet.OverG : Jet.MaxG, qs * (Over ? Jet.ClMax : Jet.ClWork) / w));
+            float want = 0f; bool gates = RateV > 0f && !Over;
+            if (Over && RateV > 0f) Switch = float.MaxValue;
+            float most = Math.Min(Over ? Jet.OverG : Jet.MaxG, qs * (Over ? Jet.ClMax : gates ? HoldCl(qs, w, lapse, mach, burner && !Brake, out want) : Jet.ClWork) / w);
+            bool full = gates && n >= most;
+            n = SimMath.Clamp(n, 0f, most);
+            if (full && burner && BotNumbers.Now.GateCool > 0f && Speed > (Speed > Switch ? RateV : RadiusV) * BotNumbers.Now.GateCool) burner = false;
             Load += (n - Load) * Math.Min(1f, dt * 3f);
             Alpha = Jet.AlphaFor(Load * w / Math.Max(qs, 1f));
             float thrust = Jet.Thrust(lapse, mach, Alpha, burner && !Brake), drag = Jet.Drag(Alpha, mach);
             if (Brake) { thrust *= 0.05f; drag += Jet.BrakeCd; }
+            else if (full && !burner) thrust = Math.Min(thrust, Math.Max(want + qs * drag, 0f)); // off the burner the throttle is the computer's at a gate: no more than holds its speed
             float along = (thrust * Quick.Cos(Alpha) - qs * drag) / Mass;
             V += (F * along + U * (Load * SimMath.G) - new Vector3(0, SimMath.G, 0)) * dt;
             P += V * dt;
@@ -187,6 +208,7 @@ namespace AllTheCircles.Sim
             return up * MathF.Cos(o) + Vector3.Cross(up, f) * (spin * MathF.Sin(o));
         }
         public static bool IsOver(Move mv) => mv is >= Move.OverLead and <= Move.Over270 or Move.OverRollRight or Move.OverRollLeft or Move.TrailOver;
+        private static bool Sells(Move mv, BotNumbers c) => c.PlanSell > 0f && (c.PlanSell > 1.5f || IsOver(mv));
         /// <summary>Slowing down: idle and the speed brake, for an overshoot or a scissors (<see cref="BotNumbers.PlanBrake"/>).</summary>
         public static bool Brakes(Move mv) => mv is >= Move.BrakeLead and <= Move.Brake315 or >= Move.BrakeRollRight and <= Move.Brake225 or Move.TrailBrake;
         /// <summary>
@@ -252,13 +274,26 @@ namespace AllTheCircles.Sim
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             float ground = Eyes.Ground(w, me.Position);
             _k = new Weights(c, m0, f0);
+            if (c.LockBar > 0f) _k.Locked *= 1f + c.LockBar * Math.Min(me.LockOnMe / WeaponDefs.Lock.Tone, 2f);
+            if (c.LockOwn > 0f) _k.Lock *= me.Missiles > 0 ? 1f + c.LockOwn * Math.Min(me.Lock / WeaponDefs.Lock.Tone, 1f) : 0f;
+            _bar0 = me.LockTargetId == foe.Id ? me.Lock : 0f; _bar1 = me.LockOnMe; _heat0 = me.Heat; _heat1 = foe.Heat; _theirSeat = false;
+            _barWorth = _barredWorth = 1f;
+            if (c.Stores > 0f) { if (me.Missiles <= 0) _barWorth = Math.Max(0f, 1f - c.Stores); if (foe.Missiles <= 0) _barredWorth = Math.Max(0f, 1f - c.Stores); }
+            if (c.ShortLock > 0f) _barWorth *= 1f + c.ShortLock * SimMath.Clamp01(1f - FoeFlares / (float)Math.Max(foe.Def.Flares, 1));
+            if (c.ShortFear > 0f) _barredWorth *= 1f + c.ShortFear * SimMath.Clamp01(1f - me.Flares / (float)Math.Max(me.Def.Flares, 1));
+            _k.Lock *= _barWorth; _k.Locked *= _barredWorth;
+            if (c.SpendAt > 0f)
+            {
+                float more = me.EnergyHeight - foe.EnergyHeight, x = SimMath.Clamp01((more - c.SpendAt) / Math.Max(c.SpendOver, 1f)) * SimMath.Clamp01((c.SpendSlow - foe.Speed / foe.BestTurnSpeed) * 5f + 1f);
+                float keep = 1f + (c.SpendKeep - 1f) * x; _k.Energy *= keep; _k.Speed *= keep; _k.Angle *= 1f + (c.SpendAngle - 1f) * x;
+            }
             if (c.Careful != 1f) _k.Threat *= 1f + (c.Careful - 1f) * SimMath.Clamp01(2f - w.Time / c.CarefulTime);
             Move best = Best; float top = float.MinValue;
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
             var ghost = f0;
             for (int i = 0; i < n; i++) { ghost.Fly(ghost.Load, false, c.PlanStep); _path[i] = ghost; }
-            FlyOthers(n, c.PlanStep);
-            _oneByOne = Others > 0 || Mates > 0; // the eight at a time know nothing of them
+            FlyOthers(n, c.PlanStep, m0, c);
+            _oneByOne = Others > 0 || Mates > 0 || c.WShotAt > 0f || c.WShoot > 0f; // the eight at a time know nothing of them
             int others = Others, mates = Mates; Others = Mates = 0;
             if (c.FoeThinks > 0f) GuessTheirs(w, m0, f0, same ? Best : Move.Lead, c, ground);
             Others = others; Mates = mates;
@@ -310,12 +345,13 @@ namespace AllTheCircles.Sim
         {
             var kept = _k;
             Look(w, m0, f0, ours, _path, _ours, c, ground);
-            _k = new Weights(c, f0, m0, true);
+            if (c.Seat != null) c = c.Seat;
+            _k = new Weights(c, f0, m0, true); _theirSeat = true;
             Move best = Move.Lead; float top = float.MinValue;
             LookAll(w, f0, m0, Theirs, Theirs.Length, _ours, c, ground, _fought);
             for (int k = 0; k < Theirs.Length; k++) if (_fought[k] > top) { top = _fought[k]; best = Theirs[k]; }
             Look(w, f0, m0, best, _ours, _theirs, c, ground);
-            _k = kept;
+            _k = kept; _theirSeat = false;
         }
         private static readonly Move[] Theirs = { Move.Lead, Move.Keep, Move.Lag, Move.Pull0, Move.Pull45, Move.Pull90, Move.Pull180, Move.Pull270, Move.Pull315, Move.Extend };
         private static readonly Move[] AllMoves = Enum.GetValues<Move>();
@@ -345,11 +381,13 @@ namespace AllTheCircles.Sim
         {
             float dt = c.PlanStep, sum = 0f, weight = 0f, fade = 1f, keep = MathF.Exp(-dt / c.PlanFade);
             int steps = Math.Min(_path.Length, (int)(c.PlanAhead / dt)), first = (int)(c.PlanFirst / dt);
-            float worst = float.MaxValue;
+            bool hunt = Others > 0 && c.TeamHunt > 0f;
+            if (hunt) Array.Copy(_others, _hunters, Others);
+            float worst = float.MaxValue; _aimOurs = _aimTheirs = 0f; _barOurs = _theirSeat ? _bar1 : _bar0; _barTheirs = _theirSeat ? _bar0 : _bar1;
             for (int i = 0; i < steps; i++)
             {
                 Vector3 to = foe.P - me.P;
-                Apply(ref me, foe, i < first ? mv : mv is Move.Extend or Move.Unload or Move.TrailOn ? mv : c.ThenKeep ? Move.Keep : Move.Lead, to, c, dt);
+                Apply(ref me, foe, i < first ? mv : mv is Move.Extend or Move.Unload or Move.TrailOn ? mv : Sells(mv, c) ? Move.OverLead : c.ThenKeep ? Move.Keep : Move.Lead, to, c, dt);
                 if (path == null)
                 {
                     float dd = to.Length();
@@ -357,6 +395,7 @@ namespace AllTheCircles.Sim
                 }
                 else foe = path[i];
                 if (record != null) record[i] = me;
+                if (hunt) Hunt(me, i, dt);
                 if (i % 4 == 3) ground = Eyes.Ground(w, me.P);
                 worst = Math.Min(worst, me.P.Y + me.V.Y * 1.5f - ground);
                 sum += fade * (Judge(me, foe, c) + (Others > 0 ? JudgeOthers(me, i, c) : 0f) + (Mates > 0 ? JudgeHelp(foe, i, c) : 0f));
@@ -384,9 +423,25 @@ namespace AllTheCircles.Sim
             float v = _k.Angle * (b - a) / MathF.PI * near - _k.Range * d / 3000f;
             if (d < 1500f)
             {
-                v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c, true));
+                v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c, false, ref _aimOurs)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c, true, ref _aimTheirs));
             }
-            v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
+            float ours = Lock(a, b), other = Lock(b, a);
+            if (c.LockReal > 0f || c.LockedReal > 0f)
+            {
+                float between = Quick.Acos(Vector3.Dot(mine, theirs));
+                ours += (LockNow(a, between, d) - ours) * c.LockReal; other += (LockNow(b, between, d) - other) * c.LockedReal;
+            }
+            v += _k.Lock * ours - _k.Locked * other;
+            if (c.WShotAt > 0f || c.WShoot > 0f) v += _k.Lock / Math.Max(c.WLock, 0.01f) * c.WShoot * ShotKills(me, foe, a, d) - c.WShotAt * ShotKills(foe, me, b, d);
+            if (c.WBar > 0f || c.WBarred > 0f)
+            {
+                float between = Quick.Acos(Vector3.Dot(mine, theirs)), build = WeaponDefs.Lock.Build * c.PlanStep, drain = WeaponDefs.Lock.Drain * c.PlanStep, edge = WeaponDefs.Lock.Cone * SimMath.Deg2Rad;
+                _barOurs = Math.Max(0f, _barOurs + LockNow(a, between, d) * build * (_theirSeat ? _heat0 : _heat1) - (a > edge ? drain : 0f));
+                _barTheirs = Math.Max(0f, _barTheirs + LockNow(b, between, d) * build * (_theirSeat ? _heat1 : _heat0) - (b > edge ? drain : 0f));
+                float x = Math.Min(_barOurs / c.BarFull, 1f), y = Math.Min(_barTheirs / c.BarFull, 1f);
+                v += c.WBar * (_theirSeat ? _barredWorth : _barWorth) * x * x - c.WBarred * (_theirSeat ? _barWorth : _barredWorth) * y * y;
+            }
+            if (c.WRoom > 0f) v -= c.WRoom * SimMath.Clamp01(a * (2f / MathF.PI) - 1f) * SimMath.Clamp01(1f - b * (2f / MathF.PI)) * SimMath.Clamp01(2f - 2f * d / c.RoomAt);
             if (_k.Zone != 0f || _k.Past != 0f)
             {
                 float behind = SimMath.Clamp01(b * (2f / MathF.PI) - 1f), away = (d - c.ZoneAt) / c.ZoneWide;
@@ -397,14 +452,46 @@ namespace AllTheCircles.Sim
             return v;
         }
 
-        private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, BotNumbers c, bool threat = false)
+        private float _bar0, _bar1, _heat0 = 1f, _heat1 = 1f, _barOurs, _barTheirs; private bool _theirSeat; // ours and theirs as the look begins; the bars along the way; whether the seat looked from is theirs
+        private float _barWorth = 1f, _barredWorth = 1f;
+        /// <summary>The flares the enemy still has, as far as the pilot saw.</summary>
+        public int FoeFlares;
+        private float _aimOurs, _aimTheirs; // the auto aim of each gun along the way now looked at, 0 to 1
+
+        private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, BotNumbers c, bool threat = false) { float none = 0f; return Gun(s, t, nose, d, c, threat, ref none); }
+        private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, BotNumbers c, bool threat, ref float aim)
         {
+            float real = threat ? c.ThreatReal : c.GunReal;
             float wide = threat && c.ThreatWide > 0f ? c.ThreatWide : c.GunWide, far = threat && c.ThreatFar > 0f ? c.ThreatFar : c.GunFar;
             float time = d / 1050f;
             Vector3 lead = t.P - s.P + (t.V - s.V) * time + (t.U * t.Load * SimMath.G) * (0.5f * time * time);
             float off = Quick.Acos(Vector3.Dot(nose, lead) / Math.Max(lead.Length(), 1f)) / (wide * SimMath.Deg2Rad);
-            return SimMath.Clamp01((far - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((far - d) / (far - 152f))) / (1f + off * off);
+            float near = 1f / (1f + off * off), plain = SimMath.Clamp01((far - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((far - d) / (far - 152f))) * near;
+            return real <= 0f ? plain : plain + (Hits(t, (t.P - s.P) / d, d, near, c.PlanStep, ref aim) * (1f + c.GunClose) * near - plain) * real;
         }
+
+        /// <summary>The chance of a round aimed well to hit, and the auto aim a step on: <see cref="GunDef"/>'s rules.</summary>
+        private static float Hits(in Ghost t, Vector3 dir, float d, float near, float dt, ref float aim)
+        {
+            var g = WeaponDefs.Gun; Vector3 nose = t.Nose;
+            float tail = Vector3.Dot(nose, dir), build = SimMath.Clamp01((g.FarRange - d) / (g.FarRange - g.CloseRange)) * SimMath.Clamp01((Quick.Acos(-tail) - 1.833f) / 0.5236f) * near;
+            float top = Math.Min(1f, build * build * GunDef.FullLock);
+            aim = aim < top ? Math.Min(top, aim + build * dt) : Math.Max(top, aim - dt);
+            float up = Vector3.Dot(t.U, dir), side2 = Math.Max(0f, 1f - tail * tail - up * up);
+            float size = MathF.Sqrt(734f * tail * tail + 18350f * up * up + 1249f * side2), cone = 2f * (g.SpreadRadians + (g.TightSpread - g.SpreadRadians) * aim) * d;
+            return size / (size + cone * cone) * SimMath.Clamp01((g.FarRange + 50f - d) / 100f);
+        }
+
+        /// <summary>World.LockRate over its most, a little soft at the edge of the cone, where a guess at a nose is out by a few degrees.</summary>
+        internal static float LockNow(float off, float between, float d)
+        {
+            var k = WeaponDefs.Lock;
+            return SimMath.Clamp01((k.Cone + 5f) * 0.1f - off * (SimMath.Rad2Deg * 0.1f)) * SimMath.Clamp01(1f - between * (SimMath.Rad2Deg / k.NoAspect)) * (1f - (1f - k.BuildFar) * SimMath.Clamp01((d - k.BuildNear) / (k.TopFar - k.BuildNear)));
+        }
+
+        /// <summary>The lock rules since 2027-01-02 (BotNumbers.LockNow): anywhere in the cone alike, by the angle between the two noses. The edge a few degrees soft, for a look this coarse.</summary>
+        internal static float LockSoft(float off) => SimMath.Clamp01((WeaponDefs.Lock.Cone + 3f - off * SimMath.Rad2Deg) / 6f);
+        internal static float NoseShare(Vector3 mine, Vector3 theirs) => World.AspectShare(Quick.Acos(Vector3.Dot(mine, theirs)));
 
         /// <summary>How fast a heat seeker would lock, 0 to 1: the other in the cone off the nose, from behind it.</summary>
         private static float Lock(float off, float aspect)
@@ -426,6 +513,7 @@ namespace AllTheCircles.Sim
             Direct(mv, me.P, me.V, me.F, me.Speed, me.Best, me.Load, foe.P, foe.V, foe.U * (foe.Load * SimMath.G), to, c, me.Jet.MaxG, out Vector3 want, out bool pull, out float g, out bool burner);
             if (g < 0f) g = Held(me);
             me.Over = IsOver(mv); me.Brake = Brakes(mv);
+            if (c.PlanCash && (mv is Move.Lead or Move.Keep or Move.BrakeLead) && to.LengthSquared() < c.CashRange * c.CashRange && me.Speed > me.Best * c.CashFloor && SimMath.Angle(me.Nose, want) < c.CashAngle * SimMath.Deg2Rad) { me.Over = true; g = me.Jet.MaxG * 1.5f; }
             if (Spin(mv) != 0) want = Rolled(me.U, me.F, Spin(mv), c);
             if (pull) me.Pull(want, g, burner, dt); else me.Toward(want, g, burner, dt);
         }

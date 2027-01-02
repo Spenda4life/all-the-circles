@@ -93,7 +93,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void OfflineTheVictimIsNeverShownInThePast()
         {
-            var flown = new Flown[12];
+            var flown = new Flown[24];
             System.Threading.Tasks.Parallel.For(0, flown.Length, i => flown[i] = Fly(360 + i, 1 + i % 3, 2));
             int guns = 0;
             foreach (var m in flown)

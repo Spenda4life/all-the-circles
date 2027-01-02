@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
+using AllTheCircles.Sim.Flight;
 using V = System.Runtime.Intrinsics.Vector256<float>;
 
 namespace AllTheCircles.Sim
@@ -69,13 +70,13 @@ namespace AllTheCircles.Sim
     {
         public JetSense Jet;
         public V3 P, V, U, F;
-        public V Speed, Load, Alpha, Over, Brake;
-        public float Mass, Best;
+        public V Speed, Load, Alpha, Over, Brake, Switch;
+        public float Mass, Best, RateV, RateG, RadiusV, RadiusG;
 
         public Ghosts(in Ghost g)
         {
             Jet = g.Jet; P = new V3(g.P); V = new V3(g.V); U = new V3(g.U); F = new V3(g.F);
-            Speed = E.C(g.Speed); Load = E.C(g.Load); Alpha = E.C(g.Alpha); Over = Brake = Vector256<float>.Zero; Mass = g.Mass; Best = g.Best;
+            Speed = E.C(g.Speed); Load = E.C(g.Load); Alpha = E.C(g.Alpha); Over = Brake = Vector256<float>.Zero; Mass = g.Mass; Best = g.Best; RateV = g.RateV; RateG = g.RateG; RadiusV = g.RadiusV; RadiusG = g.RadiusG; Switch = E.C(g.Switch);
         }
 
 
@@ -115,18 +116,35 @@ namespace AllTheCircles.Sim
         public readonly V Share(in V3 lift) => E.C(0.25f) + E.C(0.75f) * Vector256.Max(Vector256<float>.Zero, V3.Dot(U, lift));
 
 
+        /// <summary><see cref="Ghost"/>'s, in eight lanes.</summary>
+        private readonly V HoldCl(V qs, float w, V lapse, V mach, V burner, out V want)
+        {
+            V rate = Vector256.GreaterThan(Speed, Switch), v = E.If(rate, E.C(RateV), E.C(RadiusV)), holds = E.If(rate, E.C(RateG), E.C(RadiusG));
+            V zero = Vector256<float>.Zero, left = Jet.Thrust(lapse, mach, Alpha, burner) - qs * Jet.Drag(zero, mach), spare = want = E.C(Mass) * ((v - Speed) * E.C(1f / HeldTurn.Settle) - E.C(SimMath.G) * Vector256.Max(-F.Y, zero));
+            V slow = Vector256.GreaterThan(spare, zero);
+            spare = E.If(slow, Vector256.Min(spare, E.C(HeldTurn.SpareShare) * Vector256.Max(left, zero)), spare);
+            V cl = Vector256.Sqrt(Vector256.Max(left - spare, zero) / (qs * E.C(Jet.Polar)));
+            V least = E.C(w) / qs * E.If(slow, Vector256<float>.One, Vector256.Max(Vector256<float>.One, holds * Speed / v));
+            return Vector256.Min(Vector256.Max(cl, least), E.C(Jet.ClWork));
+        }
+
         public void Fly(V n, V burner, float dt)
         {
             V one = Vector256<float>.One, zero = Vector256<float>.Zero;
             JetSense.Air(P.Y, out V rho, out V lapse, out V sound);
             float w = Mass * SimMath.G;
             V qs = E.C(0.5f * Jet.Area) * rho * Speed * Speed, mach = Speed / sound;
-            V cap = E.If(Over, Vector256.Min(E.C(Jet.OverG), qs * E.C(Jet.ClMax / w)), Vector256.Min(E.C(Jet.MaxG), qs * E.C(Jet.ClWork / w)));
+            V want = zero;
+            if (RateV > 0f) Switch = E.If(Over, E.C(float.MaxValue), Switch);
+            V cap = E.If(Over, Vector256.Min(E.C(Jet.OverG), qs * E.C(Jet.ClMax / w)), Vector256.Min(E.C(Jet.MaxG), RateV > 0f ? HoldCl(qs, w, lapse, mach, Vector256.AndNot(burner, Brake), out want) * qs * E.C(1f / w) : qs * E.C(Jet.ClWork / w)));
+            V full = RateV > 0f ? Vector256.AndNot(Vector256.AndNot(Vector256.GreaterThanOrEqual(n, cap), Over), Brake) : zero;
+            if (RateV > 0f && BotNumbers.Now.GateCool > 0f) burner = Vector256.AndNot(burner, full & Vector256.GreaterThan(Speed, E.If(Vector256.GreaterThan(Speed, Switch), E.C(RateV), E.C(RadiusV)) * E.C(BotNumbers.Now.GateCool)));
             n = Vector256.Min(Vector256.Max(n, zero), cap);
             Load += (n - Load) * E.C(Math.Min(1f, dt * 3f));
             Alpha = Jet.AlphaFor(Load * E.C(w) / Vector256.Max(qs, one));
             V thrust = Jet.Thrust(lapse, mach, Alpha, Vector256.AndNot(burner, Brake)), drag = Jet.Drag(Alpha, mach) + (Brake & E.C(Jet.BrakeCd));
             thrust = E.If(Brake, thrust * E.C(0.05f), thrust);
+            thrust = E.If(Vector256.AndNot(full, burner), Vector256.Min(thrust, Vector256.Max(want + qs * drag, zero)), thrust);
             V along = (thrust * E.Cos(Alpha) - qs * drag) * E.C(1f / Mass);
             V3 acc = F * along + U * (Load * E.C(SimMath.G));
             acc.Y -= E.C(SimMath.G);
@@ -223,11 +241,11 @@ namespace AllTheCircles.Sim
             int steps = Math.Min(_path.Length, (int)(c.PlanAhead / dt)), first = (int)(c.PlanFirst / dt);
             Span<float> gr = stackalloc float[8];
             Span<Move> after = stackalloc Move[8];
-            for (int i = 0; i < 8; i++) after[i] = mv[i] is Move.Extend or Move.Unload or Move.TrailOn ? mv[i] : c.ThenKeep ? Move.Keep : Move.Lead;
+            for (int i = 0; i < 8; i++) after[i] = mv[i] is Move.Extend or Move.Unload or Move.TrailOn ? mv[i] : Sells(mv[i], c) ? Move.OverLead : c.ThenKeep ? Move.Keep : Move.Lead;
             var now = new Asks(mv, c, m0.Jet.MaxG); var then = new Asks(after, c, m0.Jet.MaxG);
             var me = new Ghosts(m0); var foe = new Ghosts(f0);
             V sum = zero, worst = E.C(float.MaxValue), ground = E.C(ground0), step = E.C(dt);
-            V3 mine = me.Nose;
+            V3 mine = me.Nose; _aimOurs8 = _aimTheirs8 = zero; _barOurs8 = E.C(_theirSeat ? _bar1 : _bar0); _barTheirs8 = E.C(_theirSeat ? _bar0 : _bar1);
             for (int i = 0; i < steps; i++)
             {
                 if (i == first) now = then;
@@ -256,6 +274,11 @@ namespace AllTheCircles.Sim
                 g = E.If(now.Held, hold, g);
                 V burner = now.Burner | Vector256.LessThan(me.Speed, E.C(m0.Best * c.BurnBelow));
                 me.Over = now.Over; me.Brake = now.Brake;
+                if (c.PlanCash)
+                {
+                    V cash = now.Lead & Vector256.LessThan(d, E.C(c.CashRange)) & Vector256.GreaterThan(me.Speed, E.C(m0.Best * c.CashFloor)) & Vector256.GreaterThan(V3.Dot(me.Nose, want), E.C(MathF.Cos(c.CashAngle * SimMath.Deg2Rad)));
+                    me.Over |= cash; g = E.If(cash, E.C(m0.Jet.MaxG * 1.5f), g);
+                }
                 V3 meV = me.V;
                 me.Roll(lift, dt);
                 me.Fly(E.If(now.Pull, g, Vector256.Min(size * E.C(1f / SimMath.G), g)) * me.Share(lift), burner, dt);
@@ -292,11 +315,26 @@ namespace AllTheCircles.Sim
             V a = E.Acos(V3.Dot(mine, dir)), b = E.Acos(-V3.Dot(theirs, dir));
             V near = one / (one + d * E.C(1f / c.PlanNear));
             V v = E.C(_k.Angle / MathF.PI) * (b - a) * near - E.C(_k.Range / 3000f) * d;
-            V ours = E.C(_k.Gun) * Gun8(me, foe, to, mine, d, c), other = E.C(_k.Threat) * Gun8(foe, me, default(V3) - to, theirs, d, c, true);
+            V ours = E.C(_k.Gun) * Gun8(me, foe, to, mine, d, c, false, ref _aimOurs8), other = E.C(_k.Threat) * Gun8(foe, me, default(V3) - to, theirs, d, c, true, ref _aimTheirs8);
             if (_k.Mute > 0f) ours = Vector256.ConditionalSelect(Vector256.LessThan(b, E.C(_k.Mute)), V.Zero, ours);
             if (_k.FoeMute > 0f) other = Vector256.ConditionalSelect(Vector256.LessThan(a, E.C(_k.FoeMute)), V.Zero, other);
             v += ours - other;
-            v += E.C(_k.Lock) * Lock8(a, b) - E.C(_k.Locked) * Lock8(b, a);
+            V lockOurs = Lock8(a, b), lockOther = Lock8(b, a);
+            if (c.LockReal > 0f || c.LockedReal > 0f)
+            {
+                V between = E.Acos(V3.Dot(mine, theirs));
+                lockOurs += (LockNow8(a, between, d) - lockOurs) * E.C(c.LockReal); lockOther += (LockNow8(b, between, d) - lockOther) * E.C(c.LockedReal);
+            }
+            v += E.C(_k.Lock) * lockOurs - E.C(_k.Locked) * lockOther;
+            if (c.WBar > 0f || c.WBarred > 0f)
+            {
+                V between = E.Acos(V3.Dot(mine, theirs)), edge = E.C(WeaponDefs.Lock.Cone * SimMath.Deg2Rad), drain = E.C(WeaponDefs.Lock.Drain * c.PlanStep); float build = WeaponDefs.Lock.Build * c.PlanStep;
+                _barOurs8 = Vector256.Max(V.Zero, _barOurs8 + LockNow8(a, between, d) * E.C(build * (_theirSeat ? _heat0 : _heat1)) - (drain & Vector256.GreaterThan(a, edge)));
+                _barTheirs8 = Vector256.Max(V.Zero, _barTheirs8 + LockNow8(b, between, d) * E.C(build * (_theirSeat ? _heat1 : _heat0)) - (drain & Vector256.GreaterThan(b, edge)));
+                V x = Vector256.Min(_barOurs8 * E.C(1f / c.BarFull), one), y = Vector256.Min(_barTheirs8 * E.C(1f / c.BarFull), one);
+                v += E.C(c.WBar * (_theirSeat ? _barredWorth : _barWorth)) * x * x - E.C(c.WBarred * (_theirSeat ? _barWorth : _barredWorth)) * y * y;
+            }
+            if (c.WRoom > 0f) v -= E.C(c.WRoom) * E.Clamp01(a * E.C(2f / MathF.PI) - one) * E.Clamp01(one - b * E.C(2f / MathF.PI)) * E.Clamp01(E.C(2f) - d * E.C(2f / c.RoomAt));
             if (_k.Zone != 0f || _k.Past != 0f)
             {
                 V behind = E.Clamp01(b * E.C(2f / MathF.PI) - one), away = (d - E.C(c.ZoneAt)) * E.C(1f / c.ZoneWide);
@@ -308,14 +346,32 @@ namespace AllTheCircles.Sim
         }
 
 
-        private static V Gun8(in Ghosts s, in Ghosts t, in V3 to, in V3 nose, V d, BotNumbers c, bool threat = false)
+        private V _aimOurs8, _aimTheirs8, _barOurs8, _barTheirs8;
+
+        /// <summary>As <see cref="Hits"/>.</summary>
+        private static V Hits8(in Ghosts t, in V3 dir, V d, V near, float dt, ref V aim)
         {
+            var g = WeaponDefs.Gun; V one = Vector256<float>.One, zero = Vector256<float>.Zero, step = E.C(dt);
+            V tail = V3.Dot(t.Nose, dir), build = E.Clamp01((E.C(g.FarRange) - d) * E.C(1f / (g.FarRange - g.CloseRange))) * E.Clamp01((E.Acos(-tail) - E.C(1.833f)) * E.C(1f / 0.5236f)) * near;
+            V top = Vector256.Min(one, build * build * E.C(GunDef.FullLock));
+            aim = E.If(Vector256.LessThan(aim, top), Vector256.Min(top, aim + build * step), Vector256.Max(top, aim - step));
+            V up = V3.Dot(t.U, dir), side2 = Vector256.Max(zero, one - tail * tail - up * up);
+            V size = Vector256.Sqrt(E.C(734f) * tail * tail + E.C(18350f) * up * up + E.C(1249f) * side2), cone = (E.C(g.SpreadRadians) + E.C(g.TightSpread - g.SpreadRadians) * aim) * d * E.C(2f);
+            return size / (size + cone * cone) * E.Clamp01((E.C(g.FarRange + 50f) - d) * E.C(0.01f));
+        }
+
+        private static V Gun8(in Ghosts s, in Ghosts t, in V3 to, in V3 nose, V d, BotNumbers c, bool threat, ref V aim)
+        {
+            float real = threat ? c.ThreatReal : c.GunReal;
             float wide = threat && c.ThreatWide > 0f ? c.ThreatWide : c.GunWide, far = threat && c.ThreatFar > 0f ? c.ThreatFar : c.GunFar;
             V one = Vector256<float>.One, time = d * E.C(1f / 1050f);
             V3 lead = to + (t.V - s.V) * time + t.U * (t.Load * E.C(0.5f * SimMath.G) * time * time);
             V off = E.Acos(V3.Dot(nose, lead) / Vector256.Max(lead.Length(), one)) * E.C(1f / (wide * SimMath.Deg2Rad));
             V inside = E.C(far) - d;
-            return E.Clamp01(inside * E.C(1f / c.GunFade)) * (one + E.C(c.GunClose) * E.Clamp01(inside * E.C(1f / (far - 152f)))) / (one + off * off);
+            V plain = E.Clamp01(inside * E.C(1f / c.GunFade)) * (one + E.C(c.GunClose) * E.Clamp01(inside * E.C(1f / (far - 152f)))) / (one + off * off);
+            if (real <= 0f) return plain;
+            V near = one / (one + off * off);
+            return plain + (Hits8(t, to * (one / d), d, near, c.PlanStep, ref aim) * E.C(1f + c.GunClose) * near - plain) * E.C(real);
         }
 
 
@@ -329,6 +385,12 @@ namespace AllTheCircles.Sim
             V a = Vector256.Max(n.Length(), one), r = v2 / a, turn = Vector256.Min(back / r, E.C(1.2f)), si = E.Sin(turn), co = E.Cos(turn);
             n = n * (one / a);
             return to - f * (r * si) + n * (r * (one - co)) + (f * co - n * si) * (E.C(TrailOnward) - (back - turn * r));
+        }
+
+        private static V LockNow8(V off, V between, V d)
+        {
+            var k = WeaponDefs.Lock;
+            return E.Clamp01(E.C((k.Cone + 5f) * 0.1f) - off * E.C(SimMath.Rad2Deg * 0.1f)) * E.Clamp01(Vector256<float>.One - between * E.C(SimMath.Rad2Deg / k.NoAspect)) * (Vector256<float>.One - E.C(1f - k.BuildFar) * E.Clamp01((d - E.C(k.BuildNear)) * E.C(1f / (k.TopFar - k.BuildNear))));
         }
 
         private static V Lock8(V off, V aspect)

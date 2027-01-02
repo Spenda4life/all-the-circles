@@ -3295,3 +3295,29 @@ Protocol 91, replay version 71.
 - **Each jet has its own line of bots, by letter:** Rate Gen A and Radius Gen A first. Rate 22 and Radius 21, the Hard bots in the game, are the last with shared numbers.
 
 **Agent's calls.** The circle bars are the 1v1 figures; the 2v2 ones stay in `balance.json`. The balance is a data file, not flown by the script, since the count takes far longer than the picture. Chrome draws it, so Chrome and Pillow are needed to run it, not to build or play the game.
+
+## 2027-01-02: Hard is Rate Gen B and Radius Gen B
+
+**Owner.** "Let's add it to main and train all the bots on this new lock and missile", "let's get better generations of both jet's bots", and each jet is its own line of bots, by letter.
+
+**What came in.** `HardNumbers.cs` now holds a set for each jet, trained one against the other on the pull gates, the new lock rules and the launch phase. What is new in how they fly:
+- **High.** Every set before came in at 500 m. Against a team of the other jet alone the rate jet now comes in at 4,500 m, and radius jets at 2,200 m, each next one 1,500 m above the one before. Nothing else tried that night moved the fights as much.
+- **The look ahead knows the lock rules of the game**, by one aspect angle; it still used the old ones.
+- **The radius jet has two ways to fight a 1v1**, and picks by whether the enemy is still speeding up on its way in, which a player can see too.
+- **The rate jet shoots only when the missile gets there soon**, and keeps its speed up. In 2v2 one leads and one trails.
+- **Hard bots fly by the pull gates** as a player does (`BotNumbers.Gates`). Medium and Easy are as they were.
+
+**Measured.** 500 decided fights each, draws and fights with a SAM kill flown again, the rate jet's share: 1v1 70 (two-circle 24, one-circle 42), 2v2 62 (44 and 44). Missiles make 65% of the kills in 1v1 and 67% in 2v2. Free for all, attack and defend and the levels: [design.md](design.md), [sims/bot-levels.md](sims/bot-levels.md).
+
+| 150 fights each, rate jets v radius jets (±5 to 8) | 1v1, rate jet wins | 2v2, rate pair wins |
+|---|---|---|
+| Rate 22 v Radius 21 | 30 | 73 |
+| Rate Gen B v Radius 21 | 91 | 78 |
+| Rate 22 v Radius Gen B | 10 | 34 |
+
+**Known.**
+- Heights are a contest without an end: a radius jet that reads the rate jet's height and matches it beats this rate jet about 60 to 40, and a rate jet that comes in 1,500 m below beats that one. Training goes on.
+- In two-circle fights the rate jet gains less than half of the angles. A well flown radius jet slows to about 180 kt and turns inside it; more drag on slow turns did not change that.
+- The height counts only when every enemy is the other jet. In mixed teams they come in low as before.
+
+**Tests.** `OfflineTheVictimIsNeverShownInThePast` looks at 24 flights, was 12: these bots kill more by missile, and 12 flights held too few gun kills for what it checks. The check itself is the same.

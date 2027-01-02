@@ -18,16 +18,42 @@ namespace AllTheCircles.Sim
         /// </summary>
         public BotNumbers Tail;
         public float TailAt = 0.45f, TailOut = 0.25f, TailRange = 2500f; // in from this far behind in angles (as DefAt) inside this range (m), out again at TailOut
+        /// <summary>The same for the other way about, with us behind them (Ahead.x): attack, flown and evolved by itself.</summary>
+        public BotNumbers Ahead;
+        /// <summary>Two of us on one enemy: the one it is turning on ties it up (Pin.x), the other comes in for the shot (Free.x). As Ahead; null: the same as ever.</summary>
+        public BotNumbers Pin, Free;
+        public float PinRange = 5000f; // m: both of us this near it
+        public float AheadAt = 0.45f, AheadOut = 0.25f, AheadRange = 2500f; // as TailAt, TailOut and TailRange
+        public float AheadUntil = 0f; // s into the match: later, never (the SAM sites come in, and speed is worth more than a position); 0: always
+        /// <summary>In teams: another enemy behind us, nearer than this (m), becomes the one we fight (0: never), unless our nose is within TailGive deg of the one we have.</summary>
+        public float TailPick = 0f, TailGive = 15f;
+        /// <summary>In teams, by time rather than distance: an enemy we are not fighting, its nose within SoonNose deg of us and ours more than SoonOff off it, this many s or less from gun
+        /// range at the speed it closes (0: never), is the one to fight for SoonHold s at least. Only our own gun comes first: the one we have inside gun range and within SoonGive deg of the nose.</summary>
+        public float TailSoon = 0f, SoonNose = 40f, SoonOff = 60f, SoonHold = 3f, SoonGive = 10f;
+        /// <summary>In teams: pointed at the one we fight but out of gun range this long (s; 0: as long as it likes) without closing, another enemy we know of counts ChaseDrop x as near for 8 s.</summary>
+        public float ChaseMost = 0f, ChaseDrop = 0.3f;
+        /// <summary>In teams: break into an enemy we are not fighting for TailDodgeHold s once its gun is this near its lead on us (deg; 0: never) inside TailDodgeRange m, unless our own is within TailDodgePress deg.</summary>
+        public float TailDodge = 0f, TailDodgeRange = 1100f, TailDodgeHold = 1.2f, TailDodgePress = 8f;
+        public float TailAny = 0f;       // 1: in teams the Tail numbers go for any enemy behind us, also while we fight another
         public float TailMoves = 0f;     // the look ahead also thinks of barrel rolls and a spiral at idle, while their nose is this much nearer us than ours them (0 never, 0.6: s under -0.4, 2 always)
         public float TailSpin = 55f;     // deg: how far ahead of the wings a barrel roll pulls: more is a quicker, tighter roll
         public BotNumbers Copy() { var c = (BotNumbers)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Reaction = Level.Reaction, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>How good a pilot; the evolved numbers may set parts of it for one pairing.</summary>
         public BotLevel Level = BotLevels.All[BotLevels.Default];
+        /// <summary>Full pulls are caught at the PullGate of the player too, in the look ahead as well, and the limiter comes off for a shot by the Cash numbers.</summary>
+        public bool Gates;
         /// <summary>The level these were made for.</summary>
         public BotLevel Of;
 
         public Arms Rate = new Arms(), Radius = new Arms();
 
+        public float CashRange = 1000f, CashAngle = 20f, CashFloor = 0f; // limiter off for the shot (BOT_GATES=1; a full pull is caught at a gate then): inside this range (m), with the nose this near the aim point (deg), above this x best turn speed
+        public float GateCool = 0f;       // burner off on a full pull faster than this x the gate's speed, where the burner keeps the jet from slowing to it (low and fast it runs away); 0: never
+        public float PlanSell = 0f;       // 1: the look ahead thinks a move with the limiter off on to the end with it off (selling all the speed for the shot), not back on the limiter after PlanFirst; 2: and after every move
+        public bool PlanCash = false;     // the look ahead knows of that: a chase inside CashRange and CashAngle pulls with the limiter off there too
+        /// <summary>In a team match with one enemy left: fly the 1v1 numbers 0 never, 1 when this jet is alone too, 2 also with a teammate alive.</summary>
+        public float SoloLast = 0f;
+        public float SoloFar = 0f, SoloAhead = 3f; // m: in teams, the 1v1 numbers too while every other enemy is farther than this, now and (at 0.6 of it) SoloAhead s from now; 0: never
         public float MergeRange = SimConfig.MergeRange;
         public float FireNear = 0f, FireNose = 180f, FireFast = 99f; // no missile from nearer than this (m), with our nose farther than this off them (deg), or at a jet flying faster than this x its best turn speed: those only waste it
         public float TurnShare = 0f;      // no missile with less lock than this share of what their turn would take off it on the way (0: don't ask): a jet at 8 g beats one in a second
@@ -178,18 +204,55 @@ namespace AllTheCircles.Sim
         // Closure: behind them, inside CloseFar, coming in faster than the room left to CloseAt over CloseTime s (and CloseLeast m/s): idle and the speed brake
         // whatever the move, and the nose up by CloseUp (a high yo-yo), down to CloseSlow x the best turn speed. CloseTime 0: never.
         public float CloseTime = 0f, CloseAt = 250f, CloseFar = 1200f, CloseLeast = 30f, CloseSlow = 0.6f, CloseUp = 0f;
+        public float CloseAlong = 180f;   // deg: only with the two flight paths this near each other: a fast crossing is a pass, not an overshoot, and braking in it only gives the speed away (180: always)
+        // The same farther out, a high yo-yo: behind them, between HighNear and HighFar m, coming in faster than the room left to HighAt over HighTime s: nose up by HighUp,
+        // burner off, and the speed brake above HighSlow x the best turn speed. It gives up closure for height, so it comes down behind them and not across the tight circle. HighTime 0: never.
+        public float HighTime = 0f, HighAt = 400f, HighNear = 700f, HighFar = 1500f, HighUp = 0.7f, HighSlow = 0.8f;
         // Turning back: chased this long (s; 0: never) with the range hardly changing and this much energy on them (m of height), between
         // these ranges and at this speed (x best turn speed) or more: one committed hard turn into them, tilted up by BackUp, until the nose is within BackNose deg.
         public float BackAfter = 0f, BackEnergy = 1000f, BackNear = 1200f, BackFar = 6000f, BackSpeed = 0.8f, BackUp = 0.3f, BackNose = 45f, BackOver = 0f;
         // Which way round, for the fight past the few seconds looked ahead, while the nose is well off them:
+        // Spending the lead in energy: first out-turn them and stay fast, then, with SpendAt m more energy (height and speed) than they and they slower than SpendSlow x their best
+        // turn speed, turn it into angle: the energy and speed weights go to SpendKeep of what they are and the angle's to SpendAngle, all of it from SpendOver m more on. SpendAt 0: never.
+        // Tried 2027-01-01 from 1,500 and 2,000 m: no gain, and fewer two-circle turns won (15 to 17 of 100 against 33).
+        public float SpendAt = 0f, SpendOver = 800f, SpendSlow = 0.9f, SpendKeep = 0.3f, SpendAngle = 1.5f;
         public float WStay = 0f;          // for the moves that keep the turn going the way it goes (a reversal costs speed and sight)
         public float WCircle = 0f;        // for turning the same way round as they do, two circles (below 0: the other way, one circle)
         public float GroundLead = 0f, GroundMiss = 60f; // s, m: pull up when flying on this long would leave no pull-up that clears the ground by this much; 0 s: the old margins (MinClearance)
         public float PlanReserve = 0f;    // m: a look ahead that ends with less than this in height over the ground and speed together counts against the move (slow and low it can't climb over the next slope); 0: off
         public float PlanFloor = 300f;    // m: a look ahead that comes nearer the ground than this counts against the move
+        /// <summary>FoeSeat 1: the guess at their move weighs it by what we would want in their jet against ours (our own numbers for that pairing), not by what we want in this one. 1v1 numbers only.</summary>
+        public float FoeSeat = 0f;
+        public BotNumbers Seat;
+        public BotNumbers Seated(BotNumbers o)
+        {
+            var c = Copy(); c.Seat = null;
+            c.WAngle = o.WAngle; c.WRange = o.WRange; c.WGun = o.WGun; c.WThreat = o.WThreat; c.WLock = o.WLock; c.WLocked = o.WLocked; c.WEnergy = o.WEnergy; c.WSpeed = o.WSpeed; c.WZone = o.WZone; c.WPast = o.WPast; c.ZoneAt = o.ZoneAt; c.ZoneWide = o.ZoneWide; c.PastTime = o.PastTime;
+            c.OffAngle = o.OffAngle; c.OffRange = o.OffRange; c.OffGun = o.OffGun; c.OffThreat = o.OffThreat; c.OffEnergy = o.OffEnergy; c.OffSpeed = o.OffSpeed;
+            c.DefAngle = o.DefAngle; c.DefRange = o.DefRange; c.DefGun = o.DefGun; c.DefThreat = o.DefThreat; c.DefEnergy = o.DefEnergy; c.DefSpeed = o.DefSpeed;
+            c.SpeedWant = o.SpeedWant; c.GunFar = o.GunFar; c.GunFade = o.GunFade; c.GunWide = o.GunWide; c.GunClose = o.GunClose; c.ThreatFar = o.ThreatFar; c.ThreatWide = o.ThreatWide; c.PlanNear = o.PlanNear; c.BurnBelow = o.BurnBelow; c.ThenKeep = o.ThenKeep; c.LagTime = o.LagTime; c.YoYo = o.YoYo; c.BotNoHeadOn = o.BotNoHeadOn;
+            return c;
+        }
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
+        // The gun as it is (Foresight.Hits): a round's chance to hit from the jet's size as seen from there, the cone, and the auto aim that only builds close behind. 0: the plain reckoning
+        // above (GunFar, GunFade, GunClose), which takes a head-on pass for as deadly as a seat behind them; 1: all of it; between: a mix. Ours, and theirs on us.
+        public float GunReal = 0f, ThreatReal = 0f;
+        // The lock by the rules of 2027-01-02 (Foresight.LockNow): the same anywhere in the cone, falling with the angle between the two noses to nothing at 135 deg, slower from farther. 0: the
+        // old reckoning (from behind, nose right on it); 1: all of it. Ours, and theirs on us.
+        public float LockReal = 0f, LockedReal = 0f;
+        // The bar itself, carried along each way looked at from where the HUD has it now: how full ours gets on them, and theirs on us, full at BarFull, counted as its square: the last of
+        // it is worth the most. 0: not thought of.
+        public float WBar = 0f, WBarred = 0f, BarFull = 60f;
+        // What is left on the wings and in the dispensers (the look ahead). Stores 1: a lock is worth nothing without a missile to fire on it, ours or theirs. ShortLock: ours is worth up to this
+        // many times more as their flares (those seen burning) run out, ShortFear: theirs as ours do. A missile kills 1 in 2 under 40 flares, 1 in 20 over 100.
+        public float Stores = 0f, ShortLock = 0f, ShortFear = 0f;
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
+        /// <summary>1: what a lock is worth in the look ahead (WLock, WLocked), which enemy locks fastest and when to flare before a launch go by the lock rules since 2027-01-02:
+        /// a 35 deg cone with no aim penalty, by the angle between the two noses, none from 135 deg. 0: by the old ones (20 deg, mostly from behind), as every set before that was trained.</summary>
+        public float LockNow = 0f;
+        public float LockBar = 0f;        // x WLocked more for each tone's worth of lock on us, up to two, as the HUD's bar shows it: a bar that is up has to be stopped now
+        public float LockOwn = 0f;        // x WLock more as our own lock nears the tone, and nothing with no missile left
         public float WAngle = 1f, WRange = 0.1f, WGun = 3f, WThreat = 3f, WLock = 0.3f, WLocked = 0.3f, WEnergy = 0.2f, WSpeed = 0.5f;
         // x the weight above when it is winning (Off: its nose nearer them than theirs is to it) and when it is losing (Def)
         public float OffAngle = 1f, OffRange = 1f, OffGun = 1f, OffThreat = 1f, OffEnergy = 1f, OffSpeed = 1f;
@@ -233,6 +296,11 @@ namespace AllTheCircles.Sim
         public float ManShot = 25f;      // deg: the lead this near the nose, none of the above: shoot
         // Guns defence: their gun this near its lead on us (deg), inside this range: roll the lift this far round and pull, for so long.
         public float GunsDCone = 0f, GunsDRange = 900f, GunsDRoll = 90f, GunsDHold = 0.6f, GunsDPress = 10f;
+        // In teams, the gun of an enemy we are not fighting: its nose within SideCone deg of its lead on us and SideRange m (0: off) no more than SideTime s off at the speed it
+        // closes: break into it, the lift rolled SideRoll deg out of that plane, for SideHold s, limiter off if SideOver. Not with our own gun within SidePress deg.
+        public float SideRange = 0f, SideCone = 12f, SideTime = 1f, SideRoll = 30f, SideHold = 1f, SidePress = 4f, SideOver = 1f, SideSpeed = 1f;
+        public float GunsDPlan = 0f;     // 1: it comes before the look ahead too, not only when the rules fly
+        public float GunsDOver = 0f;     // and pulls with the limiter off, above this x best turn speed (0: never): a held turn moves too little in the time a burst takes
         // Extension: slower than this (x best turn speed) with their nose this far off us, unload to this g for the speed.
         public float UnloadBelow = 0f, UnloadNose = 110f, UnloadG = 2f, UnloadUntil = 0.9f, UnloadDown = 0.15f;
         // Scissors: they are behind and closing inside this range: slow to this share of their speed and turn into them.
@@ -241,6 +309,8 @@ namespace AllTheCircles.Sim
         public float DeepCone = 0f, DeepRange = 1200f, DeepFloor = 0.5f;
         // The way in to a head-on pass: from PassFrom to PassTo m the enemy is held this far off the nose (deg, 0: not), so its gun has to track a crossing jet; PassUp tilts it up (or down).
         public float PassMin = 0f, PassClose = 200f; // wide only against one whose own nose is this far off us on the way in (deg; 0: against all whose nose is on us), closing this fast (m/s)
+        public float PassVary = 0f;        // deg: each pass takes an angle up to this much either side of PassAngle, so that no enemy can be trained against the one pass; 0: always the same
+        public float PassShare = 1f;       // the share of fights flown with the wide pass, straight in for the rest: 1: always wide (where PassAngle is set)
         public float PassAngle = 0f, PassFrom = 2500f, PassTo = 500f, PassUp = 0f, PassSpeed = 0f, PassFast = 0f; // PassFast: only when faster than this x best turn speed (1.4: the first pass alone); PassSpeed: x best turn speed on the way (0: as it was)
         public float Careful = 1f, CarefulTime = 120f; // the look ahead: x WThreat early in the match, back to WThreat from CarefulTime to twice that (s): careful for ever ends among the SAM sites
         public float HoldWay = 1f;       // 0: never keeps turning the way it goes round against the aim
@@ -254,73 +324,128 @@ namespace AllTheCircles.Sim
 
     public sealed partial class BotNumbers
     {
-        private static readonly string[] Pairings = { "RR", "RX", "XR", "XX" };
-        private static readonly (string Name, float Value)[] Evolved = Read(HardNumbers.Text);
+        private static readonly Rows ForRate = Rows.Read(HardNumbers.Rate), ForRadius = Rows.Read(HardNumbers.Radius);
 
         /// <summary>The numbers a bot of this level flies by. Made anew for each bot, so the dev menu's changes count from the next one made.</summary>
-        public static BotNumbers For(BotLevel level)
+        public static BotNumbers For(BotLevel level, AircraftType jet = AircraftType.RateJet, int seed = 0)
         {
-            var all = new BotNumbers { Level = level, Of = level };
-            if (level != BotLevels.Hard) return all;
-            all.Set(null);
-            all.ForDuel = new BotNumbers[4]; all.ForTeam = new BotNumbers[4];
-            for (int i = 0; i < 4; i++)
-            {
-                string own = Pairings[i];
-                (all.ForDuel[i] = all.Copy()).Set(own);
-                (all.ForTeam[i] = all.ForDuel[i].Copy()).Set("T" + own);
-                all.ForDuel[i].Tail = all.ForDuel[i].With(OnTail, own);
-                all.ForTeam[i].Tail = all.ForTeam[i].With(OnTail, own, "T" + own);
-                all.ForDuel[i].Fast = all.ForDuel[i].With(FastFoe, own);
-                all.ForTeam[i].Fast = all.ForTeam[i].With(FastFoe, "T" + own);
-            }
+            if (level != BotLevels.Hard) return new BotNumbers { Level = level, Of = level };
+            var s = jet == AircraftType.RadiusJet ? ForRadius : ForRate;
+            if (!s.Values.TryGetValue("MixRead", out float gain)) return All(Mixed(s, seed), level);
+            var plain = Pick(s, k => k != "MixShare" && k != "MixRead" && !k.StartsWith("Mix.", StringComparison.Ordinal));
+            var all = All(plain, level);
+            all.Other = All(Both(plain, Under(s, "Mix.")), level); all.RunGain = gain;
             return all;
         }
 
-        private static (string, float)[] Read(string text)
+        /// <summary>The other way to fight in 1v1 and what it takes to change to it (ReadRun.cs); null: there is one way only.</summary>
+        public BotNumbers Other;
+        public float RunGain;
+
+        private static BotNumbers All(Rows s, BotLevel level)
         {
-            var rows = new System.Collections.Generic.List<(string, float)>();
-            foreach (var line in text.Split('\n'))
+            var all = new BotNumbers { Level = level, Of = level, Gates = true };
+            Own(s.Part(null)).Fill(all);
+            all.ForDuel = new BotNumbers[4]; all.ForTeam = new BotNumbers[4];
+            for (int i = 0; i < 4; i++)
             {
-                int at = line.IndexOf('=');
-                if (at > 0) rows.Add((line[..at].Trim(), float.Parse(line[(at + 1)..], System.Globalization.CultureInfo.InvariantCulture)));
+                var when = Both(When(s.Part(null)), When(s.Part(Pairings[i])));
+                all.ForDuel[i] = With(s.Part(Pairings[i]), all, when);
+                all.ForTeam[i] = With(s.Part("T" + Pairings[i]), all.ForDuel[i], when);
             }
-            return rows.ToArray();
+            int[] theirs = { 0, 2, 1, 3 };
+            for (int i = 0; i < 4; i++) foreach (var c in new[] { all.ForDuel[i], all.ForDuel[i].Tail, all.ForDuel[i].Ahead, all.ForDuel[i].Fast }) if (c != null && c.FoeSeat > 0f) c.Seat = c.Seated(all.ForDuel[theirs[i]]);
+            return all;
         }
 
-        private const string OnTail = "Tail.", FastFoe = "Fast.";
-        /// <summary>This set with the numbers for this case (<see cref="OnTail"/>, <see cref="FastFoe"/>) under these prefixes on top; null: there are none.</summary>
-        private BotNumbers With(string which, params string[] prefixes)
+        private static readonly string[] Pairings = { "RR", "RX", "XR", "XX" };
+
+        /// <summary>Two ways to fight in one set, so that nobody learns the one by heart: MixShare of the bots (by their seed) take the numbers under Mix. on top (Mix.XR.FireNear=0).</summary>
+        private static Rows Mixed(Rows s, int seed)
         {
-            var t = Copy(); t.Tail = null; bool any = false;
-            foreach (var p in prefixes) any |= t.Set(p, which);
-            return any ? t : null;
+            if (!s.Values.TryGetValue("MixShare", out float share)) return s;
+            bool mix = ((uint)seed * 2654435761u >> 8) % 1000u < share * 1000f;
+            return Both(Pick(s, k => k != "MixShare" && !k.StartsWith("Mix.", StringComparison.Ordinal)), mix ? Under(s, "Mix.") : new Rows());
         }
 
-        /// <summary>Sets the evolved numbers under this prefix (null: those with none), or those of them for one case; false: there are none.</summary>
-        private bool Set(string prefix, string which = null)
+        // Numbers for a situation: an enemy on the tail, us on theirs, and an enemy that kept its speed.
+        private const string TailKey = "Tail.", AheadKey = "Ahead.";
+        /// <summary>The other situations, each a field of that name (without the dot): a more particular set does not inherit these.</summary>
+        private static readonly string[] Cases = { "Fast.", "Pin.", "Free.", "Low.", "Two.", "Bare.", "Open.", "Empty." };
+        private static bool Situation(string k) => k.StartsWith(TailKey, StringComparison.Ordinal) || k.StartsWith(AheadKey, StringComparison.Ordinal);
+        private static Rows Pick(Rows s, Func<string, bool> which, int cut = 0)
         {
-            bool any = false;
-            foreach (var (name, value) in Evolved)
+            var a = new Rows();
+            foreach (var (k, v) in s.Values) if (which(k)) a.Values[k[cut..]] = v;
+            return a;
+        }
+        private static Rows Own(Rows s) => Pick(s, k => !Situation(k));
+        /// <summary>The numbers for the tail and for the attack, which a more particular set inherits.</summary>
+        private static Rows When(Rows s) => Pick(s, Situation);
+        private static Rows Under(Rows s, string key) => Pick(s, k => k.StartsWith(key, StringComparison.Ordinal), key.Length);
+        private static Rows Both(Rows under, Rows over)
+        {
+            var a = new Rows();
+            foreach (var (k, v) in under.Values) a.Values[k] = v;
+            foreach (var (k, v) in over.Values) a.Values[k] = v;
+            return a;
+        }
+        private static BotNumbers With(Rows s, BotNumbers under, Rows when)
+        {
+            under = under.Copy(); under.Tail = under.Ahead = null;
+            foreach (var k in Cases) typeof(BotNumbers).GetField(k[..^1])?.SetValue(under, null);
+            when = Both(when, When(s));
+            var c = Pick(s, k => !Situation(k) && !System.Array.Exists(Cases, x => k.StartsWith(x, StringComparison.Ordinal))).Fill(under);
+            var plain = c.Copy();
+            BotNumbers On(string key, Rows of) { var n = Under(of, key); return n.Values.Count > 0 ? n.Fill(plain.Copy()) : null; }
+            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when);
+            foreach (var k in Cases) typeof(BotNumbers).GetField(k[..^1])?.SetValue(c, On(k, s));
+            return c;
+        }
+
+        /// <summary>Numbers by name ("Radius.FireLock" reaches into a field).</summary>
+        private sealed class Rows
+        {
+            public readonly System.Collections.Generic.SortedDictionary<string, float> Values = new System.Collections.Generic.SortedDictionary<string, float>(StringComparer.Ordinal);
+            /// <summary>The numbers under this pairing's prefix (RR, RX, XR, XX; TRR and so on for matches of teams), without it; null: those with none.</summary>
+            public Rows Part(string pairing)
             {
-                int dot = name.IndexOf('.');
-                string own = dot > 0 && (Array.IndexOf(Pairings, name[..dot]) >= 0 || name[0] == 'T' && Array.IndexOf(Pairings, name[1..dot]) >= 0) ? name[..dot] : null;
-                if (own != prefix) continue;
-                string rest = own == null ? name : name[(dot + 1)..];
-                string of = rest.StartsWith(OnTail, StringComparison.Ordinal) ? OnTail : rest.StartsWith(FastFoe, StringComparison.Ordinal) ? FastFoe : null;
-                if (of != which) continue;
-                any = true;
-                object at = this;
-                var parts = (of == null ? rest : rest[of.Length..]).Split('.');
-                for (int i = 0; i < parts.Length; i++)
+                var s = new Rows();
+                foreach (var (k, v) in Values)
                 {
-                    var f = at.GetType().GetField(parts[i]) ?? throw new ArgumentException($"no bot number {name}");
-                    if (i < parts.Length - 1) { at = f.GetValue(at); continue; }
-                    var t = Nullable.GetUnderlyingType(f.FieldType) ?? f.FieldType;
-                    f.SetValue(at, t == typeof(bool) ? value > 0.5f : t == typeof(int) ? (int)MathF.Round(value) : (object)value);
+                    int t = k[0] is 'T' or 'L' ? 1 : 0;
+                    bool has = k.Length > 3 + t && k[2 + t] == '.' && k[t] is ('R' or 'X') && k[1 + t] is ('R' or 'X');
+                    if (pairing == null ? !has : has && k.StartsWith(pairing + ".", StringComparison.Ordinal)) s.Values[has ? k[(3 + t)..] : k] = v;
                 }
+                return s;
             }
-            return any;
+
+            public T Fill<T>(T cfg) where T : class
+            {
+                foreach (var (k, v) in Values)
+                {
+                    object at = cfg;
+                    var parts = k.Split('.');
+                    for (int i = 0; i < parts.Length; i++)
+                    {
+                        var f = at.GetType().GetField(parts[i]) ?? throw new ArgumentException($"{cfg.GetType()} has no number {k}");
+                        if (i < parts.Length - 1) { at = f.GetValue(at); continue; }
+                        var t = Nullable.GetUnderlyingType(f.FieldType) ?? f.FieldType;
+                        f.SetValue(at, t == typeof(bool) ? v > 0.5f : t == typeof(int) ? (int)MathF.Round(v) : (object)v);
+                    }
+                }
+                return cfg;
+            }
+            public static Rows Read(string text)
+            {
+                var s = new Rows();
+                foreach (var line in text.Split('\n'))
+                {
+                    int at = line.IndexOf('=');
+                    if (at > 0) s.Values[line[..at].Trim()] = float.Parse(line[(at + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+                }
+                return s;
+            }
         }
     }
 
@@ -344,12 +469,20 @@ namespace AllTheCircles.Sim
         public float DrawNose = 0f;        // or with their nose this near to us (deg): defending, it can't shoot
         public int InFlight = 1;           // missiles in the air at one jet
         public float SalvoGap = 1f;        // s between them
+        // An enemy short of flares, by the count of those it burned in sight of our team: with no more than DryAt left (0: never looked at) a missile goes at DryLock,
+        // none kept back, and DryMore more of them may be in the air at it, ours and the team's. Until then the last DryKeep missiles stay on the wings.
+        public float DryAt = 0f, DryLock = 60f, DryMore = 0f, DryKeep = 0f;
         // Flares
         public float FlareFirst = 2f, FlareMargin = 2.5f, FlareFar = 2778f;
         public float FlareSooner = 1.5f;   // x FlareMargin: the margins of generations up to 18 date from stronger flares
         public float FlareOver = 2f, FlareOverSpeed = 0.6f; // flaring, limiter off from this many s to impact, with this share of the best turn speed left
         public float FlareHold = 100000f;  // m: a missile farther than this that has stopped closing gets no more flares
         public float PreLock = 1000f, PreRange = 1200f, PreKeep = 4f; // before a launch: enemy's lock on us, its distance, pairs to keep burning
+        public float PreHold = 0f;         // 1: a button held before a launch stays held through it (no first look needed to start), for the shot from 600 m nose to nose that is there in a second
+        public float PreCone = 20f;        // deg: ...and for one with its nose this near us: its missiles see out to 35
+        public float FlareClose = 0f;      // m: a missile from nearer than this gets flares at once: its first second, swinging round, it hardly closes and its time to impact reads far too long; 0: by the time alone
+        public float PreAny = 0f;          // 1: before a launch it minds every enemy near with its nose on us, not only the one it fights
+        public float PreNose = 180f;       // deg: before a launch, only for an enemy this near our own nose: nose to nose the missile is there in a second, from behind there is time
         public float AlertLock = 1000f;    // with this much lock on us (the bar on the HUD) the pilot is watching for the launch, never looking away
         // Turning
         public float BreakTime = 8f, BreakRange = 4000f, DefendTime = 3f;
@@ -359,7 +492,11 @@ namespace AllTheCircles.Sim
         public float BreakNose = 0f, LateTime = 1.3f, LateNose = 0.7f, BreakUp = -0.12f;
         public float QuickTime = 0f;       // s to impact: from here it pulls the way its wings lie, with no roll first
         public float SnapCone = 2f;        // deg: the gun, when the break swings across them
+        // Before a launch (BotBrain.EarlyBreak): lock on us (0: never) and range (m) from which the break begins; EarlyInto 1: into the enemy, -1: the way the wings lie
+        public float EarlyLock = 0f, EarlyRange = 1100f, EarlyInto = 1f, EarlyUp = 0f, EarlyOver = 0f, EarlyGive = 8f;
         // Heat
+        public float ColdMerge = 0f, ColdMergeSpeed = 1.2f; // m: nose to nose inside this, the burner stays off while faster than this x the best turn speed (0: never): 20 s of it is 3 x the lock, and the missile from 500 m in the first pass can't be answered
         public float ColdRange = 9000f, ColdCone = 20f, ColdLock = 1000f;
+        public float ColdAll = 0f;         // deg: cold by the lock rule since 2027-01-02, from any side: for an enemy within ColdRange with us in ColdCone of its nose, while the two noses are this much short of or past the 135 deg from which nothing builds; 0: only for one behind us
     }
 }
