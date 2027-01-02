@@ -1043,6 +1043,7 @@ namespace AllTheCircles.Sim
 
         private void Damage(Aircraft target, float amount, Aircraft source, string weapon)
         {
+            if (TrialRule.Paired && source != null && source.Team != target.Team && TrialRule.Apart(this, target, source)) return;
             if (!target.Alive || amount <= 0f) return;
             if (target.Health <= amount) Kill(target, source, weapon);
             else target.Health -= amount;

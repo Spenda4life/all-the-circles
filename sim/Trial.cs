@@ -16,6 +16,7 @@ namespace AllTheCircles.Sim
         internal static void Apply()
         {
             string all = Environment.GetEnvironmentVariable("TRIAL") ?? "";
+            if (Environment.GetEnvironmentVariable("NO_SAMS") == "1") Array.Fill(SimConfig.SamFirst, float.PositiveInfinity); // probe: a fight to the end, whatever it takes
             if (all.StartsWith('@')) all = string.Join(",", Array.FindAll(File.ReadAllLines(all[1..]), l => l.Trim().Length > 0 && !l.StartsWith('#')));
             foreach (var raw in all.Split(',', StringSplitOptions.RemoveEmptyEntries))
             {
@@ -68,6 +69,17 @@ namespace AllTheCircles.Sim
     {
         /// <summary>Gun damage x this on a round from behind (within 60 deg of the way the target flies) and from in front (within 60 of against it), blending through 1 from the side.</summary>
         public static float GunTail = 1f, GunNose = 1f;
+        /// <summary>Probe, not a rule to play with: each jet knows of, and is hurt by, only the enemy in its own place until one of those two is down.</summary>
+        public static bool Paired = false;
+        public static Aircraft PairOf(World w, Aircraft a)
+        {
+            int slot = 0, n = 0;
+            foreach (var x in w.Aircraft) { if (x == a) break; if (x.Team == a.Team) slot++; }
+            foreach (var x in w.Aircraft) if (x.Team != a.Team && n++ == slot) return x;
+            return null;
+        }
+        /// <summary>Whether these two enemies are kept apart by Paired.</summary>
+        public static bool Apart(World w, Aircraft a, Aircraft b) => PairOf(w, a) is { Alive: true } own && own != b || PairOf(w, b) is { Alive: true } his && his != a;
         public static float GunAspect(System.Numerics.Vector3 round, System.Numerics.Vector3 nose)
         {
             if (GunTail == 1f && GunNose == 1f) return 1f;
