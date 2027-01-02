@@ -1,0 +1,34 @@
+188 numbers
+657 s
+/home/user/all-the-circles/tools/Arena/circle/slope.py:25: RuntimeWarning: Mean of empty slice
+  print(f'{int(some.sum())} SAM endings given to the side ahead, {100 * (lead[some] > 0).mean():.0f}% ours')
+/usr/local/lib/python3.13/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+/home/user/all-the-circles/tools/Arena/circle/slope.py:25: RuntimeWarning: Mean of empty slice
+  print(f'{int(some.sum())} SAM endings given to the side ahead, {100 * (lead[some] > 0).mean():.0f}% ours')
+/usr/local/lib/python3.13/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+0 SAM endings given to the side ahead, nan% ours
+left out 447 of 6000 fights
+2958 seeds; wins 39.5, left -0.210, hits +0.009
+expected gain 42.1 points of the mixed score
+true spread of the slopes 0.047, luck 0.046
+RX.PlanFirst                +8.6 sd  win slope  +8.0 ±1.9 a step      1.777 -> 4.279
+RX.PlanAhead                -5.7 sd  win slope  -5.2 ±1.9 a step      6.612 -> 3.705
+RX.WAngle                   +4.0 sd  win slope  +3.9 ±1.9 a step       19.5 -> 29.45
+RX.BurnBelow                +4.0 sd  win slope  +3.7 ±1.9 a step      1.232 -> 1.86
+RX.SpeedEven                -3.2 sd  win slope  -3.0 ±1.9 a step      1.795 -> 1.29
+RX.Rate.PointBlank          -2.9 sd  win slope  -2.9 ±1.9 a step       1040 -> 769
+RX.Rate.BreakNose           +2.8 sd  win slope  +2.7 ±1.9 a step    0.06842 -> 0.3337
+RX.Ahead.WZone              -2.8 sd  win slope  -2.6 ±1.9 a step      2.738 -> 2.049
+RX.Ahead.GunFar             +2.8 sd  win slope  +2.7 ±1.9 a step      856.6 -> 1139
+RX.MergeFrom                +2.6 sd  win slope  +2.4 ±1.9 a step       6089 -> 7915
+RX.UpFastEven               +2.5 sd  win slope  +2.4 ±1.9 a step     0.6103 -> 0.845
+RX.GunFar                   -2.4 sd  win slope  -2.7 ±1.9 a step        485 -> 378.3
+rx-old-1.txt v radius-best.txt: 59.8 ±5.6 left out 4 of 300 
+step-0.2.txt v radius-best.txt: 69.7 ±5.4 left out 16 of 300 
+step-0.4.txt v radius-best.txt: 37.6 ±6.0 left out 45 of 300 
+
+real	12m37.260s
+user	49m49.867s
+sys	0m0.869s
