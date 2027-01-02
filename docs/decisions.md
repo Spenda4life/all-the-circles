@@ -3189,3 +3189,24 @@ Protocol 82, replay version 64. Bots are untouched unless `BOT_GATES=1`.
 **Measured** at 13,000 ft, peak roll at 350 kt: 365 to 300°/s with no pull, 259 to 195 in a full pull. Half a roll takes 0.84 s (was 0.75), in a full pull 1.32 (was 1.22). In a full pull at 214 kt and slower nothing changes: there the rudder is the limit, not the computer.
 
 Protocol 83, replay version 65. The radius jet is unchanged (281).
+
+## 2027-01-02: The gun is harder to hit with until the auto aim kicks in
+
+**Owner:** "I think the gun spread is actually make it easier to hit jets", then "I want it to be harder to hit until that auto aim kicks in".
+
+**Decision (agent, for his trial).** The loose cone is twice as wide (`GunDef.SpreadRadians` 0.028 to 0.056), and a lock under half way gives no help (`GunDef.AimFrom` 0.5). Locked on, the gun is as it was: 0.3° cone, 1.5° bend, 25 hits, 2,000 ft.
+
+**Why not a narrower cone,** which is what the ask sounds like: it makes hitting easier. Both jets holding their places, chance a round hits at 1,000 ft before any lock:
+
+| | today | 0.0039 (old gun) | 0.056 |
+|---|---|---|---|
+| from behind, aim 0.3° off (a bot) | 11% | 80% | 2.8% |
+| from behind, aim 1.5° off (a person) | 7.7% | 13% | 2.7% |
+| across its path, 1.5° off | 18% | 30% | 7.7% |
+| hits in a head-on pass of 35 rounds, 0.3° off | 5 | 24 (55% kill) | 1.5 |
+
+**Also weighed:** half damage before the lock (the same effect, but a bullet would no longer be a bullet), a slower lock (punishes the good position he wants rewarded), a cone off to one side (a player would learn to aim off).
+
+**Cost:** past about 1,200 ft the lock never gets half way, so the gun only sprays there. Gun runs on the airfield, which has no auto aim, land about half the rounds.
+
+Protocol 84, replay version 66.

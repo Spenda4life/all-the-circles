@@ -586,7 +586,7 @@ namespace AllTheCircles.Sim
             if (a.GunLock > 0f && Get(a.GunLockId) is { Alive: true } t)
             {
                 Vector3 lead = GunLead(a, t, out _), fwd = a.Forward;
-                float off = SimMath.Angle(fwd, lead), bend = Math.Min(off, a.GunLock * g.AimHelp);
+                float off = SimMath.Angle(fwd, lead), bend = Math.Min(off, g.Help(a.GunLock) * g.AimHelp);
                 Vector3 side = lead - fwd * Vector3.Dot(lead, fwd);
                 if (side.LengthSquared() > 1e-10f)
                 {

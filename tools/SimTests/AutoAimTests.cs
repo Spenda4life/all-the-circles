@@ -54,6 +54,8 @@ namespace AllTheCircles.Tests
         public void LockingOnDrawsTheConeIn()
         {
             Assert.That(_g.SpreadAt(0f), Is.EqualTo(_g.SpreadRadians));
+            Assert.That(_g.SpreadAt(0.5f), Is.EqualTo(_g.SpreadRadians), "half locked: no help yet");
+            Assert.That(_g.Help(0.75f), Is.EqualTo(0.5f).Within(1e-6f));
             Assert.That(_g.SpreadAt(1f), Is.EqualTo(_g.TightSpread).Within(1e-6f));
             Assert.That(_g.TightSpread, Is.LessThan(_g.SpreadRadians));
         }

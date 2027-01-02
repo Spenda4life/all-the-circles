@@ -123,10 +123,10 @@ namespace AllTheCircles.Sim
         public float FarRange = 609.6f;     // m (2,000 ft)
         /// <summary>
         /// The cone rounds leave in: each is off by up to this, right or left and up or down. The auto aim draws it in to TightSpread as
-        /// it locks on. With the pip held as well as can be, 25 rounds kill at 500 ft and at 1,000, where it locks fully; then about
-        /// 210 at 1,500 and 630 at 2,000. Out of position: 44, 147, 342 and 630.
+        /// it locks on. Twice as wide since 2027-01-02, so a quarter of the rounds hit before the lock (owner: "harder to hit until
+        /// that auto aim kicks in"). A narrower cone does the opposite: it rewards anyone who can aim, head-on too.
         /// </summary>
-        public float SpreadRadians = 0.028f;
+        public float SpreadRadians = 0.056f;
         public float TightSpread = 0.005f;
         public float SecondsToOverheat = 2f; // 60 rounds: heat, not a drum, is what rations the gun (owner's ask, 2026-12-23)
         public float SecondsToCool = 4f;
@@ -140,6 +140,8 @@ namespace AllTheCircles.Sim
         /// </summary>
         public float AimHelp = 1.5f * SimMath.Deg2Rad;
         public float AimTime = 1f;          // s in the best position to lock on fully, and to lose it once out
+        /// <summary>How far the lock must be along, 0..1, before it helps at all. 0: it helps from the first moment.</summary>
+        public float AimFrom = 0.5f;
         public float AimTail = 45f * SimMath.Deg2Rad;  // this near dead astern builds it fastest; nothing from 30 deg more
         public const float FullLock = 2.25f; // x how good the position is (AimBuild), squared: how far the lock can go there
         public const float AimNose = 15f * SimMath.Deg2Rad;  // this far off the lead it lets go
@@ -150,8 +152,11 @@ namespace AllTheCircles.Sim
             (1f - SimMath.InverseLerp(CloseRange, Math.Max(FarRange, CloseRange + 1f), range))
             * (1f - SimMath.InverseLerp(AimTail, AimTail + TailFade, offTail)) * (1f - SimMath.InverseLerp(AimFullNose, AimNose, offLead));
 
+        /// <summary>The share of its help the auto aim gives with the lock this far along: none up to AimFrom, all of it locked on.</summary>
+        public float Help(float gunLock) => gunLock >= 1f ? 1f : gunLock <= AimFrom ? 0f : (gunLock - AimFrom) / (1f - AimFrom);
+
         /// <summary>The cone with the auto aim this far locked on, 0..1.</summary>
-        public float SpreadAt(float gunLock) => SimMath.Lerp(SpreadRadians, TightSpread, gunLock);
+        public float SpreadAt(float gunLock) => SimMath.Lerp(SpreadRadians, TightSpread, Help(gunLock));
 
         /// <summary>The most a round can leave off the boresight each way: the scale its direction is sent in online.</summary>
         public float WidestSpread => Math.Max(SpreadRadians, TightSpread + MathF.Tan(AimHelp));

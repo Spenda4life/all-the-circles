@@ -98,7 +98,7 @@ namespace AllTheCircles.Sim
             Add("Gun", "Auto aim: best inside (ft)", 100, 3000, 50, () => g.CloseRange / 0.3048f, v => g.CloseRange = v * 0.3048f);
             Add("Gun", "Reach: no damage beyond (ft)", 200, 6000, 50, () => g.FarRange / 0.3048f, v => g.FarRange = v * 0.3048f);
             Add("Gun", "Hit shape scale (1 = the jet's size)", 0.25f, 4, 0.05f, () => g.HitScale, v => g.HitScale = v);
-            Add("Gun", "Spread (x0.001 rad, 0 = none)", 0, 60, 0.5f, () => g.SpreadRadians * 1e3f, v => g.SpreadRadians = v * 1e-3f);
+            Add("Gun", "Spread (x0.001 rad, 0 = none)", 0, 120, 0.5f, () => g.SpreadRadians * 1e3f, v => g.SpreadRadians = v * 1e-3f);
             Add("Gun", "Spread locked on (x0.001 rad)", 0, 60, 0.5f, () => g.TightSpread * 1e3f, v => g.TightSpread = v * 1e-3f);
             Add("Gun", "Rounds per second", 2, 100, 1, () => g.RoundsPerSecond, v => g.RoundsPerSecond = v);
             Add("Gun", "Muzzle speed (m/s)", 300, 2000, 50, () => g.MuzzleSpeed, v => g.MuzzleSpeed = v);
@@ -109,6 +109,7 @@ namespace AllTheCircles.Sim
             Add("Gun", "Seconds to cool", 0.5f, 15, 0.5f, () => g.SecondsToCool, v => g.SecondsToCool = v);
             Add("Gun", "Auto aim: bends rounds up to (deg, 0 = off)", 0, 10, 0.25f, () => g.AimHelp * SimMath.Rad2Deg, v => g.AimHelp = v * SimMath.Deg2Rad);
             Add("Gun", "Auto aim: seconds to lock on", 0.25f, 10, 0.25f, () => g.AimTime, v => g.AimTime = v);
+            Add("Gun", "Auto aim: no help until locked this far (%)", 0, 100, 5, () => g.AimFrom * 100f, v => g.AimFrom = v * 0.01f);
 
             var af = GroundDefs.Airfield;
             Add("Airfield", "Health", 10, 1000, 10, () => af.Health, v => af.Health = v);

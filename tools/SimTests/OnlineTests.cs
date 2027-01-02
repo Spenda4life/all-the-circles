@@ -700,7 +700,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void AFieldFullOfGunHitsDoesNotHoldUpTheNews()
         {
-            Tuning.Import("Gun.Seconds to overheat = 15"); // the most there is
+            Tuning.Import("Gun.Seconds to overheat = 15\nGun.Spread (x0.001 rad, 0 = none) = 28"); // the most there is, and a cone that keeps most rounds on the field
             try
             {
                 using var s = new Session(1, lag: 0.15f, loss: 0.05f);
