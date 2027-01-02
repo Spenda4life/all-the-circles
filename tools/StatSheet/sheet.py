@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stat sheets of the two jets, as pictures, measured on any version of the game.
 
-    python3 tools/StatSheet/sheet.py OUTDIR "0.9.2=v0.9.2"                                     one version: overview.png (balance, both jets, EM diagram), a sheet a jet, and both side by side
+    python3 tools/StatSheet/sheet.py OUTDIR "0.9.2=v0.9.2"                                     one version: overview.png (balance, both jets), a sheet a jet, and both side by side
     python3 tools/StatSheet/sheet.py OUTDIR "0.9.2=v0.9.2" "Heavier radius jet=origin/main"    the same for the last one, and before and after for each jet that changed
 
 A version is the name on the sheet, then = and a git tag, branch or commit, or . for the files as they are here. From 0.9.2 on.
@@ -45,6 +45,10 @@ def circle(t): return (f'{ten(t["ft"])}<i>ft</i>', f'{n(t["rate"], 1)}°/s, {n(t
 def one(x, unit, places=0): return (f'{n(x, places)}<i>{unit}</i>', '', x)
 def fast(t): return (f'{n(t["kt"])}<i>kt</i>', f'Mach {t["mach"]:.2f}', t['kt'])
 def climb(t): return (f'{n(round(t["fpm"], -2))}<i>ft/min</i>', f'at {n(t["kt"])} kt', t['fpm'])
+def tightest(j):
+    """The tightest circle on Override, at whatever speed that is, off the curve of hardest turns."""
+    kt, rate = min(j['curves']['off'], key=lambda p: p[0] / p[1] if p[1] else 1e9)
+    return {'kt': kt, 'rate': rate, 'ft': kt * 1.68781 / (rate / 57.2958)}
 def over(j): return j['gOff'] > j['gOn'] + 0.1
 NONE = ('none', '', None); DASH = ('–', '', None)
 
@@ -56,18 +60,19 @@ ROWS = [
         ('Thrust to weight, burner', lambda j: one(j['burnerRatio'], '', 2)),
         ('Thrust to weight, no burner', lambda j: one(j['dryRatio'], '', 2)),
         ('G limit', lambda j: (f'{j["gOn"]:g}<i>g</i>', '', j['gOn'])),
-        ('G limit, limiter off', lambda j: (f'{round(j["gOff"], 2):g}<i>g</i>', '', j['gOff']) if over(j) else NONE),
+        ('G limit, Override', lambda j: (f'{round(j["gOff"], 2):g}<i>g</i>', '', j['gOff']) if over(j) else NONE),
         ('Critical angle', lambda j: (f'{n(j["critical"])}°', '', j['critical'])),
     ]),
     ('Turning', '13,000 ft, full burner, circles by radius', [
-        ('Best held turn', lambda j: turn(j['held']['fastest'])),
-        ('Tightest held circle', lambda j: circle(j['held']['tightest'])),
+        ('Best sustained rate', lambda j: turn(j['held']['fastest'])),
+        ('Best sustained radius', lambda j: circle(j['held']['tightest'])),
         ('Full pull, Rate gate', lambda j: turn(j['settles']['rate']) if 'settles' in j else DASH),
         ('Full pull, Radius gate', lambda j: circle(j['settles']['radius']) if 'settles' in j else DASH),
         ('Rate gate, no burner', lambda j: turn(j['settlesDry']['rate']) if 'settlesDry' in j else DASH),
         ('Radius gate, no burner', lambda j: circle(j['settlesDry']['radius']) if 'settlesDry' in j else DASH),
-        ('Hardest turn, limiter on', lambda j: turn(j['on'])),
-        ('Hardest turn, limiter off', lambda j: turn(j['off']) if over(j) else NONE),
+        ('Hardest turn, full pull', lambda j: turn(j['on'])),
+        ('Override rate', lambda j: turn(j['off']) if over(j) else NONE),
+        ('Override radius', lambda j: NONE if not over(j) else circle(tightest(j)) if 'curves' in j else DASH),
     ]),
     ('Speed', '', [
         ('Top speed, 13,000 ft', lambda j: fast(j['top'])),
@@ -79,8 +84,8 @@ ROWS = [
         ('Roll rate at 350 kt', lambda j: one(j['roll'], '°/s')),
     ]),
 ]
-HERO = [('Best held turn', lambda j: turn(j['held']['fastest'])), ('Tightest held circle', lambda j: circle(j['held']['tightest'])),
-        ('Hardest turn, limiter off', lambda j: turn(j['off'])), ('Top speed', lambda j: fast(j['top']))]
+HERO = [('Best sustained rate', lambda j: turn(j['held']['fastest'])), ('Best sustained radius', lambda j: circle(j['held']['tightest'])),
+        ('Override rate', lambda j: turn(j['off'])), ('Top speed', lambda j: fast(j['top']))]
 
 
 def table(cols, change=False):
@@ -140,7 +145,7 @@ def chart(jets):
     for _, j, c in jets:
         for t in (j['held']['fastest'], j['held']['tightest']): s.append(f'<circle cx="{X(t["kt"])}" cy="{Y(t["rate"])}" r="7" fill="{c}" stroke="#121a25" stroke-width="3"/>')
     c = jets[0][2] if lone else '#c9d4e0'
-    key = [('Held', f'stroke="{c}" stroke-width="5"')] + ([('Full pull', f'stroke="{c}" stroke-width="3" stroke-opacity=".55"')] if lone else []) + [('Limiter off', f'stroke="{c}" stroke-width="3" stroke-dasharray="3 8"')]
+    key = [('Sustained', f'stroke="{c}" stroke-width="5"')] + ([('Full pull', f'stroke="{c}" stroke-width="3" stroke-opacity=".55"')] if lone else []) + [('Override', f'stroke="{c}" stroke-width="3" stroke-dasharray="3 8"')]
     keys = ''.join(f'<span><svg width="34" height="10"><line x1="3" x2="31" y1="5" y2="5" stroke-linecap="round" {st}/></svg>{k}</span>' for k, st in key)
     return f'<div class="panel"><h3>Turn rate by speed, °/s</h3><div class="key">{keys}</div>' + ''.join(s) + '</svg></div>'
 
@@ -151,7 +156,7 @@ def circles(jets):
     lone = len(jets) == 1
     if lone:
         _, j, c = jets[0]
-        rings = [('Best held turn', j['held']['fastest']['ft'], c, ''), ('Tightest held', j['held']['tightest']['ft'], c, ''), ('Limiter off', j['off']['ft'], c, 'stroke-dasharray="3 8"')]
+        rings = [('Best sustained rate', j['held']['fastest']['ft'], c, ''), ('Best sustained radius', j['held']['tightest']['ft'], c, ''), ('Override', j['off']['ft'], c, 'stroke-dasharray="3 8"')]
     else:
         rings = [(k, j['held']['tightest']['ft'], c, '') for k, j, c in jets] + [(k, j['off']['ft'], c, 'stroke-dasharray="3 8"') for k, j, c in jets]
     most = max(r[1] for r in rings); R = (W - 16) / 2
@@ -161,7 +166,7 @@ def circles(jets):
         s.append(f'<circle cx="{W / 2}" cy="{2 * R + 10 - r}" r="{r:.1f}" fill="{c if lone else "none"}" fill-opacity=".05" stroke="{c}" stroke-width="3.5" stroke-linecap="round" {st}/>')
     unit = 1000 / most * R
     s.append(f'<line x1="{W / 2 - unit / 2}" x2="{W / 2 + unit / 2}" y1="{2 * R + 46}" y2="{2 * R + 46}" stroke="#f1f5fa" stroke-width="3"/><text x="{W / 2}" y="{2 * R + 78}" class="tick" text-anchor="middle">1,000 ft</text></svg>')
-    title, key = ('Turn circles', ['Best held', 'tightest', 'limiter off']) if lone else ('Tightest circles', ['Held', 'limiter off (dotted)'])
+    title, key = ('Turn circles', ['Best rate', 'best radius', 'Override']) if lone else ('Tightest circles', ['Sustained', 'Override (dotted)'])
     return f'<div class="panel"><h3>{title}, to scale</h3><div class="key">{", ".join(key)}</div>' + ''.join(s) + '</div>'
 
 
@@ -180,12 +185,11 @@ i{font-style:normal;color:#93a4b8;font-weight:400;font-size:.72em;margin-left:5p
 .l{color:#c9d4e0;font-size:26px} .v{font-weight:700;font-size:29px;padding:6px 0;white-space:nowrap} .v small{display:block;font-weight:400;font-size:19.5px;color:#93a4b8;letter-spacing:-.01em} .weak{font-weight:500;color:#b3c0ce} .delta{font-size:26px} .same{color:#5f7186;font-weight:400}
 .bot{display:flex;gap:30px;align-items:center;padding:20px 24px;margin-bottom:14px} .bot b{font-size:40px;font-weight:800;white-space:nowrap} .bot .k{color:#93a4b8;font-size:21px} .bot p{font-size:24px;color:#c9d4e0} .bots{display:grid;grid-template-columns:1fr 1fr;gap:14px} .bots .bot{display:block}
 footer{color:#93a4b8;font-size:20px;line-height:1.45;margin-top:18px}
-.pad{padding:22px 24px} .card h3{font-size:32px;font-weight:700} .card h3 span{font-size:23px;font-weight:400;color:#93a4b8;margin-left:12px} .in{padding:0 24px} .legend{font-size:23px;color:#c9d4e0;margin:8px 0 6px} .legend span{margin-right:30px} .legend svg{vertical-align:middle;margin-right:10px} s{display:inline-block;width:20px;height:20px;border-radius:5px;margin-right:10px;vertical-align:-2px}
+.pad{padding:22px 24px} .card h3{font-size:32px;font-weight:700} .card h3 span{font-size:23px;font-weight:400;color:#93a4b8;margin-left:12px} .legend{font-size:23px;color:#c9d4e0;margin:8px 0 6px} .legend span{margin-right:30px} .legend svg{vertical-align:middle;margin-right:10px} s{display:inline-block;width:20px;height:20px;border-radius:5px;margin-right:10px;vertical-align:-2px}
 .bar{display:grid;grid-template-columns:180px 1fr;align-items:start;margin-top:10px} .bar>b{font-size:27px;font-weight:500;line-height:50px} .size{font-size:21px;color:#93a4b8;margin-top:20px} .size b{font-size:34px;color:#f1f5fa;margin-right:14px} .track{position:relative;display:flex;gap:3px;height:50px;margin-bottom:30px;color:#0b0f15;font-weight:800;font-size:31px;line-height:50px} .track .a{background:#4db8ff;border-radius:8px 0 0 8px;padding-left:14px} .track .b{flex:1;background:#ff9f43;border-radius:0 8px 8px 0;text-align:right;padding-right:14px}
 .track u{position:absolute;top:-7px;width:7px;height:64px;margin-left:-3.5px;background:#fff;border:1.5px solid #121a25;border-radius:3px} .track em{position:absolute;top:56px;transform:translateX(-50%);font:400 20px/1.2 Inter,sans-serif;color:#c9d4e0;white-space:nowrap} .foot{font-size:21px;color:#93a4b8;margin-top:8px}
 .jets{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:12px} .jet svg{display:block;margin:-14px auto -12px} .jet h2{font-size:46px;letter-spacing:-.02em;font-weight:800} .jet p{font-size:23px;color:#93a4b8}
 .tape{display:grid;grid-template-columns:1fr 330px 1fr;align-items:center;text-align:center;border-top:1.5px solid #1e2937;min-height:58px} .tape .v{font-size:36px;padding:7px 0} .tape .l{font-size:23px;color:#93a4b8} .tape .v small{font-size:21px} .tape .v small:empty{display:none}
-.faint{fill:#71849b;font-size:18px} .gate{fill:#f1f5fa;font-size:22px;font-weight:600;paint-order:stroke;stroke:#121a25;stroke-width:6px}
 '''
 
 
@@ -215,7 +219,7 @@ def shoot(path, body):
     print(path)
 
 
-HOW = ('Speeds are true airspeed. Held: full burner, no speed or height lost. Gates: what a full pull settles at, started near its speed. Full pull line: the first moments of a pull begun at that speed, so it jumps where the gate changes. Limiter off: stick eased to stay just short of the stall. Thrust to weight is the sea level rating. Measured on the game\'s own flight code.')
+HOW = ('Speeds are true airspeed. Sustained: full burner, no speed or height lost. Gates: what a full pull settles at, started near its speed. Full pull line: the first moments of a pull begun at that speed, so it jumps where the gate changes. Override: stick eased to stay just short of the stall. Thrust to weight is the sea level rating. Measured on the game\'s own flight code.')
 REAL_NOTE = ' Real jet: our flight model set to wind tunnel, NASA and Navy figures, 60% fuel, four missiles, so its turns and speeds are estimates.'
 
 
@@ -244,40 +248,13 @@ def both(path, name, d):
           + f'<div class="panels">{chart(jets)}{circles(jets)}</div><div class="bots">{"".join(bot_card(k, d, COLOR[k], True) for k in NAME)}</div>'
           + table([(NAME[k], d[k], COLOR[k], True) for k in NAME]) + f'<footer>Turns, speed and roll at 13,000 ft unless it says so. {HOW}</footer>')
 
-# ---------------------------------------------------------------- the one page: balance, both jets, EM diagram
-def em(d):
-    """Both jets' energy-maneuverability diagram on one chart: g and radius lines, what each holds, its hardest turn, and its two gates."""
-    W, H, L, B, T, V, top = 1008, 600, 56, 48, 14, 900, 32
-    X = lambda v: L + v / V * (W - L - 16); Y = lambda r: H - B - r / top * (H - B - T)
-    s = [f'<svg width="{W}" height="{H}" viewBox="0 0 {W} {H}"><clipPath id="in"><rect x="{L}" y="{T}" width="{W - L - 16}" height="{H - B - T}"/></clipPath>']
-    for r in range(0, top, 10): s.append(f'<line x1="{L}" x2="{W - 16}" y1="{Y(r)}" y2="{Y(r)}" class="gridline"/><text x="{L - 10}" y="{Y(r) + 7}" class="tick" text-anchor="end">{r}</text>')
-    for v in range(0, V + 1, 100 * (V // 900)): s.append(f'<text x="{X(v)}" y="{H - B + 30}" class="tick" text-anchor="{"end" if v == V else "middle"}">{v}{" kt" if v == V else ""}</text>' if v % 200 == 0 or v == V else '')
-    poly = lambda pts, st: s.append(f'<polyline clip-path="url(#in)" points="{" ".join(f"{X(v):.1f},{Y(r):.1f}" for v, r in pts)}" fill="none" stroke-linejoin="round" stroke-linecap="round" {st}/>')
-    rate = lambda g, kt: 57.2958 * 9.81 * (g * g - 1) ** .5 / (kt / 1.943844)
-    for g in (2, 4, 6, 8, 10, 14):
-        poly([(v, rate(g, v)) for v in range(60, V + 1, 10)], 'stroke="#3a4b60" stroke-width="1.5"')
-        s.append(f'<text x="{W - 22}" y="{Y(rate(g, V)) - 5}" class="faint" text-anchor="end">{g} g</text>')
-    for ft in (1000, 2000, 4000):
-        k = 57.2958 / (ft / 3.28084) / 1.943844  # deg/s a knot
-        poly([(0, 0), (V, k * V)], 'stroke="#3a4b60" stroke-width="1.5" stroke-dasharray="7 7"')
-        v = min(V * .93, (top - 1.6) / k)
-        s.append(f'<text x="{X(v) - 10}" y="{Y(k * v) + 4}" class="faint" text-anchor="end">{ft:,} ft</text>')
-    for k in NAME: poly([p for p in line(d[k]['curves']['off']) if p[0] <= V], f'stroke="{COLOR[k]}" stroke-width="3.5" stroke-dasharray="2 9"')
-    for k in NAME: poly([p for p in line(d[k]['curves']['held']) if p[0] <= V], f'stroke="{COLOR[k]}" stroke-width="6"')
-    for k in NAME:
-        for gate, t in d[k]['settles'].items():
-            x, y = X(t['kt']), Y(t['rate'])
-            s.append(f'<circle cx="{x}" cy="{y}" r="10" fill="{COLOR[k]}" stroke="#121a25" stroke-width="4"/><text x="{x}" y="{y + (36 if k == "radius" else -20)}" class="gate" text-anchor="middle">{gate.capitalize()}</text>')
-    return ''.join(s) + '</svg>'
-
-
+# ---------------------------------------------------------------- the one page: balance and both jets
 TAPE = [
-    ('Best held turn', lambda j: turn(j['held']['fastest'])), ('Tightest held circle', lambda j: circle(j['held']['tightest'])),
-    ('Hardest turn, limiter off', lambda j: turn(j['off'])), ('Top speed', lambda j: fast(j['top'])),
-    ('Full pull, Rate gate', lambda j: (f'{n(j["settles"]["rate"]["kt"])}<i>kt</i>', '', 0)), ('Full pull, Radius gate', lambda j: (f'{n(j["settles"]["radius"]["kt"])}<i>kt</i>', '', 0)),
-    ('G limit / limiter off', lambda j: (f'{j["gOn"]:g} / {round(j["gOff"], 2):g}<i>g</i>', '', 0)),
+    ('Best sustained rate', lambda j: turn(j['held']['fastest'])), ('Best sustained radius', lambda j: circle(j['held']['tightest'])),
+    ('Override rate', lambda j: turn(j['off'])), ('Override radius', lambda j: circle(tightest(j))), ('Top speed', lambda j: fast(j['top'])),
+    ('G limit / Override', lambda j: (f'{j["gOn"]:g} / {round(j["gOff"], 2):g}<i>g</i>', '', 0)),
     ('Thrust to weight, burner / dry', lambda j: (f'{j["burnerRatio"]:.2f} / {j["dryRatio"]:.2f}', '', 0)),
-    ('Weight', lambda j: one(j['weight'], 'lb')), ('Roll rate', lambda j: one(j['roll'], '°/s')),
+    ('Weight', lambda j: one(j['weight'], 'lb')),
 ]
 
 
@@ -305,8 +282,7 @@ def overview(path, name, d):
     shoot(path, f'<header><div><h1>Jets and balance</h1><p>{escape(name)}</p></div></header>'
           f'<section class="card pad"><h3>Balance <span>rate jet\'s share of 100</span></h3><div class="legend">{key}</div>{"".join(bars)}<p class="foot">{escape(note)}</p></section>'
           f'<section class="card pad" style="margin-top:14px"><div class="jets">{jets}</div>{tape}</section>'
-          f'<section class="card" style="margin-top:14px;padding:22px 0 8px"><h3 class="in">EM diagram <span>turn rate (°/s) by speed</span></h3><div class="legend in"><span><svg width="44" height="10"><line x1="4" x2="40" y1="5" y2="5" stroke="#c9d4e0" stroke-width="6" stroke-linecap="round"/></svg>held</span><span><svg width="44" height="10"><line x1="4" x2="40" y1="5" y2="5" stroke="#c9d4e0" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 9"/></svg>limiter off</span><span><svg width="26" height="20"><circle cx="11" cy="10" r="8" fill="#c9d4e0"/></svg>full pull gate</span></div>{em(d)}</section>'
-          f'<footer>Turns, speed and roll at 13,000 ft on full burner, true airspeed, circles by radius. Roll at 350 kt. Two-circle and one-circle: who gains position in those turns.</footer>')
+          f'<footer>Turns and speed at 13,000 ft on full burner, true airspeed. Two-circle and one-circle: who gains position in those turns.</footer>')
 
 
 def main():
