@@ -1,4 +1,4 @@
-# radius-t3 with defence evolved on the shot drill (dodge.py, 15 s after the launch too, v rate-a2). 2v2 v rate-g1, 200 fights from 84000000, none left out: 25.5 +-6.1, radius-t3 16.0 +-5.1. Needs EarlyLock (branch radius-pair-tactics).
+# radius-t3 with defence evolved on the shot drill (dodge.py, 15 s after the launch too, v rate-a2). 2v2 v rate-g1, none left out: 22.0 +-4.7 of 300 fresh (85000000), radius-t3 16.3 +-4.2; with the first 200 (84000000) 23.4 v 16.2 of 500. Needs EarlyLock (branch radius-pair-tactics). Evolving on v rate-g1 itself: 20.7, no gain.
 # radius-x3 whose pair flies the 1v1 numbers (every TXR number = the XR one) and keeps one enemy each (TXR.TeamAssign=10). 2v2 v rx-3t, 303 decided fresh fights from 1230000: 55.1 +-5.6; without TeamAssign 34.8 +-5.4; radius-x3 17.4 +-4.3. 1v1 the same as radius-x3.
 BotAvoidMiss=21
 BotAvoidTime=0.76
