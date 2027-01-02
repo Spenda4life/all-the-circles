@@ -304,3 +304,8 @@ f9-rate-g2-fl104arm    2v2 wins 30±8 (all 30±8), first loss radius 19, missile
 f9-rate-g2-today 1v1 wins 40±9 (all 40±9), first loss radius 41, missile 72% of losses (on rate 51, on radius 38), gun 19:9, SAM 0/120, median 109 s
 f9-rate-g2-fl110arm 1v1 wins 40±9 (all 40±9), first loss radius 41, missile 70% of losses (on rate 51, on radius 35), gun 19:12, SAM 0/120, median 113 s
 f9-rate-g2-fl104arm 1v1 wins 33±9 (all 33±9), first loss radius 34, missile 72% of losses (on rate 61, on radius 28), gun 17:11, SAM 0/120, median 110 s
+B-today                2v2 wins 84±5 (all 84±5), first loss radius 60, missile 75% of losses (on rate 80, on radius 297), gun 81:43, SAM 0/200, median 105 s
+B-mix                  2v2 wins 60±7 (all 60±7), first loss radius 28, missile 58% of losses (on rate 155, on radius 136), gun 94:114, SAM 0/200, median 132 s
+B-fl100feed20          2v2 wins 60±7 (all 60±7), first loss radius 38, missile 84% of losses (on rate 193, on radius 232), gun 58:22, SAM 0/200, median 100 s
+B-today 1v1 wins 70±6 (all 70±6), first loss radius 70, missile 84% of losses (on rate 41, on radius 126), gun 18:14, SAM 0/200, median 146 s
+B-mix 1v1 wins 55±7 (all 55±7), first loss radius 55, missile 68% of losses (on rate 77, on radius 59), gun 14:47, SAM 0/200, median 142 s

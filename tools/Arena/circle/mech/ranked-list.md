@@ -2,7 +2,27 @@
 
 Sim trials only; nothing here is in the game. Numbers are the rate jet's wins out of 100, and the goal is 50. The newest radius jet bots (radius-g5) flew against four sets of rate jet bots, 120 fights each, so one number is give or take 4 to 9.
 
-## Newest count first (about 10:50 UTC): the case for a rule got weaker
+## Lead candidate since about 11:50 UTC: two small changes together
+
+**104 flares a jet (120 now), and a missile fuse that goes live at 1.75 s (0.6 now), for both jets.**
+
+Four missiles cost their target about 105 flares (the radius jet training's count), so 120 outlast all four and 104 don't. Flares alone pull 1v1 down further than 2v2. The fuse lowers 2v2 and, with the newest bots, raises 1v1. Together both land near even.
+
+| Who flew | 2v2 now | both | 1v1 now | both |
+|---|---|---|---|---|
+| The two Gen B sets, rate-g6 v radius-g11 (200 each) | 84 | **60** | 70 | **55** |
+| Four rate jet sets v radius-g9, average of two counts | 73 | **48** | 55 | **46** |
+
+- In 2v2 it helped the radius jet in all nine counts, by 17 to 33 points.
+- **Your flare rule holds, just:** 52 flares, half of 104, take 160 off a missile's lock, and a full lock is 150. That is for a cold jet flying straight with the missile half a mile behind. At 100 flares, half would fall just short (146).
+- **Costs:** no missile kills up close (distances below), and 16 fewer flares to live on.
+- **It doesn't fix the circles:** two-circle 37 and 37, one-circle 31 and 34.
+- **Not known yet:** whether bots trained on it find a way around it. The training threads are on that now. Until then it's a candidate, not advice.
+- A copy to fly is on branch `fewer-flares-late-fuse`. Both numbers are on F1. Of 1,059 tests, one failed because it states the old flare count; updated, it passes.
+
+Also counted for the Gen B pair: 100 flares with the burner rule gives 60 in 2v2 as well (1v1 not run).
+
+## Earlier, about 10:50 UTC: each rule by itself got weaker
 
 After the tables further down were made, stronger bots came in: radius-g8 and rate-g4, which may become Gen B. 120 to 200 fights each.
 
@@ -18,7 +38,7 @@ After the tables further down were made, stronger bots came in: radius-g8 and ra
 
 - **The fuse's effect in 2v2 has shrunk as the bots trained:** 15 points off with radius-g5, 10 with radius-pair-n1 (61 to 51), 7 now, and little or nothing between the two newest. It can now raise the rate jet's 1v1 wins.
 - **The burner rule (20 a second) is the one that evens the newest pair:** 2v2 76 to 52 and 1v1 62 to 43. With rate-g3 and rate-g2 it took 2v2 from 76 to 68 and 43 to 40, and pushed 1v1 too far, 36 to 21 and 45 to 32.
-- **Advice now: put no balance rule in the game yet.** Wait until the bots stop changing, then count both rules once more. Flying the fuse is still worthwhile, to see how it feels.
+- **Advice then, and still: put no balance rule in the game yet.** Wait until the bots stop changing, then count both rules once more. Flying the fuse is still worthwhile, to see how it feels.
 
 The rest of this page is the earlier count, with radius-g5.
 

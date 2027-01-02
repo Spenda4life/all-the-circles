@@ -34,3 +34,5 @@ g5-a1pass rate-g3: wins 66.4 ±7.7, two-circle 41 ±9 of 100 (124), one-circle 1
 g5-a1pass rate-g2: wins 79.2 ±6.6, two-circle 49 ±10 of 100 (104), one-circle 40 ±11 of 100 (83)
 g5-a1pass rate-a1: wins 51.7 ±8.1, two-circle 30 ±7 of 100 (145), one-circle 19 ±7 of 100 (115)
 g5 rate-a1: wins 18.7 ±6.2, two-circle 14 ±6 of 100 (147), one-circle 12 ±7 of 100 (85)
+B-today rate-g6: wins 70.0 ±6.4, two-circle 37 ±6 of 100 (214), one-circle 31 ±8 of 100 (132)
+B-mix rate-g6: wins 53.0 ±6.9, two-circle 37 ±6 of 100 (235), one-circle 34 ±7 of 100 (176)
