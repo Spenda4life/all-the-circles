@@ -3189,3 +3189,16 @@ Protocol 82, replay version 64. Bots are untouched unless `BOT_GATES=1`.
 **Measured** at 13,000 ft, peak roll at 350 kt: 365 to 300°/s with no pull, 259 to 195 in a full pull. Half a roll takes 0.84 s (was 0.75), in a full pull 1.32 (was 1.22). In a full pull at 214 kt and slower nothing changes: there the rudder is the limit, not the computer.
 
 Protocol 83, replay version 65. The radius jet is unchanged (281).
+
+## 2027-01-02: One simple graphics choice, for PCs without a graphics card
+
+**Owner:** "We need a super simple graphics settings for older pcs with no graphics cards".
+
+**Decision (agent's calls).** Graphics: Normal or Simple, one button on the Settings page. What it changes is in docs/design.md.
+- **It replaces "Scenery: full / simpler"**, which was for slow PCs too; whoever had that on gets Simple.
+- **Everything at once, from the next launch.** The renderer can only be chosen before the engine starts, and it is what matters most: old built-in graphics may have no Vulkan, and Normal's shaders are made for it. One restart also keeps the jets and the land from having to rebuild themselves in flight.
+- **A PC without Vulkan gets Simple by itself.** A setting inside a game that runs at one frame a second is no use. A PC with slow built-in graphics that does have Vulkan starts on Normal: newer built-in graphics may manage it, and the game can't tell beforehand.
+- **Smoke, vapour and flares stay**, because they are part of the fight: smoke gives a missile away, vapour shows who is pulling. Asked "can smoke and flares be drawn very basically?", they became flat dots of one colour.
+- **No clouds (owner):** "you can just remove clouds for simple, that's probably better than solid clouds (that seems like a disadvantage)". The agent's first version had solid ones. Online, a Simple player now sees a jet that a cloud hides from a Normal player; nothing in the rules uses clouds.
+
+**Alternatives.** A page of separate settings (he asked for super simple). Lowering the resolution alone: the land's shader and the see-through clouds would still be most of the work.
