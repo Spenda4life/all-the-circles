@@ -1,0 +1,37 @@
+193 numbers
+562 s
+/home/user/all-the-circles/tools/Arena/circle/slope.py:25: RuntimeWarning: Mean of empty slice
+  print(f'{int(some.sum())} SAM endings given to the side ahead, {100 * (lead[some] > 0).mean():.0f}% ours')
+/usr/local/lib/python3.13/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+/home/user/all-the-circles/tools/Arena/circle/slope.py:25: RuntimeWarning: Mean of empty slice
+  print(f'{int(some.sum())} SAM endings given to the side ahead, {100 * (lead[some] > 0).mean():.0f}% ours')
+/usr/local/lib/python3.13/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+0 SAM endings given to the side ahead, nan% ours
+left out 322 of 6000 fights
+2979 seeds; wins 72.7, left +0.454, hits +0.031
+expected gain 9.9 points of the mixed score
+true spread of the slopes 0.021, luck 0.041
+RX.PlanAhead                +5.1 sd  win slope  +4.2 ±1.7 a step      5.856 -> 9.922
+RX.SpeedDef                 -3.2 sd  win slope  -2.7 ±1.7 a step      0.947 -> 0.683
+RX.BurnBelow                -3.0 sd  win slope  -2.7 ±1.7 a step      1.163 -> 0.8567
+RX.Rate.ColdCone            +2.9 sd  win slope  +2.5 ±1.7 a step      4.358 -> 5.869
+RX.SpeedWant                -2.7 sd  win slope  -2.3 ±1.7 a step     0.7031 -> 0.5351
+RX.CashAngle                -2.3 sd  win slope  -2.0 ±1.7 a step       5.01 -> 3.951
+RX.WRange                   +2.3 sd  win slope  +2.0 ±1.7 a step   -0.07487 -> 0.03332
+RX.LagTime                  -2.3 sd  win slope  -1.9 ±1.7 a step      2.304 -> 1.827
+RX.DefAt                    +2.2 sd  win slope  +1.9 ±1.7 a step     0.2756 -> 0.344
+RX.Rate.BreakUp             +2.1 sd  win slope  +1.8 ±1.7 a step        0.4 -> 0.6008
+RX.SpeedOff                 +2.1 sd  win slope  +1.9 ±1.7 a step      1.282 -> 1.599
+RX.Rate.FireAspect          -2.1 sd  win slope  -1.9 ±1.7 a step      134.6 -> 108.4
+rx-3t.txt v foe-a1-bar.txt: 73.3 ±5.1 left out 8 of 300 
+step-0.12.txt v foe-a1-bar.txt: 77.0 ±4.8 left out 9 of 300 
+step-0.24.txt v foe-a1-bar.txt: 78.9 ±4.8 left out 16 of 300 
+rx-3t.txt v radius-a1.txt: 88.2 ±3.7 left out 12 of 300 
+step-0.12.txt v radius-a1.txt: 91.3 ±3.3 left out 13 of 300 
+step-0.24.txt v radius-a1.txt: 87.6 ±3.9 left out 18 of 300 
+
+real	11m33.769s
+user	45m27.880s
+sys	0m1.278s
