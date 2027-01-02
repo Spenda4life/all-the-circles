@@ -1,6 +1,6 @@
 # rule-radius-wide: radius-g11 without its close missile style (no MixRead), for the TRIAL rule only: rate.Flares=104,radius.Flares=104,Missile.ArmTime=1.75. 2v2 as radius-g11.
 # The close missile needs the early arming; under the rule it loses to everyone (g11 quick alone 41, wide alone 69 of 100 v g6, g4, g2, pair-lt; 80 fights each, seeds 136000000).
-# 1v1, wins of 100, 80 fights a foe: the wide pass alone v rate-g6 61, g3 85, g2 86, t3 94 (seeds 144000000). With PreLock 1000 and a no-shot-too-near rule (both worth 0 there) v g6 54, g5 54, g3 81, g2 91,
+# V rate-g6 over five counts, about 440 fights: 53 (47 to 61). 1v1, wins of 100, 80 fights a foe: the wide pass alone v rate-g6 61, g3 85, g2 86, t3 94 (seeds 144000000). With PreLock 1000 and a no-shot-too-near rule (both worth 0 there) v g6 54, g5 54, g3 81, g2 91,
 # pair-lt 83, t3 91, mean 76; radius-g11 on the same seeds 41, 41, 45, 77, 80, 61, mean 57 (143000000).
 # Why: of 900 radius missiles at a rate jet with 30 or more flares left 10 killed; with fewer, 162 of 232. The three first ones take 104 to about 23.
 # No gain on top (v g6 and g4, 70 to 80 fights each): PreLock off, FireNear 800 (900: 41, 1000: 27), no shot that arrives before it arms, FlareFirst, FlareMargin, LooseLock 120/140, PassAngle 45, PassUp 3.5,
