@@ -1,0 +1,35 @@
+187 numbers
+741 s
+0 SAM endings given to the side ahead, nan% ours
+left out 42 of 6000 fights
+3000 seeds; wins 58.6, left +0.172, hits +0.075
+expected gain 27.2 points of the mixed score
+true spread of the slopes 0.039, luck 0.047
+RX.WAngle                   -4.8 sd  win slope  -4.5 ±1.9 a step      22.02 -> 13.58
+RX.PlanBrake                -4.6 sd  win slope  -4.6 ±1.9 a step      2.035 -> 1.281
+RX.PlanAhead                +4.1 sd  win slope  +3.6 ±1.9 a step       9.28 -> 13.95
+RX.RollGain                 -3.8 sd  win slope  -3.6 ±1.9 a step      1.089 -> 0.746
+RX.PlanFirst                -3.7 sd  win slope  -3.4 ±1.9 a step      3.069 -> 2.121
+RX.PlanShot                 -3.1 sd  win slope  -3.1 ±1.9 a step      19.55 -> 14.36
+RX.PursueEven               -3.0 sd  win slope  -2.9 ±1.9 a step   -0.05315 -> -0.323
+RX.TurnGain                 +2.5 sd  win slope  +2.4 ±1.9 a step      2.089 -> 2.674
+RX.PlanFast                 -2.4 sd  win slope  -2.3 ±1.9 a step      0.382 -> 0.2991
+RX.Ahead.GunWide            -2.4 sd  win slope  -2.3 ±1.9 a step      10.83 -> 8.524
+RX.Rate.FightOn             +2.3 sd  win slope  +2.3 ±1.9 a step     0.4193 -> 0.529
+RX.ShotBankTime             -2.2 sd  win slope  -2.1 ±1.9 a step     0.5174 -> 0.4132
+rate-g8.txt v radius-g14.txt: 91.3 ±4.5 left out 0 of 150 
+step-0.08.txt v radius-g14.txt: 89.3 ±5.0 left out 0 of 150 
+step-0.15.txt v radius-g14.txt: 66.7 ±7.6 left out 0 of 150 
+step-0.22.txt v radius-g14.txt: 70.7 ±7.3 left out 0 of 150 
+rate-g8.txt v radius-76.txt: 33.3 ±7.6 left out 0 of 150 
+step-0.08.txt v radius-76.txt: 46.3 ±8.0 left out 1 of 150 
+step-0.15.txt v radius-76.txt: 70.5 ±7.3 left out 1 of 150 
+step-0.22.txt v radius-76.txt: 73.3 ±7.1 left out 0 of 150 
+rate-g8.txt v radius-g9.txt: 65.5 ±7.7 left out 2 of 150 
+step-0.08.txt v radius-g9.txt: 71.3 ±7.3 left out 0 of 150 
+step-0.15.txt v radius-g9.txt: 81.3 ±6.3 left out 0 of 150 
+step-0.22.txt v radius-g9.txt: 78.0 ±6.7 left out 0 of 150 
+
+real	16m42.611s
+user	65m34.688s
+sys	0m2.846s
