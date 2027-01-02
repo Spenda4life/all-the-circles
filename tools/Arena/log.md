@@ -736,3 +736,14 @@ Why (`died`, 40 radius jets shot from behind): for 8 s before, the rate jet come
 
 Trained round 1 (txr-v1.spec, 20 minutes, 18 numbers for speed and defence, half v R22 and half v rate-best-2v2.txt), from circle/txr-bfm2.txt (txr-bfm with r2's 1v1 numbers):
 txr-v1.txt 25.7 v R22 and 23.4 v rate-best-2v2, 226 fights each; txr-bfm2 20.6 of 226 and 17.8 of 246. Together 24.6 ±4.0 v 19.2 ±3.6, seeds 9900000 and 9910000, ARENA_CLEAN=1; 148 and 128 of 600 left out.
+
+## 2027-01-02, radius jet: real BFM, one idea at a time (draws and SAM endings left out)
+Michael: fewer sims, real radius fighter BFM, leave out draws and fights lost to SAMs. Everything v the best trained rate jet unless it says R22; 60 to 100 fights an idea (about +-9), 300 to count.
+- **1v1, settled about even.** r2 (29 numbers, 45 min from r1) won 66 v b3; b4 is the rate jet's answer. On 028733b the rate jet wins 51.6 +-5.8, two-circle 68, one-circle 26.
+- **2v2.** start.txt 16, txr-bfm 22, txr-v1 25, with p1 (numbers for a tail already won) 27.5 v 22.8 on the same 560 fights.
+- Lost or gave nothing in 2v2 here: Override at the pass (NoseOn.cs), turning early to face every attacker (FaceUp.cs), a wagon wheel (Wheel.cs: 1 to 20), SideRange breaks, one enemy each (TeamAssign), seeing the second enemy in the look ahead (TeamSee), missiles sooner, later, together, all on the one short of flares, 1v1 numbers while the second enemy is far (SoloFar), the way in higher or wider, Off*/Def* trained 34 min (23.5 v 24.8), missiles and who to go for trained 17 min.
+- **The first kill decides it** (thread train-txr): ours first 42 times, won 39; theirs first 78, won 0. Two thirds of the losses are to the rate jet we weren't fighting. Hence `ARENA_FIRST=1`.
+- Behind a rate jet: 35 s a fight at 600 to 900 m, just outside the gun, closing at -29 m/s; 388 of 480 chases lost.
+- A missile at a rate jet with under 20 flares left kills 58%, under 40 31%, above that about 2%; a shot costs it 26 flares.
+- **The jets or the pilots:** both pairs in one airframe (TRIAL both=rate, both=radius) the radius pilots win 94 and 97 of 100. Their rate jet rivals trained for their own jet, and a changed jet can flip Matchup to other rules (MATCH_TODAY=1 holds it), so read it as a direction.
+- Jet changes, 100 fights each, WITHOUT MATCH_TODAY, so probably too kind: radius pair's wins 17 today; rate burner -15% 37, rate CD0 +50% 42, radius burner +20% 35, radius lift +15% 51, rate MaxG 8 59, rate lift -15% 43.
