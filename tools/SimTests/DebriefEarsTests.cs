@@ -17,9 +17,13 @@ namespace AllTheCircles.Tests
         private DebriefPlayer _player;
         private DebriefEars _ears;
 
+        [OneTimeTearDown]
+        public void PutTheGunBack() => Tuning.Reset("Gun");
+
         [OneTimeSetUp]
         public void RecordMatch()
         {
+            T.OldGun(); // the seed is picked for a match with gun hits in it
             var start = new MatchStart { Seed = 49, TeamSize = 2, Plan = new[] { -1, 0 }, Tuning = Tuning.ExportShared() };
             var w = MatchSetup.Create(start, Terrain.Shared);
             var rec = new ReplayRecorder(start, w);

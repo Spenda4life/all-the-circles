@@ -58,6 +58,9 @@ namespace AllTheCircles.Tests
 
     internal static class T
     {
+        /// <summary>The gun of 2026-12-30, whose rounds hit all of a jet from the start, for tests of something else that were set up with it. Put back with Tuning.Reset("Gun").</summary>
+        public static void OldGun() => (WeaponDefs.Gun.SpreadRadians, WeaponDefs.Gun.TightSpread, WeaponDefs.Gun.LooseHitScale, WeaponDefs.Gun.AimFrom) = (0.028f, 0.005f, 1f, 0f);
+
         /// <summary>A tick in which the ground radar's beam goes all the way round.</summary>
         public static void Sweep(World w)
         {

@@ -448,7 +448,8 @@ namespace AllTheCircles.Tests
             // 3 of the first 12 pass 400 s, and 43% of 120 such fights end with no kill (docs/decisions.md).
             // And with the narrow cone of then (0.0039 rad; docs/decisions.md, 2026-12-30).
             var g = WeaponDefs.Gun;
-            var (damage, spread, tight) = (g.Damage, g.SpreadRadians, g.TightSpread);
+            var (damage, spread, tight, loose) = (g.Damage, g.SpreadRadians, g.TightSpread, g.LooseHitScale);
+            g.LooseHitScale = 1f; // all of the jet counted then
             g.SpreadRadians = g.TightSpread = 0.0039f;
             WeaponDefs.Gun.Damage = 12.5f;
             try
@@ -459,7 +460,7 @@ namespace AllTheCircles.Tests
                     lengths[i] = w.Time;
                 });
             }
-            finally { (g.Damage, g.SpreadRadians, g.TightSpread) = (damage, spread, tight); }
+            finally { (g.Damage, g.SpreadRadians, g.TightSpread, g.LooseHitScale) = (damage, spread, tight, loose); }
             // 300 s before mid-airs: the bots now pull off head-on gun passes they used to press to the end (#104), and
             // over-pulling bleeds the speed (#116), so about one fight in ten circles past 400 s. This was 12 seeds with one, then
             // two, allowed, which turned on the draw. Over 240 seeds: 20 on main before the lock rework, 22 with it, 18 with the

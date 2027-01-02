@@ -338,47 +338,57 @@ namespace AllTheCircles.Tests
         [Test]
         public void LagCompensationHitsTheJetWhereTheShooterSawIt()
         {
-            var (cross, point) = WhereTheRoundCrosses();
-            float delay = Rewind * SimConfig.Dt;
-            // The shooter saw the target crossing the round's path, but that was Rewind ticks ago: it has flown on 80 m.
-            Assert.That(Hits(point, cross - Rewind, delay, history: true), Is.EqualTo(1), "rewound: a hit where the shooter aimed");
-            Assert.That(Hits(point, cross - Rewind, delay, history: false), Is.Zero, "no history: the server hits on the present, a miss");
-            // The other way round: the target is on the path now, but the shooter saw it 80 m short of it.
-            Assert.That(Hits(point, cross, delay, history: true), Is.Zero, "rewound: the shooter did not lead what it saw");
-            Assert.That(Hits(point, cross, 0f, history: true), Is.EqualTo(1), "a local pilot: no rewind");
-            // Half a tick: the history is read between ticks.
-            Assert.That(Hits(point, cross - Rewind, delay + 0.5f * SimConfig.Dt, history: true), Is.EqualTo(1));
+            T.OldGun(); // all of the jet counts: the rewind is the test
+            try
+            {
+                var (cross, point) = WhereTheRoundCrosses();
+                float delay = Rewind * SimConfig.Dt;
+                // The shooter saw the target crossing the round's path, but that was Rewind ticks ago: it has flown on 80 m.
+                Assert.That(Hits(point, cross - Rewind, delay, history: true), Is.EqualTo(1), "rewound: a hit where the shooter aimed");
+                Assert.That(Hits(point, cross - Rewind, delay, history: false), Is.Zero, "no history: the server hits on the present, a miss");
+                // The other way round: the target is on the path now, but the shooter saw it 80 m short of it.
+                Assert.That(Hits(point, cross, delay, history: true), Is.Zero, "rewound: the shooter did not lead what it saw");
+                Assert.That(Hits(point, cross, 0f, history: true), Is.EqualTo(1), "a local pilot: no rewind");
+                // Half a tick: the history is read between ticks.
+                Assert.That(Hits(point, cross - Rewind, delay + 0.5f * SimConfig.Dt, history: true), Is.EqualTo(1));
+            }
+            finally { Tuning.Reset("Gun"); }
         }
 
         [Test]
         public void LagCompensationRewindsTheJetsAttitudeToo()
         {
-            // The target sits still, nose across the round's path (+X), centred 4 m below it. Wings level it is 3 m tall
-            // seen from the side: the round passes over. Rolled 90° its 11.5 m span stands up into the round's path. It
-            // was rolled when the shooter saw it, Rewind ticks before the round arrives, and is level now.
-            var (cross, point) = WhereTheRoundCrosses();
-            int Shoot(bool history)
+            T.OldGun(); // all of the jet counts: the rewind is the test
+            try
             {
-                var w = GunRange(out var shooter, out var target);
-                shooter.ViewDelay = Rewind * SimConfig.Dt;
-                target.Position = point - new Vector3(0f, 4f, 0f);
-                var h = new PoseHistory(w);
-                if (history) w.History = h;
-                int hits = 0;
-                for (int t = 0; t < 160; t++)
+                // The target sits still, nose across the round's path (+X), centred 4 m below it. Wings level it is 3 m tall
+                // seen from the side: the round passes over. Rolled 90° its 11.5 m span stands up into the round's path. It
+                // was rolled when the shooter saw it, Rewind ticks before the round arrives, and is level now.
+                var (cross, point) = WhereTheRoundCrosses();
+                int Shoot(bool history)
                 {
-                    bool rolled = System.Math.Abs(w.Ticks + 1 - (cross - Rewind)) <= 3; // around the moment it was seen
-                    target.Rotation = SimMath.LookRotation(Vector3.UnitX, rolled ? Vector3.UnitZ : SimMath.Up);
-                    shooter.Input = new ControlInput { FireGun = t == FireTick };
-                    w.Tick(SimConfig.Dt);
-                    h.Record();
-                    foreach (var e in w.Events) if (e.Type == SimEventType.GunHit) hits++;
-                    w.Events.Clear();
+                    var w = GunRange(out var shooter, out var target);
+                    shooter.ViewDelay = Rewind * SimConfig.Dt;
+                    target.Position = point - new Vector3(0f, 4f, 0f);
+                    var h = new PoseHistory(w);
+                    if (history) w.History = h;
+                    int hits = 0;
+                    for (int t = 0; t < 160; t++)
+                    {
+                        bool rolled = System.Math.Abs(w.Ticks + 1 - (cross - Rewind)) <= 3; // around the moment it was seen
+                        target.Rotation = SimMath.LookRotation(Vector3.UnitX, rolled ? Vector3.UnitZ : SimMath.Up);
+                        shooter.Input = new ControlInput { FireGun = t == FireTick };
+                        w.Tick(SimConfig.Dt);
+                        h.Record();
+                        foreach (var e in w.Events) if (e.Type == SimEventType.GunHit) hits++;
+                        w.Events.Clear();
+                    }
+                    return hits;
                 }
-                return hits;
+                Assert.That(Shoot(history: true), Is.EqualTo(1), "rewound: the wing the shooter saw");
+                Assert.That(Shoot(history: false), Is.Zero, "no history: the level jet of now, a miss");
             }
-            Assert.That(Shoot(history: true), Is.EqualTo(1), "rewound: the wing the shooter saw");
-            Assert.That(Shoot(history: false), Is.Zero, "no history: the level jet of now, a miss");
+            finally { Tuning.Reset("Gun"); }
         }
 
         [Test]

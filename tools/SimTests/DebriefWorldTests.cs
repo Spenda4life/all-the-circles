@@ -19,10 +19,14 @@ namespace AllTheCircles.Tests
         private static DebriefWorld _shown;
         private static readonly FlightBody _body = new FlightBody();
 
+        [OneTimeTearDown]
+        public void PutTheGunBack() => Tuning.Reset("Gun");
+
         /// <summary>One seeded 2v2 bot match (it ends with a missile in the air), with jet 0's view written as a person's.</summary>
         [OneTimeSetUp]
         public void RecordMatch()
         {
+            T.OldGun(); // the seed is picked for a match with gun hits in it
             var start = new MatchStart { Seed = 49, TeamSize = 2, Plan = new[] { -1, 0 }, Tuning = Tuning.ShareForMatch() };
             var w = MatchSetup.Create(start, Terrain.Shared);
             var rec = new ReplayRecorder(start, w);
