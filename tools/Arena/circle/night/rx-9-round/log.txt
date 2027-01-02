@@ -1,0 +1,35 @@
+188 numbers
+577 s
+0 SAM endings given to the side ahead, nan% ours
+left out 136 of 6000 fights
+2990 seeds; wins 67.0, left +0.340, hits +0.095
+expected gain 13.1 points of the mixed score
+true spread of the slopes 0.037, luck 0.046
+RX.BurnBelow                -9.3 sd  win slope  -9.0 ±1.9 a step      1.822 -> 1.124
+RX.PlanRange                -3.5 sd  win slope  -3.4 ±1.9 a step       6397 -> 5322
+RX.Rate.BreakUp             +3.3 sd  win slope  +3.2 ±1.9 a step     0.7699 -> 0.9278
+RX.ShotRange                -3.3 sd  win slope  -3.2 ±1.9 a step       1493 -> 1259
+RX.WStay                    +3.0 sd  win slope  +2.9 ±1.9 a step     0.2921 -> 0.3626
+RX.PlanShot                 -2.9 sd  win slope  -2.7 ±1.9 a step      21.65 -> 18.65
+RX.Rate.LateNose            +2.7 sd  win slope  +2.7 ±1.9 a step      1.171 -> 1.35
+RX.WThreat                  +2.5 sd  win slope  +2.4 ±1.9 a step      20.15 -> 23
+RX.PlanAhead                +2.4 sd  win slope  +2.1 ±1.9 a step      8.522 -> 9.657
+RX.Rate.AlertLock           +2.3 sd  win slope  +2.2 ±1.9 a step      71.24 -> 80.28
+RX.RollGain                 -2.1 sd  win slope  -1.9 ±1.9 a step      1.173 -> 1.052
+RX.GunClose                 +2.1 sd  win slope  +2.0 ±1.9 a step      4.472 -> 4.984
+rx-8.txt v radius-76.txt: 26.2 ±7.2 left out 5 of 150 
+step-0.08.txt v radius-76.txt: 52.4 ±8.1 left out 3 of 150 
+step-0.15.txt v radius-76.txt: 71.1 ±7.5 left out 8 of 150 
+step-0.22.txt v radius-76.txt: 85.1 ±5.8 left out 2 of 150 
+rx-8.txt v radius-g5.txt: 79.3 ±6.5 left out 0 of 150 
+step-0.08.txt v radius-g5.txt: 81.3 ±6.3 left out 0 of 150 
+step-0.15.txt v radius-g5.txt: 70.7 ±7.3 left out 0 of 150 
+step-0.22.txt v radius-g5.txt: 60.0 ±7.9 left out 0 of 150 
+rx-8.txt v radius-1v1-1.txt: 38.9 ±8.0 left out 6 of 150 
+step-0.08.txt v radius-1v1-1.txt: 58.5 ±8.0 left out 3 of 150 
+step-0.15.txt v radius-1v1-1.txt: 75.5 ±7.0 left out 3 of 150 
+step-0.22.txt v radius-1v1-1.txt: 87.2 ±5.4 left out 2 of 150 
+
+real	12m36.540s
+user	49m19.741s
+sys	0m2.094s
