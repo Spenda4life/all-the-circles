@@ -18,3 +18,8 @@ Four radius pairs (start + txr-team, start-xr, G20, G15), 200 fights a set, seed
 ## On the gates with the burner fix (BOT_GATES=1)
 Four radius pairs (start-xr, R22, G20, G15), 160 fights a set, seeds 960000000, wins / two-circle / one-circle gains:
 start 86.9 ±5.2 / 56.5 ±3.7 / 39.2; + trx-tail (cold engine) 87.8 ±5.1 / 47.5 / 46.8; + TRX.GateCool 1.3 73.8 ±6.8 / 44.5 / 35.6; GateCool 2 85.6 ±5.4 / 46.1 / 36.3. Neither taken; training starts from start.txt.
+
+TRX-b1 (trx-b1.spec: Tail, Ahead, TailPick and Cash numbers, 57 min, ARENA_GAIN 0.6, ARENA_POS 0.3), six radius pairs, 300 fresh fights a set, seeds 970000000, wins / two-circle / one-circle: start 91.3 ±3.2 / 54.8 ±2.6 / 39.5; TRX-b1 90.3 ±3.3 / 55.1 ±2.5 / 40.9. No gain, not taken: start.txt stays the best rate pair.
+One number at a time on start.txt, 160 fights each, seeds 960000000, four radius pairs (start there 86.9 ±5.2 / 56.5 ±3.7 / 39.2):
+OwnSpeedRate 285 89.4 / 50.6 / 37.8; 380 88.8 / 55.3 / 40.1; OwnHighRate 2000 88.1 / 53.9 / 34.6; TRX.WCircle 1 87.5 / 44.4 / 30.1, 3 86.2 / 38.5 / 32.8; TRX.SpeedWant 1.0 84.4 / 49.2 / 37.8, 1.45 91.9 / 50.6 / 37.7; TRX.WSpeed 5 93.8 ±3.8 / 54.1 / 40.1; TRX.TeamSort 4 88.2 / 50.8 / 38.3; TRX.MergeWant 1 87.5 / 58.1 / 38.7.
+Nothing proven (best of ten, seen once); wanting two circles (WCircle) gives more of them and a smaller share of each.
