@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Stat sheets of the two jets, as pictures, measured on any version of the game.
 
-    python3 tools/StatSheet/sheet.py OUTDIR "0.9.2=v0.9.2"                                     one version: a sheet a jet, and both side by side
+    python3 tools/StatSheet/sheet.py OUTDIR "0.9.2=v0.9.2"                                     one version: overview.png (balance, both jets, EM diagram), a sheet a jet, and both side by side
     python3 tools/StatSheet/sheet.py OUTDIR "0.9.2=v0.9.2" "Heavier radius jet=origin/main"    the same for the last one, and before and after for each jet that changed
 
 A version is the name on the sheet, then = and a git tag, branch or commit, or . for the files as they are here. From 0.9.2 on.
 Needs dotnet, Chrome or Chromium, and Pillow. The numbers come from Program.cs next to this, compiled with that version's sim/;
-numbers.json in OUTDIR has them all. The real jets' column is real.json, made once from the real-jets trial:
+numbers.json in OUTDIR has them all. Balance is fights, not measured here: balance.json has the newest counts. The real jets' column is real.json, made once from the real-jets trial:
     python3 tools/StatSheet/sheet.py --real origin/hold-best-turn
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
@@ -180,6 +180,12 @@ i{font-style:normal;color:#93a4b8;font-weight:400;font-size:.72em;margin-left:5p
 .l{color:#c9d4e0;font-size:26px} .v{font-weight:700;font-size:29px;padding:6px 0;white-space:nowrap} .v small{display:block;font-weight:400;font-size:19.5px;color:#93a4b8;letter-spacing:-.01em} .weak{font-weight:500;color:#b3c0ce} .delta{font-size:26px} .same{color:#5f7186;font-weight:400}
 .bot{display:flex;gap:30px;align-items:center;padding:20px 24px;margin-bottom:14px} .bot b{font-size:40px;font-weight:800;white-space:nowrap} .bot .k{color:#93a4b8;font-size:21px} .bot p{font-size:24px;color:#c9d4e0} .bots{display:grid;grid-template-columns:1fr 1fr;gap:14px} .bots .bot{display:block}
 footer{color:#93a4b8;font-size:20px;line-height:1.45;margin-top:18px}
+.pad{padding:22px 24px} .card h3{font-size:32px;font-weight:700} .card h3 span{font-size:23px;font-weight:400;color:#93a4b8;margin-left:12px} .in{padding:0 24px} .legend{font-size:23px;color:#c9d4e0;margin:8px 0 6px} .legend span{margin-right:30px} .legend svg{vertical-align:middle;margin-right:10px} s{display:inline-block;width:20px;height:20px;border-radius:5px;margin-right:10px;vertical-align:-2px}
+.bar{display:grid;grid-template-columns:180px 1fr;align-items:start;margin-top:10px} .bar>b{font-size:27px;font-weight:500;line-height:50px} .size{font-size:21px;color:#93a4b8;margin-top:20px} .size b{font-size:34px;color:#f1f5fa;margin-right:14px} .track{position:relative;display:flex;gap:3px;height:50px;margin-bottom:30px;color:#0b0f15;font-weight:800;font-size:31px;line-height:50px} .track .a{background:#4db8ff;border-radius:8px 0 0 8px;padding-left:14px} .track .b{flex:1;background:#ff9f43;border-radius:0 8px 8px 0;text-align:right;padding-right:14px}
+.track u{position:absolute;top:-7px;width:7px;height:64px;margin-left:-3.5px;background:#fff;border:1.5px solid #121a25;border-radius:3px} .track em{position:absolute;top:56px;transform:translateX(-50%);font:400 20px/1.2 Inter,sans-serif;color:#c9d4e0;white-space:nowrap} .foot{font-size:21px;color:#93a4b8;margin-top:8px}
+.jets{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:12px} .jet svg{display:block;margin:-14px auto -12px} .jet h2{font-size:46px;letter-spacing:-.02em;font-weight:800} .jet p{font-size:23px;color:#93a4b8}
+.tape{display:grid;grid-template-columns:1fr 330px 1fr;align-items:center;text-align:center;border-top:1.5px solid #1e2937;min-height:58px} .tape .v{font-size:36px;padding:7px 0} .tape .l{font-size:23px;color:#93a4b8} .tape .v small{font-size:21px} .tape .v small:empty{display:none}
+.faint{fill:#71849b;font-size:18px} .gate{fill:#f1f5fa;font-size:22px;font-weight:600;paint-order:stroke;stroke:#121a25;stroke-width:6px}
 '''
 
 
@@ -238,6 +244,64 @@ def both(path, name, d):
           + f'<div class="panels">{chart(jets)}{circles(jets)}</div><div class="bots">{"".join(bot_card(k, d, COLOR[k], True) for k in NAME)}</div>'
           + table([(NAME[k], d[k], COLOR[k], True) for k in NAME]) + f'<footer>Turns, speed and roll at 13,000 ft unless it says so. {HOW}</footer>')
 
+# ---------------------------------------------------------------- the one page: balance, both jets, EM diagram
+def em(d):
+    """Both jets' energy-maneuverability diagram on one chart: g and radius lines, what each holds, its hardest turn, and its two gates."""
+    W, H, L, B, T, V, top = 1008, 600, 56, 48, 14, 900, 32
+    X = lambda v: L + v / V * (W - L - 16); Y = lambda r: H - B - r / top * (H - B - T)
+    s = [f'<svg width="{W}" height="{H}" viewBox="0 0 {W} {H}"><clipPath id="in"><rect x="{L}" y="{T}" width="{W - L - 16}" height="{H - B - T}"/></clipPath>']
+    for r in range(0, top, 10): s.append(f'<line x1="{L}" x2="{W - 16}" y1="{Y(r)}" y2="{Y(r)}" class="gridline"/><text x="{L - 10}" y="{Y(r) + 7}" class="tick" text-anchor="end">{r}</text>')
+    for v in range(0, V + 1, 100 * (V // 900)): s.append(f'<text x="{X(v)}" y="{H - B + 30}" class="tick" text-anchor="{"end" if v == V else "middle"}">{v}{" kt" if v == V else ""}</text>' if v % 200 == 0 or v == V else '')
+    poly = lambda pts, st: s.append(f'<polyline clip-path="url(#in)" points="{" ".join(f"{X(v):.1f},{Y(r):.1f}" for v, r in pts)}" fill="none" stroke-linejoin="round" stroke-linecap="round" {st}/>')
+    rate = lambda g, kt: 57.2958 * 9.81 * (g * g - 1) ** .5 / (kt / 1.943844)
+    for g in (2, 4, 6, 8, 10, 14):
+        poly([(v, rate(g, v)) for v in range(60, V + 1, 10)], 'stroke="#3a4b60" stroke-width="1.5"')
+        s.append(f'<text x="{W - 22}" y="{Y(rate(g, V)) - 5}" class="faint" text-anchor="end">{g} g</text>')
+    for ft in (1000, 2000, 4000):
+        k = 57.2958 / (ft / 3.28084) / 1.943844  # deg/s a knot
+        poly([(0, 0), (V, k * V)], 'stroke="#3a4b60" stroke-width="1.5" stroke-dasharray="7 7"')
+        v = min(V * .93, (top - 1.6) / k)
+        s.append(f'<text x="{X(v) - 10}" y="{Y(k * v) + 4}" class="faint" text-anchor="end">{ft:,} ft</text>')
+    for k in NAME: poly([p for p in line(d[k]['curves']['off']) if p[0] <= V], f'stroke="{COLOR[k]}" stroke-width="3.5" stroke-dasharray="2 9"')
+    for k in NAME: poly([p for p in line(d[k]['curves']['held']) if p[0] <= V], f'stroke="{COLOR[k]}" stroke-width="6"')
+    for k in NAME:
+        for gate, t in d[k]['settles'].items():
+            x, y = X(t['kt']), Y(t['rate'])
+            s.append(f'<circle cx="{x}" cy="{y}" r="10" fill="{COLOR[k]}" stroke="#121a25" stroke-width="4"/><text x="{x}" y="{y + (36 if k == "radius" else -20)}" class="gate" text-anchor="middle">{gate.capitalize()}</text>')
+    return ''.join(s) + '</svg>'
+
+
+TAPE = [
+    ('Best held turn', lambda j: turn(j['held']['fastest'])), ('Tightest held circle', lambda j: circle(j['held']['tightest'])),
+    ('Hardest turn, limiter off', lambda j: turn(j['off'])), ('Top speed', lambda j: fast(j['top'])),
+    ('Full pull, Rate gate', lambda j: (f'{n(j["settles"]["rate"]["kt"])}<i>kt</i>', '', 0)), ('Full pull, Radius gate', lambda j: (f'{n(j["settles"]["radius"]["kt"])}<i>kt</i>', '', 0)),
+    ('G limit / limiter off', lambda j: (f'{j["gOn"]:g} / {round(j["gOff"], 2):g}<i>g</i>', '', 0)),
+    ('Thrust to weight, burner / dry', lambda j: (f'{j["burnerRatio"]:.2f} / {j["dryRatio"]:.2f}', '', 0)),
+    ('Weight', lambda j: one(j['weight'], 'lb')), ('Roll rate', lambda j: one(j['roll'], '°/s')),
+]
+
+
+def overview(path, name, d, ref):
+    b = json.loads((HERE / 'balance.json').read_text())
+    bars = []
+    for g in b['groups']:
+        out = f'{g["left_out"]} draws and SAM endings left out' if g.get('left_out') is not None else 'draws and SAM endings left out'
+        bars.append(f'<div class="size"><b>{g["name"]}</b>{n(g["fights"])} fights, {out}</div>')
+        for r in g['rows']:
+            goal = f'goal {r["goal"]}{"" if r["goal"] == 50 else "+" if r["goal"] > 50 else " or less"}'
+            bars.append(f'<div class="bar"><b>{r["name"]}</b><div class="track"><div class="a" style="width:calc({r["share"]}% - 1.5px)">{r["share"]}</div><div class="b">{100 - r["share"]}</div>'
+                        f'<u style="left:{r["goal"]}%"></u><em style="left:{r["goal"]}%">{goal}</em></div></div>')
+    last = subprocess.run(['git', '-C', ROOT, 'diff', '--quiet', b['jets'], ref, '--', 'sim/flight'], capture_output=True).returncode if ref != '.' else 0
+    note = f'Best bots so far ({b["bots"]["rate"]} v {b["bots"]["radius"]}), {b["date"]}. {b["note"]} Wins are within about {max(g["error"] for g in b["groups"])} either way.' + (' The jets have changed since these fights.' if last else '')
+    key = ''.join(f'<span><s style="background:{COLOR[k]}"></s>{NAME[k]}</span>' for k in NAME)
+    jets = ''.join(f'<div class="jet">{outline(k, COLOR[k], 250)}<h2 style="color:{COLOR[k]}">{NAME[k]}</h2><p>{WHAT[k].split(",")[0]}</p></div>' for k in NAME)
+    tape = ''.join('<div class="tape">' + '<div class="v">{0}<small>{1}</small></div><div class="l">{4}</div><div class="v">{2}<small>{3}</small></div></div>'.format(*get(d['rate'])[:2], *get(d['radius'])[:2], label) for label, get in TAPE)
+    shoot(path, f'<header><div><h1>Jets and balance</h1><p>{escape(name)}</p></div></header>'
+          f'<section class="card pad"><h3>Balance <span>rate jet\'s share of 100</span></h3><div class="legend">{key}</div>{"".join(bars)}<p class="foot">{escape(note)}</p></section>'
+          f'<section class="card pad" style="margin-top:14px"><div class="jets">{jets}</div>{tape}</section>'
+          f'<section class="card" style="margin-top:14px;padding:22px 0 8px"><h3 class="in">EM diagram <span>turn rate (°/s) by speed</span></h3><div class="legend in"><span><svg width="44" height="10"><line x1="4" x2="40" y1="5" y2="5" stroke="#c9d4e0" stroke-width="6" stroke-linecap="round"/></svg>held</span><span><svg width="44" height="10"><line x1="4" x2="40" y1="5" y2="5" stroke="#c9d4e0" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 9"/></svg>limiter off</span><span><svg width="26" height="20"><circle cx="11" cy="10" r="8" fill="#c9d4e0"/></svg>full pull gate</span></div>{em(d)}</section>'
+          f'<footer>Turns, speed and roll at 13,000 ft on full burner, true airspeed, circles by radius. Roll at 350 kt. Two-circle and one-circle: who gains position in those turns.</footer>')
+
 
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == '--real':
@@ -251,6 +315,7 @@ def main():
     name, d = versions[-1]
     for jet in NAME: sheet(out / f'{jet}-jet.png', jet, name, d, real)
     both(out / 'both-jets.png', name, d)
+    overview(out / 'overview.png', name, d, sys.argv[-1].rpartition('=')[2])
     if len(versions) == 2:
         for jet in NAME:
             moved = [(get(versions[0][1][jet])[2], get(d[jet])[2]) for _, _, rows in ROWS for _, get in rows]
