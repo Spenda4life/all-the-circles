@@ -124,6 +124,20 @@ namespace AllTheCircles.Tests
             Assert.That(Math.Abs(b.Alpha), Is.LessThan(b.Frame.ReattachAngle), "the flow is back only far below the critical angle");
         }
 
+        /// <summary>The owner's ask (2027-01-02): no hump and shelf past the peak, and a stalled wing that keeps most of its lift, on one loop that closes.</summary>
+        [Test]
+        public void EachJetsLiftPlotAndItsStallAreOneSmoothLoop([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            var f = AircraftDefs.Get(type).Frame;
+            float Up(float deg) => f.Lift.Steady(deg * Deg);
+            float Back(float deg) => f.CL(new AeroState { Alpha = deg * Deg, Stall = 1f });
+            float peak = f.Lift.CriticalAngle / Deg, lets = f.BreakAngle / Deg, back = f.ReattachAngle / Deg;
+            for (float a = peak + 1f; a <= 50f; a++) Assert.That(Up(a), Is.LessThan(Up(a - 1f) + 1e-4f), $"falls all the way from the peak ({a}°)");
+            Assert.That(Back(lets), Is.InRange(0.55f * Up(lets), 0.8f * Up(lets)), "the stall takes a third of the lift, not most of it");
+            for (float a = back + 3f; a < lets; a++) Assert.That(Back(a), Is.InRange(0.7f, Up(a)), $"below the plot, and never near nothing ({a}°)");
+            Assert.That(Back(back), Is.EqualTo(Up(back)).Within(0.01f), "and back on it where the flow is");
+        }
+
         /// <summary>Goman and Khrabrov's two times: a pull carries its lift past the plot. The jets have both at 0 for now.</summary>
         [Test]
         public void SeparationCanLagThePull()

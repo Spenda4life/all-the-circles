@@ -175,7 +175,7 @@ namespace AllTheCircles.Game
             core.Visible = lit < 0.6f;
             core.Scale = Vector3.One * (1.2f * boost + 5f * flash);
             var light = flame.GetNode<OmniLight3D>("Light");
-            light.Visible = lit < 1f;
+            light.Visible = lit < 1f && !Graphics.Simple;
             light.LightEnergy = (3f * boost + 14f * flash) * (float)GD.RandRange(0.8, 1.1);
         }
 

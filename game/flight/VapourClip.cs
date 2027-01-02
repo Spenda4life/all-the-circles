@@ -44,7 +44,7 @@ namespace AllTheCircles.Game
                 if (a == "--overpull") _overPull = true;
                 if (a == "--launch") _launch = true;
             }
-            GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
+            Graphics.Setup(GetViewport());
             _world = new FlightWorld { Terrain = Terrain.Shared };
             AddChild(_world);
             var def = type == 0 ? AircraftDefs.RateJet : AircraftDefs.RadiusJet;
