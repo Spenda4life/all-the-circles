@@ -16,7 +16,14 @@ for f in files:
     y = np.stack([d[:, 1], d[:, 2], np.tanh((d[:, 3] - d[:, 4]) / 40.0)], 1)
     # both seats of a seed are one draw
     # a draw or a SAM loss is left out (nan)
-    y[np.isnan(d[:, 1])] = np.nan; print(f'left out {int(np.isnan(d[:, 1]).sum())} of {len(d)} fights')
+    # LEAD=1 (2027-01-02): a fight a SAM site ended goes three quarters to the side that had lost fewer jets to the enemy by then; the rate jets run with one left until the sites decide,
+    # and leaving those out hides the lead that was won. SIZE: jets a side.
+    void = np.isnan(d[:, 1])
+    if os.environ.get('LEAD', '1') == '1':
+        lead = np.round(d[:, 2] * int(os.environ.get('SIZE', '1')) - d[:, 6]); some = void & (lead != 0) & (d[:, 6] != 0)
+        y[some, 0] = np.where(lead[some] > 0, .75, .25); y[some, 1] = lead[some] / int(os.environ.get('SIZE', '1')); void &= ~some; d[some, 1] = y[some, 0]
+        print(f'{int(some.sum())} SAM endings given to the side ahead, {100 * (lead[some] > 0).mean():.0f}% ours')
+    y[void] = np.nan; print(f'left out {int(np.isnan(d[:, 1]).sum())} of {len(d)} fights')
     ok = ~np.isnan(d[:, 1]).reshape(-1, 2).all(1); Y.append(np.nanmean(np.stack([y[0::2], y[1::2]])[:, ok], 0)); X.append(((u[0::2] + u[1::2]) / 2)[ok]); foe += list(d[0::2, 0][ok])
 X, Y, foe = np.vstack(X), np.vstack(Y), np.array(foe)
 print(f"{len(X)} seeds; wins {100*Y[:,0].mean():.1f}, left {Y[:,1].mean():+.3f}, hits {Y[:,2].mean():+.3f}")
