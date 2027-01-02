@@ -1,13 +1,13 @@
 {
   "about": "Balance for the one-page picture (sheet.py overview.png): the best trained bots against each other. share is the rate jet's, in %, draws and SAM endings left out; left_out says how many were (null: not known). fights is before leaving any out. goal: 50, over 50 means at least, under 50 at most. Whoever has newer fights replaces the rows, bots, jets and date.",
   "date": "2 January 2027",
-  "jets": "028733b",
+  "jets": "9837296",
   "bots": { "rate": "circle/rate-best.txt", "radius": "circle/radius-best.txt" },
-  "note": "They are stronger than the Hard bots in the game.",
+  "note": "They are stronger than the Hard bots in the game. About a third of these fights were flown before the rate jet's 300°/s roll.",
   "groups": [
-    { "name": "1v1", "fights": 300, "left_out": 13, "error": 6, "rows": [
-      { "name": "Wins", "share": 52, "goal": 50 }, { "name": "Two-circle", "share": 68, "goal": 70 }, { "name": "One-circle", "share": 26, "goal": 30 } ] },
-    { "name": "2v2", "fights": 300, "left_out": 60, "error": 6, "rows": [
-      { "name": "Wins", "share": 75, "goal": 50 }, { "name": "Two-circle", "share": 60, "goal": 70 }, { "name": "One-circle", "share": 45, "goal": 30 } ] }
+    { "name": "1v1", "fights": 600, "left_out": 33, "error": 4, "rows": [
+      { "name": "Wins", "share": 55, "goal": 50 }, { "name": "Two-circle", "share": 68, "goal": 70 }, { "name": "One-circle", "share": 25, "goal": 30 } ] },
+    { "name": "2v2", "fights": 600, "left_out": 134, "error": 4, "rows": [
+      { "name": "Wins", "share": 77, "goal": 50 }, { "name": "Two-circle", "share": 60, "goal": 70 }, { "name": "One-circle", "share": 47, "goal": 30 } ] }
   ]
 }

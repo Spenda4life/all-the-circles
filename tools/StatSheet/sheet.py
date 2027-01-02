@@ -281,7 +281,13 @@ TAPE = [
 ]
 
 
-def overview(path, name, d, ref):
+def moved(jet, a, b):
+    """Whether any number on the sheet differs between two versions."""
+    pairs = [(get(a[jet])[2], get(b[jet])[2]) for _, _, rows in ROWS for _, get in rows]
+    return not all(x == y or (x and y and abs(y / x - 1) < 0.005) for x, y in pairs)
+
+
+def overview(path, name, d):
     b = json.loads((HERE / 'balance.json').read_text())
     bars = []
     for g in b['groups']:
@@ -291,7 +297,7 @@ def overview(path, name, d, ref):
             goal = f'goal {r["goal"]}{"" if r["goal"] == 50 else "+" if r["goal"] > 50 else " or less"}'
             bars.append(f'<div class="bar"><b>{r["name"]}</b><div class="track"><div class="a" style="width:calc({r["share"]}% - 1.5px)">{r["share"]}</div><div class="b">{100 - r["share"]}</div>'
                         f'<u style="left:{r["goal"]}%"></u><em style="left:{r["goal"]}%">{goal}</em></div></div>')
-    last = subprocess.run(['git', '-C', ROOT, 'diff', '--quiet', b['jets'], ref, '--', 'sim/flight'], capture_output=True).returncode if ref != '.' else 0
+    last = any(moved(jet, measure(b['jets']), d) for jet in NAME)
     note = f'Best trained bots, {b["date"]}. {b["note"]} Wins are within about {max(g["error"] for g in b["groups"])} either way.' + (' The jets have changed since these fights.' if last else '')
     key = ''.join(f'<span><s style="background:{COLOR[k]}"></s>{NAME[k]}</span>' for k in NAME)
     jets = ''.join(f'<div class="jet">{outline(k, COLOR[k], 250)}<h2 style="color:{COLOR[k]}">{NAME[k]}</h2><p>{WHAT[k].split(",")[0]}</p></div>' for k in NAME)
@@ -315,12 +321,10 @@ def main():
     name, d = versions[-1]
     for jet in NAME: sheet(out / f'{jet}-jet.png', jet, name, d, real)
     both(out / 'both-jets.png', name, d)
-    overview(out / 'overview.png', name, d, sys.argv[-1].rpartition('=')[2])
+    overview(out / 'overview.png', name, d)
     if len(versions) == 2:
         for jet in NAME:
-            moved = [(get(versions[0][1][jet])[2], get(d[jet])[2]) for _, _, rows in ROWS for _, get in rows]
-            same = all(x == y or (x and y and abs(y / x - 1) < 0.005) for x, y in moved)
-            if same: print(f'{NAME[jet]}: no change')
+            if not moved(jet, versions[0][1], d): print(f'{NAME[jet]}: no change')
             else: compare(out / f'{jet}-jet-before-and-after.png', jet, versions[0], versions[1])
 
 
