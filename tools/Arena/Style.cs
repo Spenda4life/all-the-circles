@@ -23,7 +23,7 @@ namespace AllTheCircles.Arena
                 var gained = new int[3, 2]; var kept = new int[3, 2]; // by turning (one circle, neither, two circles) and by who gained position: rate, radius (PositionGains, as the game's benchmark)
                 var bouts = new List<Bout>();
                 for (int i = 0; i < seeds; i++) Card.Add(bouts, a, foe ?? a, from + i, size, "R"); // each seed from both sides (until 2027-01-01 "RX", which flew the same fight twice: read older errors as 1.4 times as wide)
-                double won = 0; int n = 0; var len = new double[4, 2]; var spent = new double[2]; var speed = new double[2]; int passes = 0; double off = 0, near = 0; var kills = new int[2, 3]; var circ = new double[2, 5]; var by = new SortedDictionary<string, int>(); var times = new List<float>();
+                double won = 0; int n = 0, left = 0; var len = new double[4, 2]; var spent = new double[2]; var speed = new double[2]; int passes = 0; double off = 0, near = 0; var kills = new int[2, 3]; var circ = new double[2, 5]; var by = new SortedDictionary<string, int>(); var times = new List<float>();
                 System.Threading.Tasks.Parallel.For(0, bouts.Count, i =>
                 {
                     var w = Flier.Build(bouts[i], terrain); int rate = bouts[i].J0 == 0 ? 0 : 1;
@@ -33,6 +33,7 @@ namespace AllTheCircles.Arena
                     {
                         w.Tick(SimConfig.Dt);
                         foreach (var e in w.Events) if (e.Type == SimEventType.Kill) mineBy.Add(e.ActorId < 0 ? (e.Text.Contains("collided") ? "mid-air" : "other") : (w.Get(e.ActorId).Team == rate ? "rate " : "radius ") + e.Text[(e.Text.LastIndexOf(' ') + 1)..]);
+                        if (Result.Clean && w.Aircraft.Any(x => !x.Alive && x.DeathCause == World.SamKill)) { lock (len) left++; return; } // ARENA_CLEAN: counts for nobody, its position gains neither
                         foreach (var e in w.Events)
                             if (e.Type == SimEventType.Kill && e.ActorId >= 0 && e.Text.EndsWith("guns"))
                             {
@@ -62,6 +63,7 @@ namespace AllTheCircles.Arena
                         if (pass >= 0f) foreach (var p in pairs) if (p.Jets[0].Alive && p.Jets[1].Alive) p.Gains.Tick(w.Time, p.Jets); else if (over.Add(p.Gains)) p.Gains.Dead(w.Time, p.Jets[0].Alive ? 0 : p.Jets[1].Alive ? 1 : -1);
                         if (w.Ticks % 6 == 0 && size == 1 && d < Advantage.Near && w.Aircraft.All(x => x.Alive)) { t++; if (Advantage.Of(w.Aircraft[0], w.Aircraft[1]) != 0) o++; }
                     }
+                    if (Result.Clean && w.Winner < 0) { lock (len) left++; return; }
                     double mine = w.Winner < 0 ? 0.5 : w.Winner == rate ? 1 : 0;
                     lock (len)
                     {
@@ -76,7 +78,7 @@ namespace AllTheCircles.Arena
                     }
                 });
                 double share = won / n;
-                Console.WriteLine($"{(foe == null ? a.Name + " in every seat" : a.Name + "'s rate jets v " + foe.Name + "'s radius jets")}, {size}v{size}: the rate jet wins {100 * share:0.0} ±{196 * Math.Sqrt(share * (1 - share) / n):0.0} of 100 ({n} fights)");
+                Console.WriteLine($"{(foe == null ? a.Name + " in every seat" : a.Name + "'s rate jets v " + foe.Name + "'s radius jets")}, {size}v{size}: the rate jet wins {100 * share:0.0} ±{196 * Math.Sqrt(share * (1 - share) / n):0.0} of 100 ({n} fights){(Result.Clean ? $", left out {left} (draw or a SAM kill)" : "")}");
                 string Gained(int c, int[,] of = null) { of ??= gained; int all = of[c, 0] + of[c, 1]; double q = (double)of[c, 0] / Math.Max(all, 1); return $"{100 * q:0} ±{196 * Math.Sqrt(q * (1 - q) / Math.Max(all, 1)):0} of 100 ({all})"; }
                 Console.WriteLine($"   position gained by the rate jet: two-circle {Gained(2)}, one-circle {Gained(0)}, neither {Gained(1)}");
                 Console.WriteLine($"   of those held 3 s or more: two-circle {Gained(2, kept)}, one-circle {Gained(0, kept)}");

@@ -159,8 +159,14 @@ namespace AllTheCircles.Arena
         public int[] Behind = new int[2], Side = new int[2], Front = new int[2];
         /// <summary>A training set (Bout.Perch): what it was worth to the attacker, and which team that was; -1: a whole match.</summary>
         public int Attacker = -1; public float Worth;
+        /// <summary>ARENA_CLEAN=1 (Michael, 2027-01-02): fights that end in a draw, or in which a SAM site killed a jet, count for nobody. Always look at how many: a losing bot could hide there by stalling.</summary>
+        public static readonly bool Clean = Environment.GetEnvironmentVariable("ARENA_CLEAN") == "1";
+        public bool Counts => Winner >= 0 && Sams[0] + Sams[1] == 0;
+        public bool Void => Clean && (Winner < 0 || Sams[0] + Sams[1] > 0);
+
         public float Score(int team)
         {
+            if (Void) return 0.5f;
             float s = Plain(team);
             return HitShare > 0f && Size == 1 && Attacker < 0 ? s + HitShare * (0.5f + 0.5f * MathF.Tanh((Hits[team] - Hits[1 - team]) / 25f) - s) : s;
         }
@@ -269,6 +275,7 @@ namespace AllTheCircles.Arena
                     else r.Crashes[down]++;
                 }
                 w.Events.Clear();
+                if (Result.Clean && r.Sams[0] + r.Sams[1] > 0) break; // counts for nobody from here
                 if (hash && w.Ticks % 60 == 0) foreach (var a in w.Aircraft) r.Hash = (r.Hash ^ BitConverter.SingleToUInt32Bits(a.Position.X) ^ ((ulong)BitConverter.SingleToUInt32Bits(a.Position.Y) << 20)) * 1099511628211UL;
             }
             if (pairs != null) foreach (var p in pairs) foreach (var g in p.Gains.Gains) if (g.Kind == Result.GainKind) r.TwoCircle[p.Jets[g.Jet].Team]++;

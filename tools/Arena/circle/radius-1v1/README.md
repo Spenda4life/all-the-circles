@@ -1,3 +1,19 @@
+# Radius jet, 1v1, clean counts (draws and SAM kills left out, `ARENA_CLEAN=1`, `sc.sh`), 2027-01-02
+
+| Radius jet | v the trained rate jet (rate-1v1 b3.txt), 300 fights from 1010000000 | v R22, 200 from 1011000000 |
+|---|---|---|
+| r1 | 40.5 +-5.8, 21 left out | 45.8 +-8.6, 69 left out |
+| **r2** | **66.3 +-5.7**, 36 left out | 57.1 +-10.2, **109 left out** |
+
+r2 = r1 and 29 more numbers, 30 minutes (`r2.spec`): gun range, closing, cutting across, missiles. R22 stalls with everybody; b3 doesn't.
+
+Moves tried on r2 v b3, 100 fights a row, same seeds (r2 62.9 +-10):
+- Lead turn by the merge planner from the first pass: advice 60, strong advice 53, flown as planned 49, with 25 deg offset 47, slower in 54. No gain.
+- Lead turn as its own move (`LeadTurn.cs`, `LeadTime`, off at 0: pass them to one side, start the hard turn 1 to 2 s before the pass), first pass only, same 100 fights: toward them 59 (1 s), 53 (2 s), limiter off 60; away, for one circle, 54, limiter off 57; 600 m aside 57; nose low 48, nose high 60. At every pass 19 (53 head-on deaths) and 53. No gain. With it off the 100 fights are the same.
+- Lag: fly to a place behind on their circle (`PlanTrail`) 60 at 400 m and 54 at 700 m; `LagTime` 2.5 54. No gain.
+- Make it overshoot (barrel rolls, idle and brake with them behind; slow break): 66 and 62; on 300 fights 62.3 and 61.6 v 66.3. Fewer deaths from behind, no more wins. Dropped.
+- Looking 10 s ahead: 40. One circle as a habit (`WCircle` -1.5): 62.
+
 # Radius jet, 1v1 (XR), on the fixed gates (`BOT_GATES=1`, d1be96e)
 
 V the fixed R22, fresh seeds from 990000000, 400 fights each: start.txt 23.9 +-4.2 (20.2 +-3.2 of 600 elsewhere), **r1.txt 42.1 +-4.8**. SAM sites ended 131 of r1's 400, evenly (65:66); median fight 446 s, was 356.

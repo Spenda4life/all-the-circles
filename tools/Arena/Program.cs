@@ -95,6 +95,7 @@ switch (a[0])
         for (int i = 0; i < list.Count; i += 2) AllTheCircles.Arena.Trace.Fly(list[i], terrain, every);
         break;
     }
+    case "died": Died.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 50, from, jets, terrain); break; // A B: A's jets shot from behind, the seconds before (Died.cs)
     case "firstkill": // A B --jets X --from SEED --seeds N [every s] [last s]: the seconds before the first kill of a 2v2 (Trace.cs)
     {
         var list = new List<Bout>(); for (int i = 0; i < Math.Max(seeds, 1); i++) Card.Add(list, Entrant.Parse(a[1]), Entrant.Parse(a[2]), from + i, 2, jets ?? "X");

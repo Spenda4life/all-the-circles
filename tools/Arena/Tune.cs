@@ -92,9 +92,9 @@ namespace AllTheCircles.Arena
                 {
                     var r = Flier.FlyAll(bouts, terrain, threads);
                     var sum = new double[people]; var cnt = new int[people];
-                    for (int i = 0; i < r.Length; i++) { sum[of[i]] += r[i].Score(side == null ? i % 2 : side[i]); cnt[of[i]]++; }
+                    for (int i = 0; i < r.Length; i++) if (!r[i].Void) { sum[of[i]] += r[i].Score(side == null ? i % 2 : side[i]); cnt[of[i]]++; }
                     // Outside the bounds costs a little, so the mean comes back in.
-                    var score = Enumerable.Range(0, people).Select(k => sum[k] / cnt[k] - 0.1 * u[k].Sum(v => v < 0 ? -v : v > 1 ? v - 1 : 0)).ToArray();
+                    var score = Enumerable.Range(0, people).Select(k => sum[k] / Math.Max(cnt[k], 1) - 0.1 * u[k].Sum(v => v < 0 ? -v : v > 1 ? v - 1 : 0)).ToArray();
                     var order = Enumerable.Range(0, people).OrderByDescending(k => score[k]).ToArray();
                     var dz = new double[n];
                     for (int i = 0; i < n; i++) for (int m = 0; m < mu; m++) dz[i] += w[m] * z[order[m]][i];
@@ -111,7 +111,7 @@ namespace AllTheCircles.Arena
                         C[i] = Math.Max(1e-4, (1 - c1 - cmu) * C[i] + c1 * (pc[i] * pc[i] + (hs ? 0 : cc * (2 - cc) * C[i])) + cmu * rank);
                     }
                     sigma = Math.Clamp(sigma * Math.Exp(cs / ds * (len / chi - 1)), 0.01, 0.4);
-                    string line = $"round {round + 1,3}  {clock.Elapsed.TotalMinutes,5:0.0} min  mean {100 * score.Average(),5:0.0}%  best half {100 * order.Take(mu).Average(k => score[k]),5:0.0}%  step {sigma:0.000}  ({r.Length} fights)";
+                    string line = $"round {round + 1,3}  {clock.Elapsed.TotalMinutes,5:0.0} min  mean {100 * score.Average(),5:0.0}%  best half {100 * order.Take(mu).Average(k => score[k]),5:0.0}%  step {sigma:0.000}  ({r.Length} fights{(Result.Clean ? $", {r.Count(x => x.Void)} left out" : "")})";
                     Console.WriteLine(line); Console.Out.Flush();
                     Save(line);
                 }

@@ -236,7 +236,9 @@ namespace AllTheCircles.Gens.P12
             if (Cfg.AimHelpOff > 0f) { me.GunLock = 0f; me.GunLockId = -1; } // before this tick's rounds; the game starts it again from nothing
             var target = PickTarget(w, me) ?? Tally(w);
             if (_team && target != null && w.Airfield == null) target = Chaser(w, me, target) ?? target;
+            if (target != null && w.Airfield == null) target = Attacker(w, me, target) ?? target;
             if (_team && w.Airfield == null) WatchChase(w, me, target);
+            if (w.Airfield == null && target != null && (_against ?? Cfg).BreakAt > 0f) target = BreakInto(w, me, target, _against ?? Cfg) ?? target;
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null)
             {
@@ -247,6 +249,7 @@ namespace AllTheCircles.Gens.P12
             Cfg.Now = _against ?? Cfg;
             bool fast = Cfg.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
             if (Cfg.Now.Tail != null && (OnTail(me, target) || Cfg.Now.TailAny > 0f && _team && AnyOnTail(w, me))) Cfg.Now = Cfg.Now.Tail;
+            else if (_team && (Cfg.Now.Pin != null || Cfg.Now.Free != null) && Paired(w, me, target) is int part && part != 0 && (part > 0 ? Cfg.Now.Pin : Cfg.Now.Free) is Cfg mine) Cfg.Now = mine;
             else if (Cfg.Now.Ahead != null && !(Cfg.Now.AheadUntil > 0f && w.Time > Cfg.Now.AheadUntil) && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead;
             else if (fast) Cfg.Now = Cfg.Now.Fast;
             Level = Cfg.Now.Level;
@@ -709,6 +712,8 @@ namespace AllTheCircles.Gens.P12
             float offNose = SimMath.Angle(me.Forward, to);
             bool behind = Vector3.Dot(target.Forward, dir) > 0.4f;
             float best = me.BestTurnSpeed;
+            if (Cfg.Now.HoldOut > 0f && HoldsOut(w, me, target, d, dir, ref speed, ref burner, ref maxG, out Vector3 outside)) return outside;
+            if (_breaking && target.Id == _breakFoe) return BreakWay(me, dir, ref speed, ref burner, ref maxG);
             // What this jet has over that one (tactics only; the classic yardstick fights every jet the same).
             var edge = Style.Tactics ? Matchup.Of(me, target) : Matchup.Even;
             if (Style.Slash) edge = new Matchup(edge.Turn, edge.Speed, true, edge.Ripple);
@@ -783,6 +788,13 @@ namespace AllTheCircles.Gens.P12
             }
 
             if (DodgeOther(w, me, target, lead, out Vector3 duck)) { maxG = me.Body.Fbw.MaxG; speed = best; burner = me.Speed < best; return duck; }
+            if (_facing && target.Id == _faceFoe)
+            {
+                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = true; _over = me.Speed > best * Cfg.Now.FaceOver && _dark < Cfg.Now.DarkMost;
+                Vector3 fwd = SimMath.SafeNormalize(me.Velocity, me.Forward), over = dir - fwd * Vector3.Dot(dir, fwd);
+                over = SimMath.SafeNormalize(over.Length() < 0.1f ? me.Up - fwd * Vector3.Dot(me.Up, fwd) : over, me.Up);
+                return SimMath.Angle(me.Forward, dir) > 1.2f ? SimMath.SafeNormalize(over + fwd * 0.3f, over) : dir;
+            }
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
             if (Cfg.Now.SideRange > 0f && SideBreak(w, me, target, lead, out Vector3 broke)) { speed = best * Cfg.Now.SideSpeed; burner = me.Speed < speed; maxG = me.Body.Fbw.MaxG; return broke; }
             if (Cfg.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }
@@ -798,6 +810,17 @@ namespace AllTheCircles.Gens.P12
                 speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG;
                 if (Cfg.Now.CutOver > 0f && me.Speed > best * Cfg.Now.CutFloor && _dark < Cfg.Now.DarkMost && SimMath.Angle(me.Forward, across) > Cfg.Now.CutOver * SimMath.Deg2Rad) _over = true;
                 return across;
+            }
+            if (Cfg.Now.NoseFor > 0f && NoseOn(w, me, target, d, dir, closing, best, out Vector3 first))
+            {
+                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = true; _over = me.Speed > best * Cfg.Now.NoseFloor && _dark < Cfg.Now.DarkMost;
+                return first;
+            }
+            if (Cfg.Now.LeadTime > 0f && LeadTurn(w, me, target, d, dir, closing, out Vector3 led))
+            {
+                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG;
+                if (_leadTurnAt >= 0f && Cfg.Now.LeadOver > 0f && me.Speed > best * Cfg.Now.LeadOver && _dark < Cfg.Now.DarkMost) _over = true;
+                return led;
             }
             if (Cfg.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, Cfg.Now, out Vector3 turn, out bool pulls, out bool holds))
             {
