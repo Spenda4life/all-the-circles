@@ -12,10 +12,10 @@ namespace AllTheCircles.Arena
     static class Shots
     {
         sealed class Shot { public int Side, Id; public float Lock, D, Tail, Nose, Heat, Speed, TSpeed, Alt, T0, Off0, Off5 = float.NaN; public int Jet, TJet, Flares, Used, N; public string End = "flying"; public float T1; }
-        public static void Run(Entrant a, Entrant b, int seeds, int from, string file, Terrain terrain)
+        public static void Run(Entrant a, Entrant b, int seeds, int from, string file, Terrain terrain, string jets = null)
         {
             var bouts = new List<Bout>();
-            for (int i = 0; i < seeds; i++) Card.Add(bouts, a, b, from + i, 1);
+            for (int i = 0; i < seeds; i++) Card.Add(bouts, a, b, from + i, 1, jets);
             var lines = new string[bouts.Count];
             System.Threading.Tasks.Parallel.For(0, bouts.Count, i => lines[i] = One(bouts[i], i, terrain));
             File.WriteAllText(file, "fight,side,jet,tjet,n,t,lock,d,tail,nose,heat,speed,tspeed,alt,flares,used,time,off0,off5,end\n" + string.Concat(lines));

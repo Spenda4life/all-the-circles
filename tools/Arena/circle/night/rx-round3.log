@@ -1,0 +1,34 @@
+190 numbers
+716 s
+/home/user/all-the-circles/tools/Arena/circle/slope.py:25: RuntimeWarning: Mean of empty slice
+  print(f'{int(some.sum())} SAM endings given to the side ahead, {100 * (lead[some] > 0).mean():.0f}% ours')
+/usr/local/lib/python3.13/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+/home/user/all-the-circles/tools/Arena/circle/slope.py:25: RuntimeWarning: Mean of empty slice
+  print(f'{int(some.sum())} SAM endings given to the side ahead, {100 * (lead[some] > 0).mean():.0f}% ours')
+/usr/local/lib/python3.13/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+0 SAM endings given to the side ahead, nan% ours
+left out 662 of 6000 fights
+2914 seeds; wins 56.5, left +0.130, hits +0.073
+expected gain 29.4 points of the mixed score
+true spread of the slopes 0.063, luck 0.048
+RX.BurnBelow               -13.0 sd  win slope -12.9 ±1.9 a step      1.514 -> 0.8934
+RX.PlanAhead                +8.3 sd  win slope  +8.1 ±2.0 a step      4.949 -> 6.929
+RX.PlanFirst                -5.0 sd  win slope  -5.1 ±1.9 a step      2.757 -> 2.248
+RX.WAngle                   +4.5 sd  win slope  +4.7 ±1.9 a step      23.96 -> 28.81
+RX.WEnergy                  -3.4 sd  win slope  -3.6 ±1.9 a step      6.438 -> 5.6
+RX.SpeedWant                -3.4 sd  win slope  -3.4 ±1.9 a step     0.7533 -> 0.6563
+RX.PlanNear                 +3.1 sd  win slope  +3.1 ±1.9 a step       1828 -> 2070
+RX.PlanWary                 +2.4 sd  win slope  +2.3 ±2.0 a step     0.6278 -> 0.6917
+RX.PlanFade                 +2.4 sd  win slope  +2.4 ±1.9 a step      3.543 -> 3.9
+RX.UpFastOff                +2.3 sd  win slope  +2.3 ±1.9 a step     0.2715 -> 0.3574
+RX.CloseTime                +2.3 sd  win slope  +2.4 ±2.0 a step      1.461 -> 1.605
+RX.ShotGain                 -2.3 sd  win slope  -2.2 ±1.9 a step      3.329 -> 3.036
+rx-3start.txt v radius-a1.txt: 76.6 ±4.9 left out 10 of 300 
+step-0.12.txt v radius-a1.txt: 82.4 ±4.4 left out 10 of 300 
+step-0.24.txt v radius-a1.txt: 77.9 ±4.8 left out 15 of 300 
+
+real	13m18.838s
+user	52m27.858s
+sys	0m0.910s
