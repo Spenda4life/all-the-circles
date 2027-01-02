@@ -269,7 +269,7 @@ void fragment() {
             if (Lab.ShowHelp && !Lab.Paused)
                 Text(R(0, 16 * s, W, 60 * s),
                     $"<b>{Keybinds.FlyStickName}</b> fly · <b>{Keybinds.LookStickName}</b> look · <b>{Keybinds.ThrottleName}</b> power, then burner · <b>{P(Bind.TestReset)}</b> restart · <b>{P(Bind.Pause)}</b> menu\n" +
-                    "<size=" + px(12) + $"><color=#c0d0c8>Keyboard: {K(Bind.PitchDown)}{K(Bind.RollLeft)}{K(Bind.PitchUp)}{K(Bind.RollRight)} ({K(Bind.LimiterOff)} or {P(Bind.LimiterOff)}: limiter off), {K(Bind.Burner)} burner, {K(Bind.SlowDown)} or {P(Bind.SlowDown)} slow down{(Keybinds.MouseLook ? ", mouse look" : "")} · {K(Bind.TestHelp)} or {P(Bind.TestHelp)} hides this · {K(Bind.TestInvert)} or {P(Bind.TestInvert)} inverts pitch · {K(Bind.DevMenu)} or {P(Bind.DevMenu)}: sliders · {K(Bind.TestData)}: data</color></size>", small.Centered());
+                    "<size=" + px(12) + $"><color=#c0d0c8>Keyboard: {K(Bind.PitchDown)}{K(Bind.RollLeft)}{K(Bind.PitchUp)}{K(Bind.RollRight)} ({K(Bind.LimiterOff)} or {P(Bind.LimiterOff)}: override), {K(Bind.Burner)} burner, {K(Bind.SlowDown)} or {P(Bind.SlowDown)} slow down{(Keybinds.MouseLook ? ", mouse look" : "")} · {K(Bind.TestHelp)} or {P(Bind.TestHelp)} hides this · {K(Bind.TestInvert)} or {P(Bind.TestInvert)} inverts pitch · {K(Bind.DevMenu)} or {P(Bind.DevMenu)}: sliders · {K(Bind.TestData)}: data</color></size>", small.Centered());
             if (Lab.Message != null && Time.GetTicksMsec() / 1000.0 < Lab.MessageUntil)
                 Text(R(0, H * 0.28f, W, 40 * s), Lab.Message, mid);
         }
