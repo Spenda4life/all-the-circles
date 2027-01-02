@@ -256,7 +256,7 @@ namespace AllTheCircles.Gens.P12
             if (_team && w.Airfield == null) WatchChase(w, me, target);
             if (w.Airfield == null && target != null && (_against ?? Cfg).BreakAt > 0f) target = BreakInto(w, me, target, _against ?? Cfg) ?? target;
             _onto = target?.Id ?? -1;
-            if (Other != null && !_team && target != null) ReadRun(me, target);
+            if (Other != null && (!_team || RunTeam != 0f) && target != null) ReadRun(w, me, target);
             if (Cfg.For != null && target != null)
             {
                 int pair = (me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0);
