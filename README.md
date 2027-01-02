@@ -45,6 +45,8 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 ### Flight test
 **Flight test** on the Settings page (Esc menu), or `godot --path . -- --flight`: one jet, no combat: the rate jet, or the radius jet with `--radius` or from the pause menu. `--gorge` starts it in the river gorge with the frame rate showing. F1 there has every number of both jets, five pages each, applied as you fly.
 
+**Older PCs.** Settings (Esc menu) has one choice, **Graphics: Normal** or **Simple (for older PCs)**, for a PC without a graphics card; the button beside it restarts the game with it. Simple needs OpenGL 3.3 and no Vulkan, and a PC without Vulkan gets it by itself. It looks plainer and plays the same, also online with friends on Normal. `-- --graphics=simple` tries it for one run.
+
 **Jet looks.** `--jetstyle=classic` draws the jets' plain look (lighter on slow machines); `--jetshow --shot=DIR` flies both jets past set cameras and saves a picture of each, then quits; `--vapourclip=DIR` (with `--fixed-fps 25` before the `--`) films a hard turn frame by frame, `--view=chase|close|front|far|above|below`, `--jet=0|1`, `--overpull` for a stall, or with `--launch` two missile launches (views `side`, `under` and `wing` as well) (`--ortho` for plan, side and front views, `--only=TEXT` for just the pictures with that in their name). The two jets come from `game/models/*.jet`, made from STL files by `tools/JetModels/build.py`.
 
 **River clip.** `--riverclip=DIR` flies a jet down the river gorge and saves every frame (`game/flight/RiverClip.cs` lists its options).
@@ -139,6 +141,7 @@ tools/
   Release.ps1      Cuts a release: Godot export, smoke test, Inno Setup installer (installer/AllTheCircles.iss), GitHub Release.
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
+  StatSheet/       The standard picture of a version: balance and both jets' numbers side by side, and a sheet for each jet.
   NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic; gun hits with and without lag compensation.
   SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
   feedback-relay/  The Cloudflare Worker that turns "Send feedback" notes into GitHub issues, and how to set it up.
@@ -162,6 +165,13 @@ dotnet run -c Release --project tools/BalanceHarness -- 40 --json after.json    
 dotnet run -c Release --project tools/BalanceHarness -- --compare before.json after.json  # what moved, as a Markdown table
 dotnet run -c Release --project tools/BalanceHarness -- --determinism                   # same seeds twice: identical or exit 1
 ```
+
+```bash
+python3 tools/StatSheet/sheet.py /tmp/sheets "0.9.3=v0.9.3"                  # overview.png is the standard picture; needs Chrome or Chromium, and Pillow
+python3 tools/StatSheet/sheet.py /tmp/sheets "0.9.3=v0.9.3" "New jets=."     # two versions: before and after as well
+```
+
+The jets are measured on that version's own `sim/`. The balance is not: it comes from `tools/StatSheet/balance.json`, which whoever counts new bot fights updates (500 decided fights each for 1v1 and 2v2).
 
 ```bash
 dotnet run -c Release --project tools/NetTest -- 10   # matches per link (optional team size after); CRASHES=1 lists crashes

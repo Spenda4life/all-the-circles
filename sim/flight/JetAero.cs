@@ -19,7 +19,7 @@ namespace AllTheCircles.Sim.Flight
             {
                 Slope = 3.6f, SeparatedLift = 0.315f,
                 // 12, 16, 18, 20, 22, 24, 26, 28, 30, 35, 40 and 50 degrees
-                Points = new[] { 0.7537f, 1.0032f, 1.1247f, 1.2378f, 1.3275f, 1.3680f, 1.3202f, 1.2008f, 1.0866f, 1.0095f, 1.0370f, 1.0341f },
+                Points = new[] { 0.7537f, 1.0032f, 1.1247f, 1.2378f, 1.3200f, 1.3680f, 1.3800f, 1.3550f, 1.3080f, 1.1600f, 1.0300f, 0.8800f },
             },
             CLq = 0f, CLde = 0f,
             // Mass and size (kg, m, kg m²)
@@ -53,8 +53,8 @@ namespace AllTheCircles.Sim.Flight
 
         public static FlyByWire RateJetComputer() => new FlyByWire
         {
-            MaxG = 9.5f, MinG = -3f, PullShare = 0.75f, MaxAlpha = 0.42f, WorkAlpha = 0.42f, MinAlpha = -0.17f, StallWarnAlpha = 0.367f, OverAlpha = 1.22f, OverG = 1.5f,
-            RollRate = 6.37f, PastLimitRate = 0.13f, PitchSharpness = 5.5f, RateSharpness = 14f, PitchBrakeShare = 0.5f, SharpFrom = 20f, SlowSharpness = 0.35f,
+            MaxG = 9.5f, MinG = -3f, PullShare = 0.6923f, MaxAlpha = 0.42f, WorkAlpha = 0.42f, MinAlpha = -0.17f, StallWarnAlpha = 0.367f, OverAlpha = 1.22f, OverG = 12f / 9.5f,
+            RollRate = 5.24f, PastLimitRate = 0.13f, PitchSharpness = 5.5f, RateSharpness = 14f, PitchBrakeShare = 0.5f, SharpFrom = 20f, SlowSharpness = 0.35f,
             RollSharpness = 9f, SlipSharpness = 3.2f, StallControl = 1f, StickExpo = 1.6f, StickSmoothing = 0.045f,
             SlipCorrectionRate = 0.3f, YawBrakeShare = 0.5f, RudderShare = 0.75f, MinRollAccel = 1.5f, MinCoupledRoll = 0.7f,
             CouplingShare = 0.5f, MinRollPull = 0.3f, YawFadeQ = 500f, LevelStrength = 1.2f, LevelMaxBank = 0.75f,

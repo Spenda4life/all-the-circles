@@ -20,6 +20,7 @@ dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarn
 dotnet run -c Release --project tools/BalanceHarness -- levels 200     # bot levels (Easy, Medium, Hard) against each other (LevelsRun.cs)
 dotnet run -c Release --project tools/BalanceHarness -- airfield 100   # attack and defend in two rounds, Hard bots: who wins, how it ends, what hit the base (AirfieldRun.cs)
 dotnet run -c Release --project tools/BalanceHarness -- defeats out [tuning.txt]  # what it takes to beat a missile with no flares, as pictures (Defeats.cs)
+python3 tools/StatSheet/sheet.py OUTDIR "0.9.3=v0.9.3" "New name=."   # the standard picture, overview.png: balance (balance.json) and both jets; also a sheet a jet, and before and after (sheet.py)
 dotnet run -c Release --project tools/NetTest -- 10            # matches through simulated links: input delay, position error
 dotnet run -c Release --project tools/SoundLab                 # generated sounds to tools/SoundLab/out as WAV
 ```
@@ -38,7 +39,7 @@ dotnet run -c Release --project tools/BalanceHarness -- 20 --json /tmp/after.jso
 dotnet run -c Release --project tools/BalanceHarness -- --compare /tmp/before.json /tmp/after.json
 ```
 
-**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. A PR that touches `game/` or `sim/net` also runs `tools/smoke-online.sh` (needs Godot: downloaded once on Linux, `GODOT=` the `_console.exe` on Windows) and pastes its last lines and exit code. A change to `tools/feedback-relay/` runs `node --test` there. All five projects (the game, SimTests, BalanceHarness, NetTest, SoundLab) treat warnings as errors and build with 0 warnings, so a new warning fails the build; fix it rather than suppress it. For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR; if it could shift strategy, rerun `plans` and update docs/strategy.md (the goal is a rock-paper-scissors between plans).
+**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. A PR that touches `game/` or `sim/net` also runs `tools/smoke-online.sh` (needs Godot: downloaded once on Linux, `GODOT=` the `_console.exe` on Windows) and pastes its last lines and exit code. A change to `tools/feedback-relay/` runs `node --test` there. All six projects (the game, SimTests, BalanceHarness, NetTest, SoundLab, StatSheet) treat warnings as errors and build with 0 warnings, so a new warning fails the build; fix it rather than suppress it. For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR; if it could shift strategy, rerun `plans` and update docs/strategy.md (the goal is a rock-paper-scissors between plans).
 
 ## Architecture rules
 

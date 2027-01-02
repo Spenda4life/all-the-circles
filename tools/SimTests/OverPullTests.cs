@@ -84,10 +84,10 @@ namespace AllTheCircles.Tests
             }
             var on = Go(false, out float limitG);
             var off = Go(true, out float overG);
-            float max = AircraftDefs.Get(type).Fbw.MaxG;
+            float max = AircraftDefs.Get(type).Fbw.MaxG, times = AircraftDefs.Get(type).Fbw.OverG;
             TestContext.WriteLine($"limiter off: {overG:0.0} g path {off.Path:0}° lost {off.Energy:0} m, {off.Speed:0} m/s; on: {limitG:0.0} g path {on.Path:0}° lost {on.Energy:0} m, {on.Speed:0} m/s");
             Assert.That(limitG, Is.LessThan(max + 0.5f), "the limiter still holds its g");
-            Assert.That(overG, Is.InRange(max * 1.3f, max * FlightDefaults.Fbw.OverG + 0.7f), "well past the limit, to the limiter-off g");
+            Assert.That(overG, Is.InRange(max * (times - 0.05f), max * times + 0.7f), "well past the limit, to the limiter-off g");
             Assert.That(off.Path, Is.GreaterThan(on.Path * 1.2f), "a harder turn");
             Assert.That(off.Energy, Is.GreaterThan(on.Energy * 1.4f), "paid for in energy");
             Assert.That(off.PastLimit, Is.Zero, "the extra g alone doesn't take the wing past its limit");

@@ -7,6 +7,7 @@ config_version=5
 
 config/name="All the Circles"
 run/main_scene="res://game/Main.tscn"
+config/project_settings_override="user://graphics.cfg"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 
 [display]
@@ -20,3 +21,9 @@ window/stretch/aspect="expand"
 [dotnet]
 
 project/assembly_name="AllTheCircles"
+
+[rendering]
+
+; Without Vulkan go straight to OpenGL, which game/Graphics.cs takes as its cue for the simple look. Direct3D 12 on the same
+; old PC would run the normal look, far too slowly.
+rendering_device/fallback_to_d3d12=false

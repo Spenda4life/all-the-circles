@@ -71,6 +71,16 @@ namespace AllTheCircles.Tests
             Assert.That(b.G, Is.GreaterThan(1.3f));
         }
 
+        /// <summary>However slow it starts, it gets back to best radius: a jet whose drag in the turn was all its thrust used to stay there for good (132 kt for 219).</summary>
+        [Test]
+        public void FarTooSlowItStillWinsTheSpeedBack([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type, [Values(300f, 4000f, 8000f)] float height, [Values(0f, 1f)] float throttle)
+        {
+            var gate = GatesOf(type, height, throttle).Radius;
+            var b = Turn(type, height, gate.Speed * 0.55f, 120f, s => Pull(throttle));
+            Assert.That(b.Speed, Is.EqualTo(gate.Speed).Within(4f));
+            Assert.That(b.Position.Y, Is.EqualTo(height).Within(50f), "without giving up height for it");
+        }
+
         [Test]
         public void ItPullsToTheGLimitOnTheWayDownAndTheEngineGivesWayToIt([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
         {
