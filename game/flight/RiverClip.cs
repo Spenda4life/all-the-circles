@@ -46,7 +46,7 @@ namespace AllTheCircles.Game
                 if (a.StartsWith("--speed=")) _speed = a.Substring(8).ToFloat();
                 if (a.StartsWith("--height=")) _height = a.Substring(9).ToFloat();
             }
-            GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
+            Graphics.Setup(GetViewport());
             _world = new FlightWorld { Terrain = Terrain.Shared };
             AddChild(_world);
             _sim = new World(1, Terrain.Shared) { TimeLimit = float.PositiveInfinity };

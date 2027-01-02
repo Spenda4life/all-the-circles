@@ -17,10 +17,10 @@ namespace AllTheCircles.Game
             public float Age, Life, Size0, Size1, Shade, Spin;
         }
 
-        private const int MaxPuffs = 16000;
+        private static int MaxPuffs => Graphics.Simple ? 800 : 16000;
         private const int Stride = 16; // floats per instance in a MultiMesh buffer: a 3x4 transform, row by row, then the colour
-        private const float Spacing = 1.4f;     // m between puffs along a flare's path: close enough to read as a rope
-        private const float PuffLife = 7f;      // s the smoke hangs
+        private static float Spacing => Graphics.Simple ? 8f : 1.4f; // m between puffs along a flare's path: close enough to read as a rope
+        private static float PuffLife => Graphics.Simple ? 2.5f : 7f; // s the smoke hangs
         private const int MaxPerStep = 150;     // puffs one flare may lay in a frame (the first frames, when it is fast)
 
         private readonly MultiMesh _smoke, _glow, _core;
@@ -38,9 +38,13 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>A MultiMesh of camera-facing quads. The layer helpers and the smoke puff are shared with <see cref="SmokeFx"/> and <see cref="BlastFx"/>.</summary>
+        /// <remarks>For <see cref="Graphics.Simple"/>, of plain solid discs: no picture on them and nothing to see through, so those behind others cost nothing.</remarks>
         internal static MultiMesh Layer(Node3D root, Texture2D tex, BaseMaterial3D.BlendModeEnum blend, int priority = 0)
         {
-            var mat = new StandardMaterial3D
+            var mat = Graphics.Simple ? new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled, DisableFog = true,
+            } : new StandardMaterial3D
             {
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
@@ -55,7 +59,7 @@ namespace AllTheCircles.Game
             {
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
                 UseColors = true,
-                Mesh = new QuadMesh { Size = Vector2.One },
+                Mesh = Graphics.Simple ? Disc() : new QuadMesh { Size = Vector2.One },
                 InstanceCount = 0,
                 VisibleInstanceCount = 0,
             };
@@ -68,6 +72,19 @@ namespace AllTheCircles.Game
             };
             root.AddChild(mi);
             return mm;
+        }
+
+        private static ArrayMesh _disc;
+
+        /// <summary>A seven-sided disc, 1 m across.</summary>
+        private static ArrayMesh Disc()
+        {
+            if (_disc != null) return _disc;
+            var b = new MeshBuilder();
+            const int n = 7;
+            for (int i = 0; i < n; i++) b.Add(new Vector3(Mathf.Cos(i * Mathf.Tau / n), Mathf.Sin(i * Mathf.Tau / n), 0f) * 0.5f, Colors.White);
+            for (int i = 2; i < n; i++) b.Tri(0, i - 1, i, Vector3.Back);
+            return _disc = b.Build();
         }
 
         /// <summary>Each frame: the flares where they are now (between ticks by <paramref name="alpha"/>), and dt to age the smoke (0 when frozen).</summary>
@@ -135,8 +152,8 @@ namespace AllTheCircles.Game
                 // Far away the glow keeps a minimum size on screen, so a burst still reads from a mile off.
                 float far = Mathf.Max(1f, camPos.DistanceTo(at) / 600f);
                 float g = (7f + 9f * burn) * flicker * far, c = (2f + 3f * burn) * flicker * far;
-                Put(_glowBuf, i, face.Scaled(Vector3.One * g), at, new Color(1f, 0.55f, 0.18f, 0.55f + 0.45f * burn));
-                Put(_coreBuf, i, face.Scaled(Vector3.One * c), at, new Color(1f, 0.95f, 0.8f, 0.6f + 0.4f * burn));
+                Put(_glowBuf, i, face.Scaled(Vector3.One * g), at, new Color(1f, 0.55f, 0.18f, Graphics.Simple ? 0f : 0.55f + 0.45f * burn)); // simple: the core alone, a plain bright dot
+                Put(_coreBuf, i, face.Scaled(Vector3.One * c), at, Graphics.Simple ? new Color(1f, 0.62f, 0.12f) : new Color(1f, 0.95f, 0.8f, 0.6f + 0.4f * burn));
             }
             End(_glow, _glowBuf, heads);
             End(_core, _coreBuf, heads);
@@ -162,6 +179,7 @@ namespace AllTheCircles.Game
 
         internal static void Put(float[] buf, int i, Basis b, Vector3 o, Color c)
         {
+            if (Graphics.Simple) b = b.Scaled(Vector3.One * 0.6f * Mathf.Clamp(c.A, 0f, 1f)); // a solid disc fades by shrinking, and is smaller, or it would hide more than the smoke it stands for
             int k = i * Stride;
             buf[k + 0] = b.Column0.X; buf[k + 1] = b.Column1.X; buf[k + 2] = b.Column2.X; buf[k + 3] = o.X;
             buf[k + 4] = b.Column0.Y; buf[k + 5] = b.Column1.Y; buf[k + 6] = b.Column2.Y; buf[k + 7] = o.Y;
@@ -179,7 +197,7 @@ namespace AllTheCircles.Game
             {
                 Pos = at + jitter, Vel = kick,
                 Life = PuffLife * _rng.RandfRange(0.75f, 1.15f),
-                Size0 = 4.5f * big, Size1 = _rng.RandfRange(11f, 17f) * big,
+                Size0 = (Graphics.Simple ? 2f : 4.5f) * big, Size1 = _rng.RandfRange(11f, 17f) * (Graphics.Simple ? 0.7f : 1f) * big,
                 Shade = _rng.RandfRange(0.82f, 1f), Spin = _rng.RandfRange(0f, Mathf.Tau),
             });
         }

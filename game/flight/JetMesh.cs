@@ -89,6 +89,14 @@ namespace AllTheCircles.Game
             arrays[(int)Mesh.ArrayType.Normal] = _n;
             arrays[(int)Mesh.ArrayType.Color] = c;
             arrays[(int)Mesh.ArrayType.Index] = _i;
+            if (Graphics.Simple)
+            {
+                // Coarser versions for the engine to draw from farther off: eight jets are otherwise half the triangles on the screen.
+                var steps = new ImporterMesh();
+                steps.AddSurface(Mesh.PrimitiveType.Triangles, arrays);
+                steps.GenerateLods(60f, 60f, new Godot.Collections.Array());
+                return steps.GetMesh();
+            }
             var mesh = new ArrayMesh();
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
             return mesh;

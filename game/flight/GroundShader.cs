@@ -79,44 +79,10 @@ float forest_at(vec2 xz, float h, float up, vec4 lay, float big, float mid, floa
 float thicket(float f) { return smoothstep(0.10, 0.85, f); }
 ";
 
-        public const string Ground = @"
-shader_type spatial;
-render_mode cull_back, world_vertex_coords;
-" + Air + Map + @"
-uniform sampler2D rock_map : filter_linear_mipmap, repeat_enable;
-uniform sampler2D forest_map : filter_linear_mipmap, repeat_enable;
-uniform sampler2D open_map : filter_linear_mipmap, repeat_enable;
-uniform sampler2D scree_map : filter_linear_mipmap, repeat_enable;
-uniform sampler2D foam_map : filter_linear_mipmap, repeat_enable;
-uniform sampler2D waves : filter_linear_mipmap, repeat_enable;
-uniform float ring;        // cells from the middle of a ring of the grid to its edge
+        /// <summary>The airfield's runway, taxiway and apron.</summary>
+        private const string Paving = @"
 uniform vec2 runway;       // half its length and width
 uniform float burnt;
-uniform bool mirror = true; // the land shows in the water
-varying vec3 wpos;
-varying float lit;         // sun getting past the mountains and the clouds
-varying float soft;        // how much light leaks round a surface: leaves and snow
-varying float gloss;       // the water's glitter: its roughness, 0 for land
-
-// The same without the 50 m grid's corners, for shores.
-float H_smooth(vec2 xz) {
-    vec2 p = map_uv(xz) * tile / cell - 0.5, i = floor(p), f = p - i;
-    vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
-    vec2 w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3, a = w0 + w1, b = w2 + w3;
-    vec2 lo = (i - 0.5 + w1 / a) * cell / tile, hi = (i + 1.5 + w3 / b) * cell / tile;
-    return a.y * (a.x * textureLod(heights, lo, 0.0).r + b.x * textureLod(heights, vec2(hi.x, lo.y), 0.0).r)
-         + b.y * (a.x * textureLod(heights, vec2(lo.x, hi.y), 0.0).r + b.x * textureLod(heights, hi, 0.0).r);
-}
-
-// A texture that never shows its repeats: two of eight shifted copies, by a slow noise.
-vec4 spread(sampler2D t, vec2 uv, float pick) {
-    vec2 dx = dFdx(uv), dy = dFdy(uv);
-    float k = pick * 8.0, i = floor(k), f = k - i;
-    vec4 a = textureGrad(t, uv + sin(vec2(3.0, 7.0) * i) * 7.3, dx, dy);
-    vec4 b = textureGrad(t, uv + sin(vec2(3.0, 7.0) * (i + 1.0)) * 7.3, dx, dy);
-    return mix(a, b, smoothstep(0.38, 0.62, f - 0.3 * (a.b - b.b)));
-}
-
 // How much of a pixel (blur m wide) a rectangle covers.
 float slab(vec2 p, vec2 at, vec2 size, float blur) {
     vec2 d = abs(p - at) - size, w = min(vec2(1.0), 2.0 * size / blur);
@@ -159,7 +125,10 @@ vec3 paved(vec3 col, vec2 p, float blur, float fine, float grain, float snow) {
     float scorch = burnt * (1.0 - smoothstep(20.0, 105.0, length(p) + (fine - 0.5) * 90.0 + (grain - 0.5) * 30.0));
     return mix(col, vec3(0.035, 0.03, 0.028), 0.9 * scorch);
 }
+";
 
+        /// <summary>The start of the ground's vertex shader: where this corner of the rings is (w), the land's height there (h) and the river's (water).</summary>
+        private const string RingPlace = @"
 void vertex() {
     // Rings of squares round the camera, each twice as coarse as the one inside it, on corners that never move over the land.
     // Near a ring's edge its odd corners slide onto the next ring's, so the two meet.
@@ -172,7 +141,45 @@ void vertex() {
     float h = H(w, lod);
     vec4 r = river_near(w);
     float water = r.x < 120.0 ? r.z : 0.0;
-    VERTEX = vec3(w.x, max(h, water), w.y);
+";
+
+        public const string Ground = @"
+shader_type spatial;
+render_mode cull_back, world_vertex_coords;
+" + Air + Map + @"
+uniform sampler2D rock_map : filter_linear_mipmap, repeat_enable;
+uniform sampler2D forest_map : filter_linear_mipmap, repeat_enable;
+uniform sampler2D open_map : filter_linear_mipmap, repeat_enable;
+uniform sampler2D scree_map : filter_linear_mipmap, repeat_enable;
+uniform sampler2D foam_map : filter_linear_mipmap, repeat_enable;
+uniform sampler2D waves : filter_linear_mipmap, repeat_enable;
+uniform float ring;        // cells from the middle of a ring of the grid to its edge
+varying vec3 wpos;
+varying float lit;         // sun getting past the mountains and the clouds
+varying float soft;        // how much light leaks round a surface: leaves and snow
+varying float gloss;       // the water's glitter: its roughness, 0 for land
+
+// The same without the 50 m grid's corners, for shores.
+float H_smooth(vec2 xz) {
+    vec2 p = map_uv(xz) * tile / cell - 0.5, i = floor(p), f = p - i;
+    vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
+    vec2 w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3, a = w0 + w1, b = w2 + w3;
+    vec2 lo = (i - 0.5 + w1 / a) * cell / tile, hi = (i + 1.5 + w3 / b) * cell / tile;
+    return a.y * (a.x * textureLod(heights, lo, 0.0).r + b.x * textureLod(heights, vec2(hi.x, lo.y), 0.0).r)
+         + b.y * (a.x * textureLod(heights, vec2(lo.x, hi.y), 0.0).r + b.x * textureLod(heights, hi, 0.0).r);
+}
+
+// A texture that never shows its repeats: two of eight shifted copies, by a slow noise.
+vec4 spread(sampler2D t, vec2 uv, float pick) {
+    vec2 dx = dFdx(uv), dy = dFdy(uv);
+    float k = pick * 8.0, i = floor(k), f = k - i;
+    vec4 a = textureGrad(t, uv + sin(vec2(3.0, 7.0) * i) * 7.3, dx, dy);
+    vec4 b = textureGrad(t, uv + sin(vec2(3.0, 7.0) * (i + 1.0)) * 7.3, dx, dy);
+    return mix(a, b, smoothstep(0.38, 0.62, f - 0.3 * (a.b - b.b)));
+}
+
+" + Paving + @"
+" + RingPlace + @"    VERTEX = vec3(w.x, max(h, water), w.y);
     NORMAL = vec3(0.0, 1.0, 0.0);
     wpos = VERTEX;
 }
@@ -388,7 +395,7 @@ void fragment() {
         // The far shore and the mountains in it: walk along the mirrored view until it runs into the land.
         vec3 v = normalize(wpos - eye), m = reflect(v, normalize(vec3(-slope.x * 0.35, 1.0, -slope.y * 0.35)));
         m.y = max(m.y, 0.02);
-        if (mirror && white < 0.9 && m.y < 0.75) {
+        if (white < 0.9 && m.y < 0.75) {
             float step_ = 40.0, t = 40.0, over = 0.0, before = 0.0;
             for (int i = 0; i < 20; i++) {
                 vec3 q = wpos + m * t;
@@ -446,6 +453,70 @@ void light() {
     }
 }
 ";
+
+        /// <summary>The simple look has no tone curve to lift its colours to the normal look's, so they are lifted here.</summary>
+        public const string Gain = "\nconst float GAIN = 1.25;\n";
+
+        /// <summary>
+        /// The same land for <see cref="Graphics.Simple"/>: the map's own slopes, shadows and forests in plain colours, lit here
+        /// rather than by the engine, with the haze worked out at the corners instead of every pixel.
+        /// </summary>
+        public const string SimpleGround = @"
+shader_type spatial;
+render_mode unshaded, cull_back, world_vertex_coords, shadows_disabled, fog_disabled;
+" + Gain + Air + Map + @"
+uniform float ring;
+" + Paving + @"
+varying vec3 wpos;
+varying vec4 air;
+varying float big;
+" + RingPlace + @"
+    VERTEX = vec3(w.x, max(h, water), w.y);
+    wpos = VERTEX;
+    big = textureLod(detail, w / 23000.0, 0.0).r;
+    air = haze_between(eye, wpos, sun_dir);
+}
+
+void fragment() {
+    vec2 xz = wpos.xz, uv = map_uv(xz);
+    vec2 sl = texture(slopes, uv).rg;
+    vec4 lay = texture(land, uv);
+    vec3 n = normalize(vec3(-sl.x, 1.0, sl.y));
+    float mid = texture(detail, xz / 3100.0).r, fine = texture(detail, xz / 420.0).r, grain = texture(detail, xz / 61.0).r;
+    float h = wpos.y, steep = 1.0 - n.y, ridge = lay.a - 0.5;
+    vec4 r = river_near(xz);
+    float level = r.x < 180.0 ? max(r.z, 0.0) : 0.0;
+    float depth = h < level + 12.0 ? level - H(xz, 0.0) + (fine - 0.5) * 2.0 : -1.0;
+    vec3 col;
+    if (depth > 0.0) {
+        vec3 v = normalize(wpos - eye);
+        float fresnel = 0.02 + 0.75 * pow(1.0 - clamp(-v.y, 0.0, 1.0), 5.0);
+        col = mix(vec3(0.060, 0.170, 0.190), vec3(0.018, 0.085, 0.160), smoothstep(0.0, 14.0, depth)) * (0.85 + 0.3 * grain);
+        col = mix(col, vec3(0.36, 0.50, 0.70), fresnel) * (0.55 + 0.45 * lay.r);
+    } else {
+        float high = smoothstep(1250.0, 1950.0, h + (mid - 0.5) * 600.0), jag = (fine - 0.5) * 0.10 + (grain - 0.5) * 0.05;
+        col = mix(vec3(0.200, 0.184, 0.098), vec3(0.082, 0.128, 0.038), clamp(0.42 + lay.b * 1.1 - ridge * 1.6 + (mid - 0.5) * 2.2, 0.0, 1.0));
+        col = mix(col, vec3(0.150, 0.145, 0.085), high);
+        float wood = thicket(forest_at(xz, h, n.y, lay, big, mid, fine) + (grain - 0.5) * 1.1);
+        col = mix(col, vec3(0.070, 0.098, 0.038), smoothstep(0.3, 0.6, wood));
+        float rocky = smoothstep(0.20, 0.30, steep + jag + ridge * 0.10);
+        col = mix(col, vec3(0.165, 0.150, 0.132), rocky);
+        float sand = smoothstep(7.0, 2.0, h - level + (fine - 0.5) * 7.0) * (1.0 - smoothstep(0.05, 0.2, steep));
+        if (level > 0.0) sand *= smoothstep(70.0, 12.0, r.x);
+        col = mix(col, vec3(0.25, 0.22, 0.17), sand);
+        float snow = smoothstep(1950.0, 2500.0, h - n.z * 500.0 + (mid - 0.5) * 700.0 + (fine - 0.5) * 350.0 - ridge * 500.0);
+        col = mix(col, vec3(0.74, 0.78, 0.84), snow * (1.0 - smoothstep(0.28, 0.44, steep + jag)));
+        col *= 0.55 + 0.45 * fine + 0.45 * grain; // what rushes past, low down
+        if (field.zw != vec2(0.0)) {
+            vec2 s = vec2(xz.x, -xz.y) - field.xy, p = vec2(dot(s, vec2(field.w, -field.z)), dot(s, field.zw));
+            if (max(abs(p.x), abs(p.y)) < 900.0) col = paved(col, p, max(length(fwidth(xz)) * 0.7, 0.02), fine, grain, 0.0);
+        }
+        col *= vec3(2.5, 2.35, 2.1) * max(dot(n, sun_dir), 0.0) * lay.r + vec3(0.90, 1.02, 1.15) * lay.g;
+    }
+    ALBEDO = mix(col, air.rgb, air.a * haze) * GAIN;
+}
+";
+
 
         /// <summary>
         /// Trees that stand up, near the camera only: one instance for each square of a grid that moves with it by whole squares.
@@ -520,13 +591,15 @@ void light() {
 shader_type sky;
 " + Air + @"
 uniform vec3 sun_dir;
+uniform float glare = 900.0; // higher: a smaller glare round the sun
+uniform float gain = 1.0;
 void sky() {
     float up = max(EYEDIR.y, 0.0), s = max(dot(EYEDIR, sun_dir), 0.0);
     vec3 col = mix(horizon_colour(EYEDIR, sun_dir), vec3(0.17, 0.35, 0.68), 1.0 - exp(-up * 7.0));
     col = mix(col, vec3(0.045, 0.125, 0.36), 1.0 - exp(-up * 1.5));
-    col += vec3(1.0, 0.85, 0.62) * (pow(s, 900.0) * 1.5 + pow(s, 60.0) * 0.16 + pow(s, 8.0) * 0.07);
+    col += vec3(1.0, 0.85, 0.62) * (pow(s, glare) * 1.5 + pow(s, 60.0) * 0.16 + pow(s, 8.0) * 0.07);
     col = mix(col, vec3(14.0, 12.6, 10.5), smoothstep(0.99992, 0.99997, s));
-    COLOR = col;
+    COLOR = col * gain;
 }
 ";
     }
