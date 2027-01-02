@@ -1,0 +1,162 @@
+0 SAM endings given to the side ahead, nan% ours
+left out 1 of 4800 fights
+0 SAM endings given to the side ahead, nan% ours
+left out 1 of 2800 fights
+0 SAM endings given to the side ahead, nan% ours
+left out 0 of 500 fights
+0 SAM endings given to the side ahead, nan% ours
+left out 0 of 500 fights
+0 SAM endings given to the side ahead, nan% ours
+left out 0 of 500 fights
+0 SAM endings given to the side ahead, nan% ours
+left out 3 of 500 fights
+0 SAM endings given to the side ahead, nan% ours
+left out 0 of 500 fights
+0 SAM endings given to the side ahead, nan% ours
+left out 0 of 500 fights
+0 SAM endings given to the side ahead, nan% ours
+left out 0 of 2200 fights
+0 SAM endings given to the side ahead, nan% ours
+left out 2 of 4800 fights
+8800 seeds; wins 31.0, left -0.224, hits -0.066
+true spread of the slopes 0.007, luck 0.027
+TXR.TailAt                  +3.0 sd  win slope  +1.8 ±1.1 a step     0.2577 -> 0.3583
+TXR.TurnGain                -3.0 sd  win slope  -1.6 ±1.2 a step      4.238 -> 3.058
+TXR.TailPick                -2.8 sd  win slope  -1.6 ±1.2 a step      404.3 -> 295.2
+TXR.PlanAhead               +2.3 sd  win slope  +1.3 ±1.1 a step      8.997 -> 11.62
+TXR.Fast.WEnergy            +2.2 sd  win slope  +1.3 ±1.1 a step      1.502 -> 1.917
+TXR.Fast.OffEnergy          -2.1 sd  win slope  -1.1 ±1.1 a step      1.311 -> 1.034
+TXR.Fast.WZone              +1.9 sd  win slope  +0.9 ±1.1 a step      10.98 -> 13.61
+TXR.PlanBrake               +1.9 sd  win slope  +1.1 ±1.2 a step      1.042 -> 1.289
+TXR.DefGun                  -1.9 sd  win slope  -1.2 ±1.2 a step      1.142 -> 0.9241
+TXR.DefThreat               +1.8 sd  win slope  +1.0 ±1.1 a step      3.371 -> 4.134
+TXR.MergeLead               +1.8 sd  win slope  +1.0 ±1.2 a step      4.498 -> 5.481
+TXR.Radius.ColdCone         -1.8 sd  win slope  -1.0 ±1.1 a step      55.87 -> 45.92
+TXR.CashAngle               -1.7 sd  win slope  -0.9 ±1.1 a step      11.57 -> 9.594
+TXR.TeamSee                 +1.7 sd  win slope  +1.0 ±1.2 a step       4000 -> 4816
+TXR.Fast.WGun               +1.7 sd  win slope  +1.1 ±1.1 a step       2.13 -> 2.563
+TXR.MergeSpeed              +1.6 sd  win slope  +1.0 ±1.2 a step      1.121 -> 1.336
+TXR.YoYo                    +1.6 sd  win slope  +0.9 ±1.2 a step      1.023 -> 1.218
+TXR.MergeAngle              +1.5 sd  win slope  +1.0 ±1.1 a step      53.32 -> 63.13
+TXR.Radius.BreakNose        +1.5 sd  win slope  +0.9 ±1.2 a step     -0.395 -> -0.2432
+TXR.Fast.WAngle             -1.5 sd  win slope  -0.8 ±1.1 a step      9.876 -> 8.397
+TXR.TeamSave                +1.4 sd  win slope  +0.8 ±1.1 a step        0.3 -> 0.3516
+TXR.Radius.BreakTime        +1.4 sd  win slope  +0.6 ±1.2 a step      4.372 -> 5.095
+TXR.Fast.WCircle            +1.4 sd  win slope  +1.0 ±1.1 a step     0.4113 -> 0.4803
+TXR.Radius.FlareMargin      +1.3 sd  win slope  +0.7 ±1.1 a step      2.889 -> 3.351
+TXR.TailGive                +1.3 sd  win slope  +0.7 ±1.1 a step      18.21 -> 21.11
+TXR.AheadRange              +1.3 sd  win slope  +0.7 ±1.1 a step       3140 -> 3636
+TXR.MergeSoft               +1.3 sd  win slope  +0.8 ±1.2 a step      1.081 -> 1.247
+TXR.WCircle                 -1.3 sd  win slope  -0.7 ±1.2 a step   -0.06718 -> -0.132
+TXR.MergeEdge               +1.3 sd  win slope  +0.6 ±1.2 a step      28.13 -> 32.41
+TXR.Fast.WLock              +1.3 sd  win slope  +0.7 ±1.1 a step        2.2 -> 2.533
+TXR.OffThreat               -1.3 sd  win slope  -0.8 ±1.2 a step      2.157 -> 1.879
+TXR.WStay                   -1.2 sd  win slope  -0.7 ±1.2 a step     0.0363 -> -0.02551
+TXR.CutFrom                 +1.2 sd  win slope  +0.5 ±1.1 a step        708 -> 810
+TXR.Radius.PointBlank       +1.2 sd  win slope  +0.4 ±1.1 a step        718 -> 819.3
+TXR.Radius.LateNose         +1.2 sd  win slope  +0.7 ±1.2 a step      1.783 -> 2.03
+TXR.Radius.PreLock          +1.2 sd  win slope  +0.7 ±1.2 a step      323.6 -> 368.1
+TXR.Fast.PlanFade           -1.1 sd  win slope  -0.7 ±1.2 a step      6.941 -> 6.118
+TXR.LagTime                 -1.1 sd  win slope  -0.7 ±1.2 a step        1.6 -> 1.41
+TXR.Radius.FireLock         -1.1 sd  win slope  -0.7 ±1.1 a step      57.64 -> 50.88
+TXR.Radius.FlareFar         -1.1 sd  win slope  -0.6 ±1.2 a step       1877 -> 1657
+TXR.CloseTime               -1.1 sd  win slope  -0.5 ±1.2 a step     0.8891 -> 0.7882
+TXR.TailRange               -1.1 sd  win slope  -0.7 ±1.2 a step       4360 -> 3870
+TXR.Fast.CloseTime          +1.1 sd  win slope  +0.5 ±1.1 a step     0.2166 -> 0.2439
+TXR.TeamSaveRange           +1.1 sd  win slope  +0.7 ±1.2 a step       6000 -> 6748
+TXR.Radius.BreakUp          +1.0 sd  win slope  +0.5 ±1.1 a step    0.09168 -> 0.1967
+TXR.Fast.PlanAhead          +1.0 sd  win slope  +0.4 ±1.1 a step       8.26 -> 9.253
+TXR.Radius.BreakSpeed       +1.0 sd  win slope  +0.6 ±1.1 a step      1.203 -> 1.346
+TXR.Fast.GunClose           -1.0 sd  win slope  -0.6 ±1.2 a step      5.823 -> 5.207
+TXR.Radius.ColdLock         +1.0 sd  win slope  +0.5 ±1.1 a step        136 -> 151.7
+TXR.DefSpeed                -1.0 sd  win slope  -0.5 ±1.1 a step      1.044 -> 0.9374
+TXR.TurnShare               -0.9 sd  win slope  -0.4 ±1.1 a step     0.3037 -> 0.2733
+TXR.DefAngle                -0.9 sd  win slope  -0.4 ±1.1 a step      5.135 -> 4.632
+TXR.ThreatWide              +0.9 sd  win slope  +0.4 ±1.1 a step      2.017 -> 2.235
+TXR.MergeThreat             +0.9 sd  win slope  +0.5 ±1.2 a step      85.76 -> 94.78
+TXR.PlanWary                -0.9 sd  win slope  -0.5 ±1.2 a step    0.09116 -> 0.08263
+TXR.Fast.OffGun             -0.9 sd  win slope  -0.5 ±1.2 a step      3.885 -> 3.525
+TXR.Fast.OutSlow            +0.9 sd  win slope  +0.5 ±1.2 a step     0.6092 -> 0.6712
+TXR.Fast.DefThreat          +0.9 sd  win slope  +0.6 ±1.1 a step      4.997 -> 5.503
+TXR.Fast.PlanFirst          +0.9 sd  win slope  +0.5 ±1.2 a step      2.705 -> 2.977
+TXR.OffEnergy               +0.8 sd  win slope  +0.4 ±1.1 a step      1.094 -> 1.198
+TXR.Fast.OutTurn            +0.8 sd  win slope  +0.3 ±1.2 a step      80.04 -> 87.55
+TXR.CashRange               -0.8 sd  win slope  -0.4 ±1.1 a step      362.2 -> 331.4
+TXR.MergeGun                -0.8 sd  win slope  -0.2 ±1.2 a step       3.39 -> 3.104
+TXR.WSpeed                  -0.8 sd  win slope  -0.6 ±1.1 a step      13.89 -> 12.72
+TXR.Fast.DefSpeed           +0.8 sd  win slope  +0.6 ±1.1 a step     0.5689 -> 0.6214
+TXR.OffAt                   -0.8 sd  win slope  -0.5 ±1.1 a step     0.4233 -> 0.3879
+TXR.Fast.PlanWary           -0.8 sd  win slope  -0.4 ±1.1 a step    0.02611 -> 0.02396
+TXR.Radius.PointNose        +0.8 sd  win slope  +0.4 ±1.2 a step      40.61 -> 44.15
+TXR.MergeAhead              -0.7 sd  win slope  -0.3 ±1.1 a step      17.76 -> 16.36
+TXR.AheadAt                 -0.7 sd  win slope  -0.4 ±1.2 a step     0.4554 -> 0.4207
+TXR.WZone                   -0.7 sd  win slope  -0.4 ±1.1 a step       12.7 -> 11.73
+TXR.Fast.ThreatWide         -0.7 sd  win slope  -0.4 ±1.1 a step      1.416 -> 1.314
+TXR.PlanFade                +0.6 sd  win slope  +0.4 ±1.2 a step       8.78 -> 9.426
+TXR.PlanNear                +0.6 sd  win slope  +0.3 ±1.1 a step       6188 -> 6642
+TXR.Fast.OutLast            -0.6 sd  win slope  -0.3 ±1.1 a step      14.95 -> 13.96
+TXR.Fast.OutDown            -0.6 sd  win slope  -0.5 ±1.2 a step     0.2089 -> 0.1952
+TXR.Radius.AlertLock        -0.6 sd  win slope  -0.3 ±1.1 a step      11.39 -> 10.64
+TXR.GunClose                -0.6 sd  win slope  -0.3 ±1.2 a step      6.416 -> 5.997
+TXR.MergeWant               +0.6 sd  win slope  +0.4 ±1.2 a step     0.9138 -> 0.9748
+TXR.MergeFrom               +0.6 sd  win slope  +0.2 ±1.1 a step       3221 -> 3435
+TXR.Fast.GunWide            +0.6 sd  win slope  +0.3 ±1.1 a step      24.22 -> 25.78
+TXR.Fast.WSpeed             +0.6 sd  win slope  +0.4 ±1.2 a step      18.43 -> 19.6
+TXR.MergeNear               +0.5 sd  win slope  +0.4 ±1.1 a step       1532 -> 1628
+TXR.Radius.PreKeep          +0.5 sd  win slope  +0.1 ±1.1 a step      3.357 -> 3.563
+TXR.MergeOnto               +0.5 sd  win slope  +0.4 ±1.2 a step       65.3 -> 69.04
+TXR.MergeBehind             +0.5 sd  win slope  +0.2 ±1.1 a step       58.1 -> 61.39
+TXR.TeamAssign              +0.5 sd  win slope  +0.4 ±1.1 a step         10 -> 10.56
+TXR.WRange                  +0.5 sd  win slope  +0.3 ±1.1 a step    0.06189 -> 0.08608
+TXR.WAngle                  -0.5 sd  win slope  -0.3 ±1.2 a step      3.694 -> 3.505
+TXR.PlanDeep                +0.5 sd  win slope  +0.2 ±1.1 a step       9.39 -> 9.896
+TXR.GunWide                 -0.5 sd  win slope  -0.2 ±1.2 a step      25.76 -> 24.46
+TXR.Fast.OffSpeed           -0.4 sd  win slope  -0.4 ±1.2 a step      1.146 -> 1.091
+TXR.Radius.FightOn          +0.4 sd  win slope  +0.4 ±1.2 a step     0.9819 -> 1.031
+TXR.DefAt                   -0.4 sd  win slope  -0.2 ±1.1 a step     0.3161 -> 0.3013
+TXR.Fast.WThreat            -0.4 sd  win slope  -0.3 ±1.2 a step       7.35 -> 7.015
+TXR.Fast.OutSpeed           -0.4 sd  win slope  -0.1 ±1.1 a step      1.002 -> 0.9571
+TXR.BurnBelow               -0.4 sd  win slope  -0.3 ±1.2 a step      1.723 -> 1.648
+TXR.SpeedWant               -0.4 sd  win slope  -0.2 ±1.2 a step     0.5692 -> 0.5446
+TXR.Radius.PreRange         +0.4 sd  win slope  +0.2 ±1.2 a step       1327 -> 1386
+TXR.PlanEdge                -0.4 sd  win slope  -0.3 ±1.2 a step    -0.8271 -> -0.8653
+TXR.MergeWary               +0.4 sd  win slope  +0.1 ±1.1 a step     0.4261 -> 0.4439
+TXR.Fast.ZoneWide           +0.4 sd  win slope  +0.2 ±1.2 a step      368.1 -> 382.9
+TXR.Fast.SpeedWant          -0.4 sd  win slope  -0.2 ±1.1 a step     0.8848 -> 0.8507
+TXR.PlanFirst               +0.4 sd  win slope  +0.4 ±1.2 a step      4.198 -> 4.364
+TXR.Fast.OutAfter           -0.3 sd  win slope  -0.2 ±1.1 a step     0.8484 -> 0.8187
+TXR.Fast.TurnGain           +0.3 sd  win slope  +0.0 ±1.2 a step      5.802 -> 5.992
+TXR.Fast.OutNose            -0.3 sd  win slope  -0.1 ±1.2 a step      91.13 -> 88.34
+TXR.PlanShot                -0.3 sd  win slope  -0.2 ±1.1 a step       22.2 -> 21.52
+TXR.Fast.ZoneAt             +0.3 sd  win slope  +0.2 ±1.2 a step      699.2 -> 721.1
+TXR.WLocked                 +0.3 sd  win slope  +0.1 ±1.1 a step      1.175 -> 1.212
+TXR.WThreat                 +0.3 sd  win slope  +0.2 ±1.2 a step      1.948 -> 2.008
+TXR.MergeAfter              +0.3 sd  win slope  +0.1 ±1.1 a step      24.53 -> 25.26
+TXR.Fast.WStay              -0.3 sd  win slope  -0.2 ±1.2 a step    -0.3081 -> -0.3211
+TXR.WGun                    +0.3 sd  win slope  +0.2 ±1.1 a step      6.071 -> 6.245
+TXR.MergeChase              -0.2 sd  win slope  -0.2 ±1.1 a step      2.474 -> 2.409
+TXR.MergeEnergy             -0.2 sd  win slope  -0.2 ±1.2 a step    0.06161 -> 0.06009
+TXR.Radius.DefendTime       -0.2 sd  win slope  -0.1 ±1.2 a step       1.51 -> 1.476
+TXR.Radius.PointLock        -0.2 sd  win slope  -0.1 ±1.2 a step      9.287 -> 9.088
+TXR.TeamLocked              +0.2 sd  win slope  -0.0 ±1.1 a step          5 -> 5.104
+TXR.ZoneAt                  +0.2 sd  win slope  +0.0 ±1.2 a step      354.3 -> 361.6
+TXR.DefRange                -0.2 sd  win slope  -0.1 ±1.1 a step      1.954 -> 1.916
+TXR.TeamShot                -0.2 sd  win slope  -0.2 ±1.2 a step          3 -> 2.942
+TXR.WEnergy                 +0.2 sd  win slope  +0.1 ±1.1 a step      2.081 -> 2.121
+TXR.OffRange                +0.2 sd  win slope  +0.0 ±1.2 a step     0.2551 -> 0.2598
+TXR.DefEnergy               -0.2 sd  win slope  -0.2 ±1.1 a step      0.256 -> 0.2517
+TXR.Radius.SureShare        -0.1 sd  win slope  +0.1 ±1.2 a step       1.25 -> 1.229
+TXR.MergeRange              -0.1 sd  win slope  -0.1 ±1.1 a step       5950 -> 5865
+TXR.OffGun                  -0.1 sd  win slope  -0.1 ±1.2 a step      4.033 -> 3.983
+TXR.Fast.PlanShot           -0.1 sd  win slope  -0.1 ±1.1 a step      23.96 -> 23.71
+TXR.Radius.ColdRange        -0.1 sd  win slope  -0.0 ±1.2 a step       9676 -> 9579
+TXR.OffSpeed                -0.1 sd  win slope  -0.1 ±1.2 a step      1.279 -> 1.268
+TXR.ZoneWide                +0.1 sd  win slope  +0.0 ±1.1 a step      333.6 -> 336.2
+TXR.OffAngle                -0.1 sd  win slope  -0.2 ±1.1 a step      2.685 -> 2.669
+TXR.Radius.LateTime         +0.0 sd  win slope  +0.1 ±1.2 a step      2.473 -> 2.479
+TXR.CutPull                 +0.0 sd  win slope  -0.2 ±1.2 a step      6.947 -> 6.962
+TXR.TeamSeeTurn             +0.0 sd  win slope  -0.1 ±1.1 a step         90 -> 90.17
+TXR.Radius.BreakRange       -0.0 sd  win slope  +0.1 ±1.1 a step       3666 -> 3659
+TXR.CloseSlow               -0.0 sd  win slope  +0.0 ±1.2 a step      0.465 -> 0.4645
+TXR.WLock                   -0.0 sd  win slope  -0.1 ±1.2 a step      1.623 -> 1.623
+expected gain 1.2 points of the mixed score
