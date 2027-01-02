@@ -110,7 +110,7 @@ def table(cols, change=False):
 # ---------------------------------------------------------------- drawings
 def outline(jet, color, size):
     """The jet from above, from the menu's own outlines."""
-    text = (ROOT / 'game/JetOutlines.cs').read_text()
+    text = (ROOT / 'game/JetOutlines.cs').read_text(encoding='utf-8')
     block = text[text.index(' F16 =' if jet == 'rate' else ' SuperHornet ='):]
     loops = [[int(x) for x in m.split(',')] for m in re.findall(r'\{ ([-\d, ]+) \}', block[:block.index('};')])]
     path = lambda l: 'M' + 'L'.join(f'{x},{y}' for x, y in zip(l[::2], l[1::2])) + 'Z'
@@ -156,9 +156,9 @@ def circles(jets):
     lone = len(jets) == 1
     if lone:
         _, j, c = jets[0]
-        rings = [('Best sustained rate', j['held']['fastest']['ft'], c, ''), ('Best sustained radius', j['held']['tightest']['ft'], c, ''), ('Override', j['off']['ft'], c, 'stroke-dasharray="3 8"')]
+        rings = [('Best sustained rate', j['held']['fastest']['ft'], c, ''), ('Best sustained radius', j['held']['tightest']['ft'], c, ''), ('Override', tightest(j)['ft'], c, 'stroke-dasharray="3 8"')]
     else:
-        rings = [(k, j['held']['tightest']['ft'], c, '') for k, j, c in jets] + [(k, j['off']['ft'], c, 'stroke-dasharray="3 8"') for k, j, c in jets]
+        rings = [(k, j['held']['tightest']['ft'], c, '') for k, j, c in jets] + [(k, tightest(j)['ft'], c, 'stroke-dasharray="3 8"') for k, j, c in jets]
     most = max(r[1] for r in rings); R = (W - 16) / 2
     s = [f'<svg width="{W}" height="{H}" viewBox="0 0 {W} {H}">']
     for _, ft, c, st in rings:
@@ -166,7 +166,7 @@ def circles(jets):
         s.append(f'<circle cx="{W / 2}" cy="{2 * R + 10 - r}" r="{r:.1f}" fill="{c if lone else "none"}" fill-opacity=".05" stroke="{c}" stroke-width="3.5" stroke-linecap="round" {st}/>')
     unit = 1000 / most * R
     s.append(f'<line x1="{W / 2 - unit / 2}" x2="{W / 2 + unit / 2}" y1="{2 * R + 46}" y2="{2 * R + 46}" stroke="#f1f5fa" stroke-width="3"/><text x="{W / 2}" y="{2 * R + 78}" class="tick" text-anchor="middle">1,000 ft</text></svg>')
-    title, key = ('Turn circles', ['Best rate', 'best radius', 'Override']) if lone else ('Tightest circles', ['Sustained', 'Override (dotted)'])
+    title, key = ('Turn circles', ['Best rate, radius', 'Override radius']) if lone else ('Tightest circles', ['Sustained', 'Override (dotted)'])
     return f'<div class="panel"><h3>{title}, to scale</h3><div class="key">{", ".join(key)}</div>' + ''.join(s) + '</div>'
 
 
@@ -185,7 +185,7 @@ i{font-style:normal;color:#93a4b8;font-weight:400;font-size:.72em;margin-left:5p
 .l{color:#c9d4e0;font-size:26px} .v{font-weight:700;font-size:29px;padding:6px 0;white-space:nowrap} .v small{display:block;font-weight:400;font-size:19.5px;color:#93a4b8;letter-spacing:-.01em} .weak{font-weight:500;color:#b3c0ce} .delta{font-size:26px} .same{color:#5f7186;font-weight:400}
 .bot{display:flex;gap:30px;align-items:center;padding:20px 24px;margin-bottom:14px} .bot b{font-size:40px;font-weight:800;white-space:nowrap} .bot .k{color:#93a4b8;font-size:21px} .bot p{font-size:24px;color:#c9d4e0} .bots{display:grid;grid-template-columns:1fr 1fr;gap:14px} .bots .bot{display:block}
 footer{color:#93a4b8;font-size:20px;line-height:1.45;margin-top:18px}
-.pad{padding:22px 24px} .card h3{font-size:32px;font-weight:700} .card h3 span{font-size:23px;font-weight:400;color:#93a4b8;margin-left:12px} .legend{font-size:23px;color:#c9d4e0;margin:8px 0 6px} .legend span{margin-right:30px} .legend svg{vertical-align:middle;margin-right:10px} s{display:inline-block;width:20px;height:20px;border-radius:5px;margin-right:10px;vertical-align:-2px}
+.pad{padding:22px 24px} .card h3{font-size:32px;font-weight:700} .card h3 span{font-size:23px;font-weight:400;color:#93a4b8;margin-left:12px} .legend{font-size:23px;color:#c9d4e0;margin:8px 0 6px} .legend span{margin-right:30px} s{display:inline-block;width:20px;height:20px;border-radius:5px;margin-right:10px;vertical-align:-2px}
 .bar{display:grid;grid-template-columns:180px 1fr;align-items:start;margin-top:10px} .bar>b{font-size:27px;font-weight:500;line-height:50px} .track{position:relative;display:flex;gap:3px;height:50px;color:#0b0f15;font-weight:800;font-size:31px;line-height:50px} .track .a{background:#4db8ff;border-radius:8px 0 0 8px;padding-left:14px} .track .b{flex:1;background:#ff9f43;border-radius:0 8px 8px 0;text-align:right;padding-right:14px}
 .foot{font-size:22px;line-height:1.4;color:#93a4b8;margin-top:14px} .foot b{color:#c9d4e0;font-weight:600}
 .jets{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:12px} .jet svg{display:block;margin:-14px auto -12px} .jet h2{font-size:46px;letter-spacing:-.02em;font-weight:800} .jet p{font-size:23px;color:#93a4b8}
@@ -195,7 +195,7 @@ footer{color:#93a4b8;font-size:20px;line-height:1.45;margin-top:18px}
 
 def bot(jet, d):
     """Which Hard bot flies it, and how far this jet is from the one it learned on."""
-    known = json.loads((HERE / 'bots.json').read_text()).get(d['bots'])
+    known = json.loads((HERE / 'bots.json').read_text(encoding='utf-8')).get(d['bots'])
     if not known: return 'Not named yet', 'This version\'s Hard bot numbers are not in tools/StatSheet/bots.json.'
     b = known[jet]; off = round((d[jet]['kg'] / b['trained_kg'] - 1) * 100)
     was = f'{n(b["trained_kg"] * 2.204623)} lb'
@@ -204,7 +204,7 @@ def bot(jet, d):
 
 def bot_card(jet, d, color, short=False):
     name, text = bot(jet, d)
-    newest = json.loads((HERE / 'balance.json').read_text())['bots'][jet]['name']
+    newest = json.loads((HERE / 'balance.json').read_text(encoding='utf-8'))['bots'][jet]['name']
     if newest != name: text += f' The newest bot, {newest}, isn\'t in the game yet.'
     return f'<div class="card bot"><div><div class="k">Hard bot{" in the " + NAME[jet].lower() if short else ""}</div><b style="color:{color}">{name}</b></div><p>{text}</p></div>'
 
@@ -267,7 +267,7 @@ def moved(jet, a, b):
 
 
 def overview(path, name, d):
-    b = json.loads((HERE / 'balance.json').read_text())
+    b = json.loads((HERE / 'balance.json').read_text(encoding='utf-8'))
     groups = {g['name']: g for g in b['groups']}
     share = lambda group, row: next(r for r in groups[group]['rows'] if r['name'] == row)
     bars = []
@@ -276,7 +276,7 @@ def overview(path, name, d):
     fights = {g['fights'] for g in b['groups']}
     size = f'{n(fights.pop())} fights each' if len(fights) == 1 else ', '.join(f'{n(g["fights"])} {g["name"]} fights' for g in b['groups'])
     last = any(moved(jet, measure(b['jets']), d) for jet in NAME)
-    notes = [('Bots', b['flown_by'] + (' The jets have changed since these fights.' if last else '')), ('Two-circle, one-circle', b['circles'])]
+    notes = [('Bots', b['flown_by'] + (f' The fights were flown on other jets than these: main on {b["date"]}.' if last else '')), ('Two-circle, one-circle', b['circles'])]
     note = ''.join(f'<p class="foot"><b>{k}:</b> {escape(t)}</p>' for k, t in notes)
     key = ''.join(f'<span><s style="background:{COLOR[k]}"></s>{NAME[k]}</span>' for k in NAME)
     jets = ''.join(f'<div class="jet">{outline(k, COLOR[k], 250)}<h2 style="color:{COLOR[k]}">{NAME[k]}</h2><p>{WHAT[k].split(",")[0]}</p></div>' for k in NAME)
@@ -293,9 +293,9 @@ def main():
         return
     if len(sys.argv) not in (3, 4) or any('=' not in v for v in sys.argv[2:]): sys.exit(__doc__)
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
-    real = json.loads((HERE / 'real.json').read_text())
+    real = json.loads((HERE / 'real.json').read_text(encoding='utf-8'))
     versions = [(v.rpartition('=')[0], measure(v.rpartition('=')[2])) for v in sys.argv[2:]]
-    (out / 'numbers.json').write_text(json.dumps(dict(versions), indent=1))
+    (out / 'numbers.json').write_text(json.dumps(dict(versions), indent=1), encoding='utf-8')
     name, d = versions[-1]
     for jet in NAME: sheet(out / f'{jet}-jet.png', jet, name, d, real)
     both(out / 'both-jets.png', name, d)
