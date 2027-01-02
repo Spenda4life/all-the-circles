@@ -52,6 +52,8 @@ namespace AllTheCircles.Sim
             Add("Missile", "Drag area (cm2)", 20, 400, 5, () => m.DragArea * 1e4f, v => m.DragArea = v * 1e-4f);
             Add("Missile", "Fin lift area (m2 x100)", 1, 60, 0.5f, () => m.LiftArea * 100f, v => m.LiftArea = v / 100f);
             Add("Missile", "Max turn (g)", 5, 80, 1, () => m.MaxG, v => m.MaxG = v);
+            Add("Missile", "Launch phase: turn (g, 0 none)", 0, 80, 1, () => m.LaunchG, v => m.LaunchG = v);
+            Add("Missile", "Launch phase: ends after (s)", 0, 5.5f, 0.1f, () => m.LaunchTime, v => m.LaunchTime = v);
             Add("Missile", "Guidance gain", 2, 6, 0.25f, () => m.NavConstant, v => m.NavConstant = v);
             Add("Missile", "Fuse radius (m)", 2, 40, 1, () => m.FuseRadius, v => m.FuseRadius = v);
             Add("Missile", "Blast radius (m)", 5, 60, 1, () => m.BlastRadius, v => m.BlastRadius = v);
@@ -61,12 +63,10 @@ namespace AllTheCircles.Sim
 
             // The lock's main levers only: every shared value costs a byte or two of the lobby packet (OnlineTests).
             var k = WeaponDefs.Lock;
-            Add("Lock", "Build: astern, on the nose, cold (/s)", 1, 100, 1, () => k.Build, v => k.Build = v);
+            Add("Lock", "Build: astern, cold (/s)", 1, 100, 1, () => k.Build, v => k.Build = v);
             Add("Lock", "Build: from 4 NM (x that; all of it inside 1)", 0, 1, 0.05f, () => k.BuildFar, v => k.BuildFar = v);
-            Add("Lock", "Aspect: head-on (share)", 0, 1, 0.05f, () => k.Nose, v => k.Nose = v);
-            Add("Lock", "Aspect curve (1 even, more: rear)", 1, 6, 0.5f, () => k.AspectCurve, v => k.AspectCurve = v);
-            Add("Lock", "Boresight: cone (deg)", 2, 60, 1, () => k.Cone, v => k.Cone = v);
-            Add("Lock", "Boresight: at the edge (share)", 0, 1, 0.05f, () => k.Edge, v => k.Edge = v);
+            Add("Lock", "Aspect angle: none from (0 tail, 180 nose)", 10, 180, 5, () => k.NoAspect, v => k.NoAspect = v);
+            Add("Lock", "Cone: how far off your nose (deg)", 2, 90, 1, () => k.Cone, v => k.Cone = v);
             Add("Lock", "Heat: the most (x the rate)", 1, 5, 0.1f, () => k.MaxHeat, v => k.MaxHeat = v);
             Add("Lock", "Heat: build on the burner (/s)", 0, 1, 0.01f, () => k.HeatBuild, v => k.HeatBuild = v);
             Add("Lock", "Heat: cool once off (/s)", 0, 1, 0.01f, () => k.HeatCool, v => k.HeatCool = v);

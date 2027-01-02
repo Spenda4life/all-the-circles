@@ -4,7 +4,7 @@
 set -e
 D=$1 S=$2 P=$3 Z=$4 J=$5 N=$6 F=$7 O=$8; shift 8
 export DOTNET_ROOT=${DOTNET_ROOT:-/usr/lib/dotnet} BOT_GATES=1 ARENA_CLEAN=1
-mkdir -p $O; export SPEC=$O/spec
+export SIZE=$Z; mkdir -p $O; export SPEC=$O/spec
 python3 tools/Arena/circle/all.py $S $P $Z $J ${STEP:-0.1} "$@" > $SPEC; echo "$(grep -c '^x' $SPEC) numbers"
 dotnet $D grad $SPEC --seeds $N --from $F --csv $O/grad-$F.csv
 for L in ${LENGTHS:-0.15 0.35}; do python3 tools/Arena/circle/slope.py $S $O/step-$L.txt $L $O/grad-*.csv > $O/slope-$L.log; done
