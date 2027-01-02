@@ -12,7 +12,7 @@ namespace AllTheCircles.Game
     /// <c>godot --path . --fixed-fps 25 --resolution 640x360 -- --vapourclip=DIR --view=chase --jet=0</c>.
     /// The jet really flies: level, then a full pull, then let go. Views: chase (the player's own camera), close, front, far, above, below.
     /// <c>--launch</c> films two missile launches instead (views side, under and wing are for them).
-    /// <c>--crossing</c> with it films one missile at a jet crossing 30 degrees off the nose (views chase and over), to the hit; <c>--nophase</c> without its launch phase.
+    /// <c>--crossing</c> with it films one missile at a jet crossing 30 degrees off the nose (views chase, behind and missile), to the hit; <c>--nophase</c> without its launch phase.
     /// <c>--jet=1</c> the radius jet, <c>--overpull</c> a slow limiter-off pull into the stall.
     /// </summary>
     public partial class VapourClip : Node3D
@@ -30,6 +30,8 @@ namespace AllTheCircles.Game
         private Node3D _target;
         private SVec3 _targetAt, _targetVel;
         private BlastFx _blast;
+        private Vector3 _eye, _look;
+        private float _fov;
         private Aircraft _shooter;
         private readonly List<(Missile M, Node3D View)> _shots = new List<(Missile, Node3D)>();
         private SmokeFx _smoke;
@@ -98,11 +100,25 @@ namespace AllTheCircles.Game
             if (_launch) Launches(dt);
             if (_view == "chase")
                 _chase.Update(_cam, _jet.Position, _jet.Quaternion, _body, Vector2.Zero, dt, false, _world.Terrain.Height);
+            else if (_view is "missile" or "behind") // turned with neither jet nor missile: its swing, its smoke and its target in one picture
+            {
+                bool behind = _view == "behind"; // from over the shooter, or along with the missile
+                Vector3 from = _shots.Count == 0 ? _jet.Position : _shots[0].View.Position;
+                _eye = behind ? _jet.Position + new Vector3(-14f, 15f, 34f) : _done ? _eye : from + new Vector3(-9f, 9f, 24f);
+                Vector3 toShot = (from - _eye).Normalized(), toTarget = (_target.Position - _eye).Normalized();
+                _look = _look == Vector3.Zero ? (toShot + toTarget).Normalized() : _look.Lerp((toShot + toTarget * 0.9f).Normalized(), 1f - Mathf.Exp(-dt * 4f)).Normalized();
+                _cam.Fov = behind ? Mathf.Clamp(Mathf.RadToDeg(toShot.AngleTo(toTarget)) * 1.5f, 26f, 58f) : 55f;
+                if (behind && _fov > 0f) _cam.Fov = Mathf.Lerp(_fov, _cam.Fov, 1f - Mathf.Exp(-dt * 2.5f));
+                _fov = _cam.Fov;
+                _cam.Position = _eye;
+                _cam.LookAt(_eye + _look, Vector3.Up);
+                Vector2 on = _cam.IsPositionBehind(_target.Position) ? new Vector2(-99f, -99f) : _cam.UnprojectPosition(_target.Position);
+                GD.Print($"[mark] {_frame} {_time:0.00} {on.X:0} {on.Y:0} {(_target.Position - from).Length():0} {(_done ? 1 : 0)}");
+            }
             else
             {
                 var (at, to, fov) = _view switch
                 {
-                    "over" => (new Vector3(-30f, 130f, 330f), new Vector3(330f, -20f, -520f), 62f),
                     "front" => (new Vector3(-12f, 7f, -13f), new Vector3(0f, 0f, 2f), 50f),
                     "below" => (new Vector3(3f, -5f, 26f), new Vector3(0f, 0f, 2f), 40f),
                     "above" => (new Vector3(17f, 25f, -7f), new Vector3(0f, 0f, 0.5f), 36f),
