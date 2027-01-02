@@ -1,0 +1,39 @@
+225 numbers
+342 s
+/home/user/all-the-circles/tools/Arena/circle/slope.py:25: RuntimeWarning: Mean of empty slice
+  print(f'{int(some.sum())} SAM endings given to the side ahead, {100 * (lead[some] > 0).mean():.0f}% ours')
+/usr/local/lib/python3.13/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+/home/user/all-the-circles/tools/Arena/circle/slope.py:25: RuntimeWarning: Mean of empty slice
+  print(f'{int(some.sum())} SAM endings given to the side ahead, {100 * (lead[some] > 0).mean():.0f}% ours')
+/usr/local/lib/python3.13/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+/home/user/all-the-circles/tools/Arena/circle/slope.py:25: RuntimeWarning: Mean of empty slice
+  print(f'{int(some.sum())} SAM endings given to the side ahead, {100 * (lead[some] > 0).mean():.0f}% ours')
+/usr/local/lib/python3.13/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+0 SAM endings given to the side ahead, nan% ours
+left out 228 of 6000 fights
+2993 seeds; wins 11.8, left -0.763, hits -0.162
+expected gain 17.5 points of the mixed score
+true spread of the slopes 0.035, luck 0.029
+XR.Radius.LooseLock        -11.5 sd  win slope  -6.9 ±1.2 a step        136 -> 83.88
+XR.Fast.SpeedWant           -9.1 sd  win slope  -5.4 ±1.2 a step      1.184 -> 0.8061
+XR.PlanRange                +6.0 sd  win slope  +3.5 ±1.2 a step       2040 -> 2620
+XR.SlowLevelShare           -4.4 sd  win slope  -2.5 ±1.2 a step     0.5305 -> 0.4405
+XR.GunFar                   +3.2 sd  win slope  +2.0 ±1.2 a step       1419 -> 1626
+XR.BotNearShot              -3.0 sd  win slope  -1.8 ±1.2 a step       9.92 -> 8.748
+XR.GunsDHold                -2.9 sd  win slope  -1.8 ±1.2 a step     0.5613 -> 0.4968
+XR.Radius.DrawLock          -2.8 sd  win slope  -1.8 ±1.2 a step      252.2 -> 224.1
+XR.WThreat                  +2.8 sd  win slope  +1.6 ±1.2 a step      1.809 -> 2.033
+XR.PullEven                 +2.6 sd  win slope  +1.4 ±1.2 a step     0.8764 -> 0.9779
+XR.SpeedWant                -2.4 sd  win slope  -1.5 ±1.2 a step     0.7425 -> 0.6714
+XR.PassUp                   +2.2 sd  win slope  +1.4 ±1.2 a step     0.2463 -> 0.2703
+radius-x1.txt v rx-3t.txt: 30.9 ±5.4 left out 15 of 300 
+step-0.08.txt v rx-3t.txt: 31.4 ±5.4 left out 10 of 300 
+step-0.15.txt v rx-3t.txt: 33.9 ±5.5 left out 11 of 300 
+step-0.22.txt v rx-3t.txt: 37.2 ±5.5 left out 7 of 300 
+
+real	7m15.400s
+user	28m36.791s
+sys	0m1.110s

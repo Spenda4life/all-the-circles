@@ -240,6 +240,9 @@ namespace AllTheCircles.Gens.P12
         // The bar itself, carried along each way looked at from where the HUD has it now: how full ours gets on them, and theirs on us, full at BarFull, counted as its square: the last of
         // it is worth the most. 0: not thought of.
         public float WBar = 0f, WBarred = 0f, BarFull = 60f;
+        // What is left on the wings and in the dispensers (the look ahead). Stores 1: a lock is worth nothing without a missile to fire on it, ours or theirs. ShortLock: ours is worth up to this
+        // many times more as their flares (those seen burning) run out, ShortFear: theirs as ours do. A missile kills 1 in 2 under 40 flares, 1 in 20 over 100.
+        public float Stores = 0f, ShortLock = 0f, ShortFear = 0f;
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
         /// <summary>1: what a lock is worth in the look ahead (WLock, WLocked), which enemy locks fastest and when to flare before a launch go by the lock rules since 2027-01-02:

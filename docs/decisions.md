@@ -3246,7 +3246,7 @@ Protocol 86, replay version 68.
 
 **Owner:** "It'd be cool to see it launch and pull hard toward the high aspect jet", and then: "I wonder if we just make it have some initial launch / track situation so we don't have to completely redo how the missile lock works."
 
-**Decision (owner's idea, numbers by the agent, a trial he has yet to fly).** From 0.3 to 1 s after launch the motor's exhaust adds 30 g sideways, as an AIM-9X's does, and the turn costs no lock. After that nothing is changed: 35 g at most, the fins, the lock drain and the flares. Both numbers are on the F1 Missile page. In the picture the missile's nose leads its path in a turn.
+**Decision (owner's idea, numbers by the agent).** On main at his word after the clip and the numbers below, before he had flown it; the lock rules above came with it. From 0.3 to 1 s after launch the motor's exhaust adds 30 g sideways, as an AIM-9X's does, and until 1 s following the target costs no lock. After that nothing is changed: 35 g at most, the fins, the lock drain and the flares. Both numbers are on the F1 Missile page. In the picture the missile's nose leads its path in a turn.
 
 - **It aims at the meeting point in that phase.** The plain law steers by how fast it closes; fired at a crossing jet off the nose it closes slowly at first and barely turned (18° in the first second, 53° now).
 - **Flares work from the first moment**, or a close shot could not be beaten.
@@ -3269,6 +3269,29 @@ Crossing shots were at 1,500 to 6,000 ft and 0, 15 and 30° off the nose each wa
 
 **Tried first.** Steering with the exhaust for the whole burn and a 60 g limit: the owner's short phase does as much and leaves the lock rules alone.
 
-**Not measured here.** Fights. Nose to nose no lock builds any more, but one built earlier is kept, so a head-on shot is possible and stronger against a jet that flies straight on.
+**Reversing.** A crossing jet already in a full pull rolls and pulls the other way at a set time after launch (3,000 to 6,000 ft, hits of 30, no flares):
+
+| | At 0.3 s | 1 s | 2 s | 3 s | Keeps turning |
+| --- | --- | --- | --- | --- | --- |
+| Rate jet, full pull | 15 | 21 | 26 | 24 | 10 |
+| Rate jet, Override | 8 | 15 | 23 | 23 | 10 |
+| Radius jet, full pull | 26 | 29 | 30 | 29 | 25 |
+| Radius jet, Override | 12 | 18 | 27 | 29 | 25 |
+
+Only an Override reversal during the swing or just after it helps, and the radius jet much more than the rate jet, for which keeping the turn in is as good. Later the roll takes the g off for a moment, and that gives the missile an easier target.
+
+**In fights** (Hard bots not trained for it, another thread's count): missiles made 82% of the weapon kills in 1v1 and 89% in 2v2, for 15% and 51% before; with the lock rules alone 19% and 55%. The owner had these numbers and a balance sheet of it; the numbers are to be tuned with the bots trained on it. Nose to nose no lock builds any more, but one built earlier is kept, so a head-on shot is possible and stronger against a jet that flies straight on.
 
 Protocol 91, replay version 71.
+
+## 2027-01-02: One standard picture of the jets and their balance
+
+**Owner:** "a standardized way to convey each jet's setup", then "a single unified graphic"; on 2027-01-02 he marked up what is on it.
+
+**Decision (owner).** `tools/StatSheet/sheet.py` makes `overview.png` the same way for any version:
+- **Four balance bars:** 1v1 wins, 2v2 wins, two-circle, one-circle. No goal marks. Each count is 500 decided fights; draws and fights with a SAM kill are flown again.
+- **Under them,** which bots flew and how the circle bars are scored.
+- **The jets side by side:** best sustained rate and radius, Override rate and radius, top speed, g limits, thrust to weight, weight.
+- **Each jet has its own line of bots, by letter:** Rate Gen A and Radius Gen A first. Rate 22 and Radius 21, the Hard bots in the game, are the last with shared numbers.
+
+**Agent's calls.** The circle bars are the 1v1 figures; the 2v2 ones stay in `balance.json`. The balance is a data file, not flown by the script, since the count takes far longer than the picture. Chrome draws it, so Chrome and Pillow are needed to run it, not to build or play the game.

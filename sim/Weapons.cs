@@ -20,7 +20,10 @@ namespace AllTheCircles.Sim
         public static float MaxLateral(MissileDef d, float q, float mass) => Math.Min(d.MaxG * SimMath.G, q * d.LiftArea / Math.Max(mass, 1f));
 
         /// <summary>The most its exhaust adds to that at this age (m/s²): <see cref="MissileDef.LaunchG"/> in the launch phase, nothing after.</summary>
-        public static float LaunchLateral(MissileDef d, float age) => age >= d.LaunchFrom && age < Math.Min(d.LaunchTime, d.BurnTime) ? d.LaunchG * SimMath.G : 0f;
+        public static float LaunchLateral(MissileDef d, float age) => Launching(d, age) && age >= d.LaunchFrom ? d.LaunchG * SimMath.G : 0f;
+
+        /// <summary>From the launch to the end of the launch phase, if it has one. It needs the motor.</summary>
+        public static bool Launching(MissileDef d, float age) => d.LaunchG > 0f && age < Math.Min(d.LaunchTime, d.BurnTime);
 
         /// <summary>The g this steering needs across the flight path, whether or not the fins can make it.</summary>
         public static float NeededG(Vector3 vel, Vector3 steer)
