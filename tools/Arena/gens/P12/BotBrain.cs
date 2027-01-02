@@ -1031,7 +1031,7 @@ namespace AllTheCircles.Gens.P12
         private Vector3 Chosen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
         {
             var c = Cfg.Now;
-            SeeOthers(w, me, target);
+            SeeOthers(w, me, target); _ahead.FoeFlares = Math.Max(0, target.Def.Flares - (Cfg.StoresSecret > 0f ? 0 : _flaresUsed));
             var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > c.OverRoom);
             if (c.PlanForce >= 0f && SimMath.Angle(target.Forward, -dir) > 1.57f) mv = (Foresight.Move)(int)c.PlanForce;
             Flown = mv; FlownAt = w.Time;
