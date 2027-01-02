@@ -1,0 +1,15 @@
+230 s
+change2 | rate trx1.txt v radius txr1.txt | wins 96.5 ±2.0 (340);two-circle 63 ±2 of 100 (1495), one-circle 53 ±2 of 100 (1586), neither 9 ±2 of 100 (812);held: two-circle 65 ±3 of 100 (1220), one-circle 53 ±3 of 100 (1244);other 8, radius guns 35, radius missile 52, rate guns 426, rate missile 225; median fight 137 s;
+240 s
+today | rate trx0.txt v radius txr0b.txt | wins 80.0 ±4.3 (340);two-circle 42 ±3 of 100 (1297), one-circle 46 ±2 of 100 (1568), neither 39 ±5 of 100 (319);held: two-circle 43 ±3 of 100 (1009), one-circle 47 ±3 of 100 (1153);mid-air 10, other 71, radius guns 54, radius missile 134, rate guns 325, rate missile 194; median fight 142 s;
+215 s
+change2 | rate trx0.txt v radius txr0b.txt | wins 91.3 ±3.0 (340);two-circle 62 ±3 of 100 (1022), one-circle 50 ±3 of 100 (1256), neither 43 ±5 of 100 (353);held: two-circle 67 ±3 of 100 (778), one-circle 55 ±3 of 100 (934);mid-air 18, other 2, radius guns 27, radius missile 76, rate guns 431, rate missile 195; median fight 110 s;
+303 s
+today | rate trx1.txt v radius txr1.txt | wins 62.6 ±5.1 (340);two-circle 45 ±3 of 100 (1428), one-circle 32 ±2 of 100 (1818), neither 23 ±5 of 100 (249);held: two-circle 43 ±3 of 100 (1160), one-circle 30 ±2 of 100 (1527);mid-air 2, other 84, radius guns 169, radius missile 146, rate guns 301, rate missile 117; median fight 168 s;
+149 s
+change2 | rate trx1.txt v radius txr0b.txt | wins 94.1 ±2.5 (340);two-circle 63 ±2 of 100 (1516), one-circle 51 ±2 of 100 (1580), neither 10 ±2 of 100 (751);held: two-circle 65 ±3 of 100 (1273), one-circle 52 ±3 of 100 (1282);mid-air 10, other 3, radius guns 39, radius missile 57, rate guns 455, rate missile 193; median fight 135 s;
+248 s
+today | rate trx1.txt v radius txr0b.txt | wins 67.6 ±5.0 (340);two-circle 45 ±3 of 100 (1477), one-circle 40 ±2 of 100 (1631), neither 21 ±5 of 100 (273);held: two-circle 47 ±3 of 100 (1149), one-circle 40 ±3 of 100 (1291);mid-air 6, other 54, radius guns 124, radius missile 154, rate guns 309, rate missile 171; median fight 147 s;
+P12@trx0's rate jets v P12@txr1's radius jets, 2v2: the rate jet wins 72.4 ±4.8 of 100 (340 fights)
+   position gained by the rate jet: two-circle 43 ±3 of 100 (1219), one-circle 36 ±2 of 100 (1523), neither 37 ±6 of 100 (280)
+   of those held 3 s or more: two-circle 44 ±3 of 100 (922), one-circle 34 ±3 of 100 (1209)

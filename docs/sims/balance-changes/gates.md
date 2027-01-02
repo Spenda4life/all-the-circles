@@ -49,3 +49,21 @@ With a longer gun, every GunRange line in the bots' file was raised to match.
 - On paper (two scripted jets, no bots) today's rate jet leads two-circle and the radius jet one-circle after most fast passes, and
   11 g makes two-circle clearly the rate jet's. The bots turn little of that into positions, so training on the changed jets is the next test.
 - Changes to who can shoot move wins and leave the circles alone.
+
+## Bots trained on the three jet changes (2027-01-02, no weapon changes)
+
+Rate pair 48 minutes (9,000 fights), then radius pair against it 31 minutes (8,000, stopped once flat). Wins and each jet's own
+circle counted in training. Then 340 fresh 2v2s a row (seeds from 770000001), rate jet's wins / two-circle / one-circle.
+The radius pair starts from circle/radius-best.txt. Files and raw lines: tools/Arena/change2/.
+
+| Bots | Three jet changes | Today's jets |
+| --- | --- | --- |
+| Neither trained | 91 / 62 / 50 | 80 / 42 / 46 |
+| Rate pair trained | 94 / 63 / 51 | 68 / 45 / 40 |
+| Radius pair trained | not counted | 72 / 43 / 36 |
+| Both trained | 96 / 63 / 53 | 63 / 45 / 32 |
+
+- Training did not open the gap: two-circle stays at 63, one-circle at 53, and the rate jet wins nearly everything. The three changes are out.
+- The rate pair's training score rose from 88 to 109, but the fresh count shows little of it in two-circle.
+- The trained radius pair does better in one-circle on today's jets (46 to 36) though it never trained on them. Rewarding each
+  jet's own circle in training looks worth trying there.
