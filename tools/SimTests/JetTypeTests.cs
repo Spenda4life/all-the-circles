@@ -71,9 +71,9 @@ namespace AllTheCircles.Tests
             Assert.That(a.Body.Speed, Is.GreaterThan(60f), "and the speed comes back");
         }
 
-        /// <summary>The rate jet rolls about 30% faster than it did (owner's ask, 2026-12-26), slow and in a hard pull too, where the rudder is what holds a roll back.</summary>
+        /// <summary>The rate jet rolls at a real F-16's 300 deg/s (owner, 2027-01-02; 365 before), and slow in a hard pull, where the rudder is what holds a roll back, still faster than before it got more rudder (2026-12-26).</summary>
         [Test]
-        public void TheRateJetRollsFasterInAHardPullToo([Values(110f, 160f, 300f)] float speed, [Values(0f, 1f)] float pull)
+        public void TheRateJetRollsLikeAnF16AndKeepsItSlowInAHardPull([Values(110f, 160f, 300f)] float speed, [Values(0f, 1f)] float pull)
         {
             float Peak(bool before)
             {
@@ -99,7 +99,9 @@ namespace AllTheCircles.Tests
                 }
                 return peak;
             }
-            Assert.That(Peak(false) / Peak(true), Is.InRange(1.05f, 1.6f)); // most in a slow full pull, where the heavier jet got more rudder
+            if (pull == 0f) Assert.That(Peak(false) * SimMath.Rad2Deg, Is.InRange(285f, 303f));
+            else if (speed < 200f) Assert.That(Peak(false) / Peak(true), Is.InRange(1.05f, 1.6f));
+            else Assert.That(Peak(false) * SimMath.Rad2Deg, Is.GreaterThan(200f)); // fast, the jet before rolled at 231
         }
 
         [Test]
