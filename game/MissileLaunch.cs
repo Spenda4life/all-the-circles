@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AllTheCircles.Game.Audio;
 using AllTheCircles.Sim;
 using Godot;
@@ -23,23 +24,25 @@ namespace AllTheCircles.Game
         /// Worked out from how its path bent since the last frame, so the sim, a snapshot and a replay all show it.
         /// </summary>
         private const float LeanPerG = 1.2f * SimMath.Deg2Rad, MostLean = 40f * SimMath.Deg2Rad, LeanTime = 0.08f;
-        private const string LeanKey = "lean", PathKey = "path", AgeKey = "age";
+        private sealed class Bend { public Vector3 Path, Lean; public float Age = -1f; }
+        private static readonly ConditionalWeakTable<Node3D, Bend> Bends = new ConditionalWeakTable<Node3D, Bend>(); // gone with the model
 
         private static Quaternion Lean(Node3D view, Missile m, Quaternion look)
         {
-            Vector3 v = m.Velocity.G(), lean = view.HasMeta(LeanKey) ? view.GetMeta(LeanKey).AsVector3() : Vector3.Zero;
-            float since = view.HasMeta(AgeKey) ? m.Age - view.GetMeta(AgeKey).AsSingle() : -1f;
-            if (since < 0f || since > 0.25f) lean = Vector3.Zero; // new, or the debrief jumped
+            var b = Bends.GetOrCreateValue(view);
+            Vector3 v = m.Velocity.G();
+            float since = b.Age < 0f ? -1f : m.Age - b.Age;
+            if (since < 0f || since > 0.25f) b.Lean = Vector3.Zero; // new, or the debrief jumped
             else if (since > 0f)
             {
-                Vector3 dir = v.Normalized(), bend = (v - view.GetMeta(PathKey).AsVector3()) / since;
+                Vector3 dir = v.Normalized(), bend = (v - b.Path) / since;
                 bend -= bend.Dot(dir) * dir;
                 Vector3 want = (bend * (LeanPerG / SimMath.G)).LimitLength(MostLean) * (m.MotorBurning ? 1f : 0.3f); // fins alone: less
-                lean += (want - lean) * (1f - Mathf.Exp(-since / LeanTime));
+                b.Lean += (want - b.Lean) * (1f - Mathf.Exp(-since / LeanTime));
             }
-            if (since != 0f) { view.SetMeta(LeanKey, lean); view.SetMeta(PathKey, v); view.SetMeta(AgeKey, m.Age); }
-            float by = lean.Length();
-            Vector3 axis = v.Cross(lean);
+            if (since != 0f) (b.Path, b.Age) = (v, m.Age);
+            float by = b.Lean.Length();
+            Vector3 axis = v.Cross(b.Lean);
             return by < 1e-3f || axis.LengthSquared() < 1e-6f ? look : new Quaternion(axis.Normalized(), by) * look;
         }
 

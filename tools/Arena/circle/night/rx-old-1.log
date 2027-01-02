@@ -1,0 +1,26 @@
+188 numbers
+1402 s
+left out 2121 of 6000 fights
+2418 seeds; wins 26.8, left -0.464, hits -0.042
+true spread of the slopes 0.093, luck 0.066
+expected gain 78.8 points of the mixed score
+RX.BotRateArrive           -10.9 sd  win slope -15.6 ±2.6 a step      1.499 -> 0.6946
+RX.PlanEdge                 -9.5 sd  win slope -12.7 ±2.6 a step    -0.8695 -> -1.476
+RX.PlanAhead                +6.4 sd  win slope  +8.4 ±2.6 a step      4.219 -> 6.612
+RX.SpeedWant                -5.4 sd  win slope  -7.5 ±2.6 a step      1.245 -> 0.8483
+RX.PlanFast                 -5.3 sd  win slope  -7.0 ±2.6 a step     0.8016 -> 0.5524
+RX.WAngle                   +5.0 sd  win slope  +6.7 ±2.6 a step      13.73 -> 19.5
+RX.DefEnergy                +2.9 sd  win slope  +3.8 ±2.6 a step     0.5903 -> 0.7234
+RX.RollGain                 -2.8 sd  win slope  -3.8 ±2.6 a step      2.274 -> 1.868
+RX.Rate.ColdCone            -2.7 sd  win slope  -3.4 ±2.6 a step          5 -> 4.146
+RX.BotShotSlowCone          -2.6 sd  win slope  -3.4 ±2.6 a step       46.7 -> 38.93
+RX.WEnergy                  -2.6 sd  win slope  -3.5 ±2.6 a step      7.612 -> 6.351
+RX.LagTime                  +2.5 sd  win slope  +3.3 ±2.6 a step          2 -> 2.386
+RX.UpEven                   -2.5 sd  win slope  -3.2 ±2.6 a step   -0.02981 -> -0.1874
+rate-best.txt v radius-best.txt: 51.4 ±6.2 left out 49 of 300 
+step-0.15.txt v radius-best.txt: 75.9 ±4.9 left out 9 of 300 
+step-0.35.txt v radius-best.txt: 81.4 ±4.5 left out 9 of 300 
+
+real	25m52.096s
+user	102m3.902s
+sys	0m1.118s

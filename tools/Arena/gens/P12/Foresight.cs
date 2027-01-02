@@ -277,6 +277,11 @@ namespace AllTheCircles.Gens.P12
             float ground = Eyes.Ground(w, me.Position);
             _k = new Weights(c, m0, f0);
             _bar0 = me.LockTargetId == foe.Id ? me.Lock : 0f; _bar1 = me.LockOnMe; _heat0 = me.Heat; _heat1 = foe.Heat; _theirSeat = false;
+            _barWorth = _barredWorth = 1f;
+            if (c.Stores > 0f) { if (me.Missiles <= 0) _barWorth = Math.Max(0f, 1f - c.Stores); if (foe.Missiles <= 0) _barredWorth = Math.Max(0f, 1f - c.Stores); }
+            if (c.ShortLock > 0f) _barWorth *= 1f + c.ShortLock * SimMath.Clamp01(1f - FoeFlares / (float)Math.Max(foe.Def.Flares, 1));
+            if (c.ShortFear > 0f) _barredWorth *= 1f + c.ShortFear * SimMath.Clamp01(1f - me.Flares / (float)Math.Max(me.Def.Flares, 1));
+            _k.Lock *= _barWorth; _k.Locked *= _barredWorth;
             if (c.SpendAt > 0f)
             {
                 float more = me.EnergyHeight - foe.EnergyHeight, x = SimMath.Clamp01((more - c.SpendAt) / Math.Max(c.SpendOver, 1f)) * SimMath.Clamp01((c.SpendSlow - foe.Speed / foe.BestTurnSpeed) * 5f + 1f);
@@ -434,7 +439,7 @@ namespace AllTheCircles.Gens.P12
                 _barOurs = Math.Max(0f, _barOurs + LockNow(a, between, d) * build * (_theirSeat ? _heat0 : _heat1) - (a > edge ? drain : 0f));
                 _barTheirs = Math.Max(0f, _barTheirs + LockNow(b, between, d) * build * (_theirSeat ? _heat1 : _heat0) - (b > edge ? drain : 0f));
                 float x = Math.Min(_barOurs / c.BarFull, 1f), y = Math.Min(_barTheirs / c.BarFull, 1f);
-                v += c.WBar * x * x - c.WBarred * y * y;
+                v += c.WBar * (_theirSeat ? _barredWorth : _barWorth) * x * x - c.WBarred * (_theirSeat ? _barWorth : _barredWorth) * y * y;
             }
             if (c.WRoom > 0f) v -= c.WRoom * SimMath.Clamp01(a * (2f / MathF.PI) - 1f) * SimMath.Clamp01(1f - b * (2f / MathF.PI)) * SimMath.Clamp01(2f - 2f * d / c.RoomAt);
             if (_k.Zone != 0f || _k.Past != 0f)
@@ -448,6 +453,9 @@ namespace AllTheCircles.Gens.P12
         }
 
         private float _bar0, _bar1, _heat0 = 1f, _heat1 = 1f, _barOurs, _barTheirs; private bool _theirSeat; // ours and theirs as the look begins; the bars along the way; whether the seat looked from is theirs
+        private float _barWorth = 1f, _barredWorth = 1f;
+        /// <summary>The flares the enemy still has, as far as the pilot saw.</summary>
+        public int FoeFlares;
         private float _aimOurs, _aimTheirs; // the auto aim of each gun along the way now looked at, 0 to 1
 
         private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, Cfg c, bool threat = false) { float none = 0f; return Gun(s, t, nose, d, c, threat, ref none); }
