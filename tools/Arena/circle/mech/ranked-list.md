@@ -13,7 +13,7 @@ Four missiles cost their target about 105 flares (the radius jet training's coun
 | The two Gen B sets, rate-g6 v radius-g11 (200 each) | 84 | **60** | 70 | **55** |
 | Four rate jet sets v radius-g9, average of two counts | 73 | **48** | 55 | **46** |
 
-- In 2v2 it helped the radius jet in all nine counts, by 17 to 33 points.
+- In 2v2 it helped the radius jet in all nine counts, by 18 to 33 points.
 - **Your flare rule holds, just:** 52 flares, half of 104, take 160 off a missile's lock, and a full lock is 150. That is for a cold jet flying straight with the missile half a mile behind. At 100 flares, half would fall just short (146).
 - **Costs:** no missile kills up close (distances below), and 16 fewer flares to live on.
 - **It doesn't fix the circles:** two-circle 37 and 37, one-circle 31 and 34.
