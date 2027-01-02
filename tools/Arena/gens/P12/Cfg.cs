@@ -309,6 +309,7 @@ namespace AllTheCircles.Gens.P12
         public float PassVary = 0f;        // deg: each pass takes an angle up to this much either side of PassAngle, so that no enemy can be trained against the one pass; 0: always the same
         public float PassFromVary = 0f;    // m: and starts up to this much nearer or farther than PassFrom; 0: always there
         public float PassShare = 1f;       // the share of fights flown with the wide pass, straight in for the rest: 1: always wide (where PassAngle is set)
+        public float PassDive = 0f, PassUpDive = 1f; // m/s: at an enemy sinking faster than this as the pass begins, PassUpDive instead of PassUp: it means to come up from below; 0: off
         public float PassAngle = 0f, PassFrom = 2500f, PassTo = 500f, PassUp = 0f, PassSpeed = 0f, PassFast = 0f; // PassFast: only when faster than this x best turn speed (1.4: the first pass alone); PassSpeed: x best turn speed on the way (0: as it was)
         public float Careful = 1f, CarefulTime = 120f; // the look ahead: x WThreat early in the match, back to WThreat from CarefulTime to twice that (s): careful for ever ends among the SAM sites
         public float HoldWay = 1f;       // 0: never keeps turning the way it goes round against the aim
