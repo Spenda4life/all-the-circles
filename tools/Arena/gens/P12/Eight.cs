@@ -341,6 +341,7 @@ namespace AllTheCircles.Gens.P12
                 V x = Vector256.Min(_barOurs8 * E.C(1f / c.BarFull), one), y = Vector256.Min(_barTheirs8 * E.C(1f / c.BarFull), one);
                 v += E.C(c.WBar) * x * x - E.C(c.WBarred) * y * y;
             }
+            if (c.WRoom > 0f) v -= E.C(c.WRoom) * E.Clamp01(a * E.C(2f / MathF.PI) - one) * E.Clamp01(one - b * E.C(2f / MathF.PI)) * E.Clamp01(E.C(2f) - d * E.C(2f / c.RoomAt));
             if (_k.Zone != 0f || _k.Past != 0f)
             {
                 V behind = E.Clamp01(b * E.C(2f / MathF.PI) - one), away = (d - E.C(c.ZoneAt)) * E.C(1f / c.ZoneWide);

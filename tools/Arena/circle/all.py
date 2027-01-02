@@ -6,7 +6,7 @@ start, pre, size, jets, step, foes = sys.argv[1], sys.argv[2], sys.argv[3], sys.
 src = open('tools/Arena/gens/P12/Cfg.cs').read()
 fixed = set()
 for m in re.finditer(r'public (?:bool|int) ([^;]*);', src): fixed |= set(re.findall(r'(\w+)\s*(?:=|,|$)', m[1]))
-fixed |= {'ReadAfter', 'ReadAt', 'SoloLast', 'TailMoves', 'CutAfter', 'CutBack', 'MergeMute', 'Reserve', 'InFlight', 'FightOnSam', 'FireTone', 'PlanEvery', 'MissileThink', 'GunRange', 'DodgeMiss', 'DodgeOver', 'SalvoGap', 'QuickTime', 'GroundLead', 'GroundMiss', 'PlanFloor', 'FoeThinks'}
+fixed |= {'ReadAfter', 'ReadAt', 'SoloLast', 'TailMoves', 'CutAfter', 'CutBack', 'MergeMute', 'Reserve', 'InFlight', 'FightOnSam', 'FireTone', 'PlanEvery', 'MissileThink', 'GunRange', 'DodgeMiss', 'DodgeOver', 'SalvoGap', 'QuickTime', 'GroundLead', 'GroundMiss', 'PlanFloor', 'FoeThinks', 'LockReal', 'LockedReal', 'LockNow', 'HotEvade', 'PreCone'}
 if pre in ('RX',): fixed.add('ThreatFar')
 print(f"gen P12\nstart {start}\nagainst {' '.join('P12@' + f for f in foes)}\njets {jets}\nsize {size}\nstep {step}")
 seen = {}
