@@ -141,6 +141,7 @@ tools/
   Release.ps1      Cuts a release: Godot export, smoke test, Inno Setup installer (installer/AllTheCircles.iss), GitHub Release.
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
+  StatSheet/       The standard picture of a version: balance and both jets' numbers side by side, and a sheet for each jet.
   NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic; gun hits with and without lag compensation.
   SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
   feedback-relay/  The Cloudflare Worker that turns "Send feedback" notes into GitHub issues, and how to set it up.
@@ -164,6 +165,13 @@ dotnet run -c Release --project tools/BalanceHarness -- 40 --json after.json    
 dotnet run -c Release --project tools/BalanceHarness -- --compare before.json after.json  # what moved, as a Markdown table
 dotnet run -c Release --project tools/BalanceHarness -- --determinism                   # same seeds twice: identical or exit 1
 ```
+
+```bash
+python3 tools/StatSheet/sheet.py /tmp/sheets "0.9.3=v0.9.3"                  # overview.png is the standard picture; needs Chrome or Chromium, and Pillow
+python3 tools/StatSheet/sheet.py /tmp/sheets "0.9.3=v0.9.3" "New jets=."     # two versions: before and after as well
+```
+
+The jets are measured on that version's own `sim/`. The balance is not: it comes from `tools/StatSheet/balance.json`, which whoever counts new bot fights updates (500 decided fights each for 1v1 and 2v2).
 
 ```bash
 dotnet run -c Release --project tools/NetTest -- 10   # matches per link (optional team size after); CRASHES=1 lists crashes
