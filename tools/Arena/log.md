@@ -771,7 +771,7 @@ Same bots, seeds and rules as the recount above, `MATCH_TODAY=0.9.3`. Holding th
 - 2v2 69.4 ±4.0 wins (was 72.6), two-circle 55 ±2 (60), one-circle 43 ±2 (44); 166 replaced, all SAM (was 149).
 The wins moved within the error; the 2v2 two-circle drop is larger than its stated error. Bots were not trained on these jets.
 
-## The drag: first real 2v2 gain for the radius pair (2027-01-02, 09:40 UTC, branch rate-pair-tactics)
+## The drag: first real 2v2 gain for the radius pair (2027-01-02, 09:25 UTC, branch rate-pair-tactics)
 
 `circle/night/radius-pair-drag.txt` = radius-t3 + `OwnHighVRate=500 OwnTrailVRate=2000 OwnCommit=6000 TXR.DragFor=15 TXR.LockBar=4 TXR.LockOwn=1`. The pair comes in low, the second jet 2 km behind; the first flies straight on for 15 s after the pass (over sooner once nobody chases it), the second shoots who turned after it.
 
