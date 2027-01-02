@@ -3209,4 +3209,14 @@ Protocol 83, replay version 65. The radius jet is unchanged (281).
 
 **Cost:** past about 1,200 ft the lock never gets half way, so the gun only sprays there. Gun runs on the airfield, which has no auto aim, land about half the rounds.
 
+**Bots** (the best trained ones with the gates, never trained on this gun; the rate jet's wins of 100, draws and fights with a SAM kill left out; 300 fights 1v1, 200 2v2):
+
+| | 1v1 wins | two-circle | one-circle | left out | 2v2 wins | left out |
+|---|---|---|---|---|---|---|
+| before | 51 ±6 | 66 | 24 | 6% | 76 ±7 | 20% |
+| 0.040, from half a lock | 53 ±6 | 66 | 26 | 12% | 70 ±7 | 25% |
+| 0.056, from half a lock | 47 ±7 | 67 | 27 | 28% | 68 ±8 | 28% |
+
+The balance holds within the error, but many more 1v1s drag on to no winner or the SAM sites. Gun kills in 1v1, head on and from the side: 68 before, 14 after; from behind 162 and 121.
+
 Protocol 84, replay version 66.

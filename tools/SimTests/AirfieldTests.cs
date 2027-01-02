@@ -555,7 +555,11 @@ namespace AllTheCircles.Tests
             Aim(w, a, new Vector3(0, 400, 1200));
             a.Pilot = pilot;
             a.ViewDelay = viewDelay;
-            var seen = Run(w, 1f);
+            float spread = WeaponDefs.Gun.SpreadRadians;
+            WeaponDefs.Gun.SpreadRadians = 0.028f; // the delay alone: today's loose cone is wider than the field from here
+            List<SimEvent> seen;
+            try { seen = Run(w, 1f); }
+            finally { WeaponDefs.Gun.SpreadRadians = spread; }
             pilot.Input.FireGun = false;
             seen.AddRange(Run(w, 3f));
             var hits = seen.Where(e => e.Type == SimEventType.GunHit).ToList();
