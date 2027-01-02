@@ -1,0 +1,35 @@
+188 numbers
+537 s
+0 SAM endings given to the side ahead, nan% ours
+left out 70 of 6000 fights
+2998 seeds; wins 67.1, left +0.343, hits +0.073
+expected gain 16.9 points of the mixed score
+true spread of the slopes 0.045, luck 0.046
+RX.PlanBrake               +11.0 sd  win slope +10.3 ±1.9 a step      1.298 -> 2.105
+RX.Rate.FightOn             -4.0 sd  win slope  -3.8 ±1.9 a step     0.4943 -> 0.4146
+RX.Rate.PreLock             +3.6 sd  win slope  +3.5 ±1.9 a step      188.5 -> 221.2
+RX.Ahead.WAngle             -2.6 sd  win slope  -2.3 ±1.9 a step      4.562 -> 4.074
+RX.Ahead.WStay              +2.5 sd  win slope  +2.5 ±1.9 a step   -0.07232 -> -0.02206
+RX.WBarred                  +2.4 sd  win slope  +2.2 ±1.9 a step      39.68 -> 44.11
+RX.SlowClimbShare           +2.4 sd  win slope  +2.2 ±1.9 a step     0.3858 -> 0.4279
+RX.Ahead.PlanWary           +2.3 sd  win slope  +2.3 ±1.9 a step     0.6972 -> 0.7725
+RX.PursueDef                +2.2 sd  win slope  +2.1 ±1.9 a step    -0.3174 -> -0.2276
+RX.ShotAhead                -2.1 sd  win slope  -1.8 ±1.9 a step     0.3404 -> 0.3103
+RX.CloseTime                -2.1 sd  win slope  -1.9 ±1.9 a step      2.029 -> 1.851
+RX.MergeWant                +2.0 sd  win slope  +2.0 ±1.9 a step      1.409 -> 1.541
+rx-7.txt v radius-1v1-1.txt: 42.9 ±6.9 left out 2 of 200 
+step-0.08.txt v radius-1v1-1.txt: 48.7 ±7.1 left out 9 of 200 
+step-0.15.txt v radius-1v1-1.txt: 46.8 ±7.2 left out 12 of 200 
+step-0.22.txt v radius-1v1-1.txt: 46.8 ±7.2 left out 14 of 200 
+rx-7.txt v radius-g4.txt: 80.0 ±5.6 left out 0 of 200 
+step-0.08.txt v radius-g4.txt: 84.0 ±5.1 left out 0 of 200 
+step-0.15.txt v radius-g4.txt: 87.5 ±4.6 left out 0 of 200 
+step-0.22.txt v radius-g4.txt: 87.0 ±4.7 left out 0 of 200 
+rx-7.txt v radius-1v1-3b.txt: 79.5 ±5.6 left out 0 of 200 
+step-0.08.txt v radius-1v1-3b.txt: 91.5 ±3.9 left out 0 of 200 
+step-0.15.txt v radius-1v1-3b.txt: 92.0 ±3.8 left out 0 of 200 
+step-0.22.txt v radius-1v1-3b.txt: 94.0 ±3.3 left out 1 of 200 
+
+real	12m45.320s
+user	49m55.536s
+sys	0m2.098s
