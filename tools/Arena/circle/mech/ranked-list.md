@@ -2,13 +2,33 @@
 
 Sim trials only; nothing here is in the game. Numbers are the rate jet's wins out of 100, and the goal is 50. The newest radius jet bots (radius-g5) flew against four sets of rate jet bots, 120 fights each, so one number is give or take 4 to 9.
 
+## Newest count first (about 10:50 UTC): the case for a rule got weaker
+
+After the tables further down were made, stronger bots came in: radius-g8 and rate-g4, which may become Gen B. 120 to 200 fights each.
+
+| Against radius-g8 | 2v2 now | fuse 1.75 s | 1v1 now | fuse 1.75 s |
+|---|---|---|---|---|
+| rate-g4 (newest), first seeds | 77 | 75 | 62 | 75 |
+| rate-g4, second seeds | 76 | 71 | not run | not run |
+| rate-g3 | 76 | 69 | 36 | 52 |
+| rate-g2 | 43 | 37 | 45 | 49 |
+| rate-pair-lt | 49 | 37 | 50 | 47 |
+| rate-t3 | 65 | 58 | 35 | 36 |
+| Average of the five (first seeds) | 62 | 55 | 46 | 52 |
+
+- **The fuse's effect in 2v2 has shrunk as the bots trained:** 15 points off with radius-g5, 10 with radius-pair-n1 (61 to 51), 7 now, and little or nothing between the two newest. It can now raise the rate jet's 1v1 wins.
+- **The burner rule (20 a second) is the one that evens the newest pair:** 2v2 76 to 52 and 1v1 62 to 43. With rate-g3 and rate-g2 it took 2v2 from 76 to 68 and 43 to 40, and pushed 1v1 too far, 36 to 21 and 45 to 32.
+- **Advice now: put no balance rule in the game yet.** Wait until the bots stop changing, then count both rules once more. Flying the fuse is still worthwhile, to see how it feels.
+
+The rest of this page is the earlier count, with radius-g5.
+
 Where it stands with no rule changed: **2v2 favors the rate jet (68 on average), 1v1 now favors the radius jet (26 on average).** The 1v1 side depends heavily on the bots: 58 with the newest rate jet set, 7 to 23 with the older three.
 
 ## 1. Close missiles hit before flares can work (2v2)
 
 The rate jet's missile kills were fired from about 400 m, at a radius jet doing about 150 kt, and hit after about 1.6 s. The radius jet's own hits took about 3 s. (Measured with an earlier pair of bots, rate-g1 v radius-t3.)
 
-**Fix, recommended: the missile's fuse goes live 1.75 s after launch, not 0.6.**
+**Fix, recommended at the time: the missile's fuse goes live 1.75 s after launch, not 0.6.**
 
 | Rate jet bots | 2v2 now | 1.5 s | **1.75 s** | 2 s | 1v1 now | 1.5 s | 2 s |
 |---|---|---|---|---|---|---|---|
