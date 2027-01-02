@@ -379,8 +379,8 @@ namespace AllTheCircles.Gens.P12
         {
             if (s.Values.TryGetValue("MixRead", out float gain)) // no dice: the other way by how the enemy comes in (ReadRun.cs)
             {
-                var plain = Pick(s, k => k != "MixShare" && k != "MixRead" && !k.StartsWith("Mix.", System.StringComparison.Ordinal));
-                return new BotBrain(seed, All(plain)) { Other = All(Both(plain, Under(s, "Mix."))), RunGain = gain };
+                var plain = Pick(s, k => k != "MixShare" && k != "MixRead" && k != "MixReadTeam" && !k.StartsWith("Mix.", System.StringComparison.Ordinal));
+                return new BotBrain(seed, All(plain)) { Other = All(Both(plain, Under(s, "Mix."))), RunGain = gain, RunTeam = s.Values.TryGetValue("MixReadTeam", out float team) ? team : 0f };
             }
             return new BotBrain(seed, All(Mixed(s, seed)));
         }
