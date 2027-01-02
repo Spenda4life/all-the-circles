@@ -45,6 +45,7 @@ namespace AllTheCircles.Gens.P12
         private Aircraft Chaser(World w, Aircraft me, Aircraft target)
         {
             var c = _against ?? Cfg;
+            if (c.TailSoon > 0f) return Soon(w, me, target, c);
             if (c.TailPick <= 0f || SimMath.Angle(me.Forward, target.Position - me.Position) * SimMath.Rad2Deg < c.TailGive) { _chaser = -1; return null; }
             Aircraft worst = null; float near = float.MaxValue;
             foreach (var id in me.KnownContacts)
@@ -75,6 +76,41 @@ namespace AllTheCircles.Gens.P12
                 if (to.Length() < c.TailRange * (was ? 1.2f : 1f) && behind > (was ? c.TailOut : c.TailAt)) return _anyTail = true;
             }
             return false;
+        }
+
+        private float _soonUntil = -1f, _stale; private int _dropped = -1; private float _droppedUntil = -1f;
+        /// <summary>The one about to be in gun range behind us while we look at another (Cfg.TailSoon).</summary>
+        private Aircraft Soon(World w, Aircraft me, Aircraft target, Cfg c)
+        {
+            float reach = WeaponDefs.Gun.FarRange;
+            Vector3 mine = target.Position - me.Position; float dt = mine.Length(), off = SimMath.Angle(me.Forward, mine) * SimMath.Rad2Deg;
+            if (dt < reach && off < c.SoonGive) { _chaser = -1; return null; }
+            var was = _chaser >= 0 && w.Time < _soonUntil ? See(w, _chaser) : null;
+            if (was != null && was.Alive) return was;
+            _chaser = -1; Aircraft worst = null; float soonest = c.TailSoon;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = See(w, id);
+                if (e == null || !e.Alive || e.Id == target.Id) continue;
+                Vector3 to = e.Position - me.Position; float d = Math.Max(to.Length(), 1f);
+                if (SimMath.Angle(e.Forward, -to) * SimMath.Rad2Deg > c.SoonNose || SimMath.Angle(me.Forward, to) * SimMath.Rad2Deg < c.SoonOff) continue;
+                float closing = Vector3.Dot(me.Velocity - e.Velocity, to) / d, t = d <= reach ? 0f : closing > 5f ? (d - reach) / closing : 99f;
+                if (t <= soonest) { soonest = t; worst = e; }
+            }
+            if (worst != null) { _chaser = worst.Id; _soonUntil = w.Time + c.SoonHold; }
+            return worst;
+        }
+
+        /// <summary>A chase that isn't closing: the one we point at without reaching it is let go for a while (Cfg.ChaseMost).</summary>
+        private void WatchChase(World w, Aircraft me, Aircraft target)
+        {
+            var c = _against ?? Cfg;
+            if (c.ChaseMost <= 0f || target == null) return;
+            Vector3 to = target.Position - me.Position; float d = Math.Max(to.Length(), 1f);
+            bool vain = d > WeaponDefs.Gun.FarRange && d < 2500f && SimMath.Angle(me.Forward, to) < 0.6f && SimMath.Angle(target.Forward, -to) > 1f && Vector3.Dot(me.Velocity - target.Velocity, to) / d < 15f;
+            _stale = vain ? _stale + SimConfig.Dt : Math.Max(0f, _stale - 2f * SimConfig.Dt);
+            if (_stale < c.ChaseMost) return;
+            _stale = 0f; _dropped = target.Id; _droppedUntil = w.Time + 8f;
         }
 
         private float _chasedFor, _backUntil = -1f;

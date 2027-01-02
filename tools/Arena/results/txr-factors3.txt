@@ -1,0 +1,61 @@
+base P12@/tmp/w/e1.txt
+against P12@tools/Arena/tuned/R22.txt
+jets X
+side/a TXR.SideRange=650,TXR.SideTime=1,TXR.SideCone=12,TXR.SideHold=1
+side/b TXR.SideRange=900,TXR.SideTime=2,TXR.SideCone=20,TXR.SideHold=1.5
+side/c TXR.SideRange=650,TXR.SideTime=0.5,TXR.SideCone=6,TXR.SideHold=0.6
+sideroll TXR.SideRoll=75
+sideover0 TXR.SideOver=0
+sidefast TXR.SideSpeed=1.4
+want/1.8 TXR.SpeedWant=1.8
+want/1.2 TXR.SpeedWant=1.2
+wspeed/30 TXR.WSpeed=30
+wspeed/8 TXR.WSpeed=8
+burn TXR.BurnBelow=2.5
+over TXR.OverRoom=600
+dark/0.3 TXR.DarkMost=0.3
+A/want TXR.Ahead.SpeedWant=1.0
+A/gun TXR.Ahead.WGun=14
+A/near TXR.Ahead.ZoneAt=220
+A/short TXR.Ahead.PlanAhead=5
+foe/1 TXR.FoeThinks=1
+wary/0.6 TXR.PlanWary=0.6
+plan/4000 TXR.PlanRange=4500
+merge TXR.MergeFrom=0
+cut TXR.CutFrom=0
+cashoff TXR.CashRange=0
+leave TXR.PlanLeaves=0
+preflare TXR.Radius.PreLock=60,TXR.Radius.PreKeep=6
+flare TXR.Radius.FlareFirst=2,TXR.Radius.FlareMargin=2.5
+fight TXR.Radius.FightOn=0.5
+
+RESULT
+P12@/tmp/w/e1.txt, 2v2, 2400 matches from 340000: with nothing on 18.4 ±7.4, over all 19.1
+  side/a                   +0.0 ±4.0    TXR.SideRange=650,TXR.SideTime=1,TXR.SideCone=12,TXR.SideHold=1
+  side/b                   -3.2 ±4.0    TXR.SideRange=900,TXR.SideTime=2,TXR.SideCone=20,TXR.SideHold=1.5
+  side/c                   +2.7 ±4.0    TXR.SideRange=650,TXR.SideTime=0.5,TXR.SideCone=6,TXR.SideHold=0.6
+  sideroll                 -0.6 ±2.8    TXR.SideRoll=75
+  sideover0                +2.3 ±2.8    TXR.SideOver=0
+  sidefast                 -3.1 ±2.8 *  TXR.SideSpeed=1.4
+  want/1.8                 -6.2 ±3.4 *  TXR.SpeedWant=1.8
+  want/1.2                 -1.4 ±3.5    TXR.SpeedWant=1.2
+  wspeed/30                +0.2 ±3.5    TXR.WSpeed=30
+  wspeed/8                 +1.2 ±3.4    TXR.WSpeed=8
+  burn                     -0.5 ±2.8    TXR.BurnBelow=2.5
+  over                     -0.4 ±2.8    TXR.OverRoom=600
+  dark/0.3                 +1.1 ±2.8    TXR.DarkMost=0.3
+  A/want                   +1.5 ±4.5    TXR.Ahead.SpeedWant=1.0
+  A/gun                    +1.7 ±4.5    TXR.Ahead.WGun=14
+  A/near                   +0.5 ±4.4    TXR.Ahead.ZoneAt=220
+  A/short                  +3.4 ±4.5    TXR.Ahead.PlanAhead=5
+  foe/1                    -3.1 ±2.8 *  TXR.FoeThinks=1
+  wary/0.6                 +1.7 ±2.8    TXR.PlanWary=0.6
+  plan/4000                +1.7 ±2.8    TXR.PlanRange=4500
+  merge                    +1.3 ±2.9    TXR.MergeFrom=0
+  cut                      -1.5 ±2.8    TXR.CutFrom=0
+  cashoff                  +3.2 ±2.8 *  TXR.CashRange=0
+  leave                    -0.8 ±2.8    TXR.PlanLeaves=0
+  preflare                 +1.4 ±2.8    TXR.Radius.PreLock=60,TXR.Radius.PreKeep=6
+  flare                    -1.3 ±2.8    TXR.Radius.FlareFirst=2,TXR.Radius.FlareMargin=2.5
+  fight                    +1.7 ±2.8    TXR.Radius.FightOn=0.5
+937 s

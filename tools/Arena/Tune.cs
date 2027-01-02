@@ -54,8 +54,7 @@ namespace AllTheCircles.Arena
             int n = axes.Count, mu = people / 2;
             var defaults = Defaults(gen);
             // A pairing's own number starts from the common one, one for matches of teams from the pairing's.
-            string Common(string x) => x.Contains("Fast.") ? x.Replace("Fast.", "") : x.Contains("Tail.") ? x.Replace("Tail.", "") : x.Contains("Ahead.") ? x.Replace("Ahead.", "") : x.Length > 3 && x[2] == '.' ? x[3..] : x.Length > 4 && x[0] == 'T' && x[3] == '.' && x[1] is ('R' or 'X') ? x[1..] : x;
-            double Start(Axis x) { var name = x.Name; if (name[0] == 'T' && (name.Contains("Tail.") || name.Contains("Ahead.")) && fixedSet.Values.TryGetValue(name[1..], out var own)) return own; for (; ; name = Common(name)) { if (fixedSet.Values.TryGetValue(name, out var v)) return v; if (Common(name) == name) return defaults(name); } }
+            double Start(Axis x) => StartOf(x.Name, fixedSet, defaults);
             var mean = axes.Select(x => x.To(Start(x))).ToArray();
             var w = Enumerable.Range(0, mu).Select(i => Math.Log(mu + 0.5) - Math.Log(i + 1)).ToArray();
             double ws = w.Sum(); for (int i = 0; i < mu; i++) w[i] /= ws;
@@ -93,9 +92,9 @@ namespace AllTheCircles.Arena
                 {
                     var r = Flier.FlyAll(bouts, terrain, threads);
                     var sum = new double[people]; var cnt = new int[people];
-                    for (int i = 0; i < r.Length; i++) { sum[of[i]] += r[i].Score(side == null ? i % 2 : side[i]); cnt[of[i]]++; }
+                    for (int i = 0; i < r.Length; i++) if (!r[i].Void) { sum[of[i]] += r[i].Score(side == null ? i % 2 : side[i]); cnt[of[i]]++; }
                     // Outside the bounds costs a little, so the mean comes back in.
-                    var score = Enumerable.Range(0, people).Select(k => sum[k] / cnt[k] - 0.1 * u[k].Sum(v => v < 0 ? -v : v > 1 ? v - 1 : 0)).ToArray();
+                    var score = Enumerable.Range(0, people).Select(k => sum[k] / Math.Max(cnt[k], 1) - 0.1 * u[k].Sum(v => v < 0 ? -v : v > 1 ? v - 1 : 0)).ToArray();
                     var order = Enumerable.Range(0, people).OrderByDescending(k => score[k]).ToArray();
                     var dz = new double[n];
                     for (int i = 0; i < n; i++) for (int m = 0; m < mu; m++) dz[i] += w[m] * z[order[m]][i];
@@ -112,13 +111,25 @@ namespace AllTheCircles.Arena
                         C[i] = Math.Max(1e-4, (1 - c1 - cmu) * C[i] + c1 * (pc[i] * pc[i] + (hs ? 0 : cc * (2 - cc) * C[i])) + cmu * rank);
                     }
                     sigma = Math.Clamp(sigma * Math.Exp(cs / ds * (len / chi - 1)), 0.01, 0.4);
-                    string line = $"round {round + 1,3}  {clock.Elapsed.TotalMinutes,5:0.0} min  mean {100 * score.Average(),5:0.0}%  best half {100 * order.Take(mu).Average(k => score[k]),5:0.0}%  step {sigma:0.000}  ({r.Length} fights)";
+                    string line = $"round {round + 1,3}  {clock.Elapsed.TotalMinutes,5:0.0} min  mean {100 * score.Average(),5:0.0}%  best half {100 * order.Take(mu).Average(k => score[k]),5:0.0}%  step {sigma:0.000}  ({r.Length} fights{(Result.Clean ? $", {r.Count(x => x.Void)} left out" : "")})";
                     Console.WriteLine(line); Console.Out.Flush();
                     Save(line);
                 }
             }
             Console.WriteLine(File.ReadAllText(outFile));
             return 0;
+        }
+
+        private static string Common(string x) => x.Contains("Fast.") ? x.Replace("Fast.", "") : x.Contains("Tail.") ? x.Replace("Tail.", "") : x.Contains("Ahead.") ? x.Replace("Ahead.", "") : x.Length > 3 && x[2] == '.' ? x[3..] : x.Length > 4 && x[0] == 'T' && x[3] == '.' && x[1] is ('R' or 'X') ? x[1..] : x;
+        /// <summary>Where a number starts: its own value, or that of the less particular set it inherits from.</summary>
+        internal static double StartOf(string name, Settings set, Func<string, double> defaults)
+        {
+            if (name[0] == 'T' && (name.Contains("Tail.") || name.Contains("Ahead.")))
+            {
+                if (set.Values.TryGetValue(name, out var mine)) return mine;
+                if (set.Values.TryGetValue(name[1..], out var own)) return own;
+            }
+            for (; ; name = Common(name)) { if (set.Values.TryGetValue(name, out var v)) return v; if (Common(name) == name) return defaults(name); }
         }
 
         /// <summary>A generation's own value of a number.</summary>
