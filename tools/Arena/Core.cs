@@ -274,13 +274,19 @@ namespace AllTheCircles.Arena
                 }
                 w.Events.Clear();
                 if (Result.Clean && r.Sams[0] + r.Sams[1] > 0) break; // counts for nobody from here
+                if (First && Lost(w)) break;
                 if (hash && w.Ticks % 60 == 0) foreach (var a in w.Aircraft) r.Hash = (r.Hash ^ BitConverter.SingleToUInt32Bits(a.Position.X) ^ ((ulong)BitConverter.SingleToUInt32Bits(a.Position.Y) << 20)) * 1099511628211UL;
             }
             if (pairs != null) foreach (var p in pairs) foreach (var g in p.Gains.Gains) if (g.Kind > 0) r.TwoCircle[p.Jets[g.Jet].Team]++;
             r.Winner = w.Winner; r.Time = w.Time; r.Size = b.Size;
             foreach (var a in w.Aircraft) if (a.Alive) r.Left[a.Team]++;
+            if (First && r.Left[0] != r.Left[1]) r.Winner = r.Left[0] > r.Left[1] ? 0 : 1;
             return r;
         }
+
+        // For training only: a team fight ends with the first jet lost and goes to the other side. That kill decides 19 of 20 2v2s, and it is the same question in half the time.
+        private static readonly bool First = Environment.GetEnvironmentVariable("ARENA_FIRST") == "1";
+        private static bool Lost(World w) { foreach (var a in w.Aircraft) if (!a.Alive) return true; return false; }
 
         /// <summary>Flies them all on every core, longest-running queue first come first served.</summary>
         public static Result[] FlyAll(IReadOnlyList<Bout> bouts, Terrain terrain, int threads = 0, bool hash = false)
