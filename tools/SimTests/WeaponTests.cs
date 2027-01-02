@@ -22,11 +22,14 @@ namespace AllTheCircles.Tests
             Assert.That(m.BurnTime, Is.EqualTo(5.5f), "5.5 s of motor");
             Assert.That(m.MinSpeed, Is.EqualTo(160f), "gives up under 160 m/s with the motor out");
             Assert.That(m.MaxAge, Is.EqualTo(30f), "gives up after 30 s");
+            Assert.That((m.LaunchG, m.LaunchFrom, m.LaunchTime), Is.EqualTo((30f, 0.3f, 1f)), "the launch phase: 30 g more from 0.3 s to 1 s");
+            Assert.That((WeaponDefs.Sam.LaunchG, WeaponDefs.Sam.LaunchTime), Is.EqualTo((0f, 0f)), "a SAM has none");
             Assert.That(m.FuseRadius, Is.EqualTo(14f), "bursts inside 14 m");
             Assert.That(m.LethalRadius, Is.EqualTo(6f), "full damage inside 6 m");
             Assert.That(m.BlastRadius, Is.EqualTo(22f), "none beyond 22 m");
             var k = WeaponDefs.Lock;
-            Assert.That((k.Build, k.Cone, k.Edge, k.Nose, k.AspectCurve, k.Drain, k.Max, k.Tone), Is.EqualTo((40f, 20f, 0.05f, 0.05f, 3f, 15f, 150f, 35f)), "lock: how it builds");
+            Assert.That((k.Build, k.Cone, k.NoAspect, k.Drain, k.Max), Is.EqualTo((40f, 35f, 135f, 15f, 150f)), "lock: how it builds");
+            Assert.That(k.Tone, Is.EqualTo(35f), "the lock tone");
             Assert.That((k.MaxHeat, k.HeatBuild, k.HeatCool, k.HeatFeed), Is.EqualTo((3f, 0.1f, 0.1f, 10f)), "heat");
             Assert.That((k.PullDrain, k.PullG, k.PullShare), Is.EqualTo((100f, 13f, 2f)), "the drain from the g the missile needs");
             Assert.That((k.FlareChunk, k.FlareBurst), Is.EqualTo((5f, 1.08f)), "each pair in a burst takes 1.08 times the last, with no cap");
@@ -45,6 +48,44 @@ namespace AllTheCircles.Tests
             Assert.That(g.TightSpread, Is.EqualTo(0.005f).Within(1e-6f), "the cone with the auto aim locked on");
             Assert.That(g.SecondsToOverheat, Is.EqualTo(2f), "60 rounds overheat it");
             Assert.That(g.Rounds, Is.Zero, "unlimited rounds");
+        }
+
+        /// <summary>Fired at a jet crossing 30 degrees off the nose, it swings onto it in its first second; without the launch phase it hardly turns.</summary>
+        [Test]
+        public void TheLaunchPhaseSwingsItOntoACrossingJet()
+        {
+            float Turned(MissileDef d)
+            {
+                Vector3 pos = new Vector3(0, 4000, 0), vel = SimMath.Forward * 220f, tp = pos + SimMath.Yaw(SimMath.Forward, 0.52f) * 900f, tv = SimMath.Right * 200f;
+                float mass = d.LaunchMass;
+                for (float age = 0f; age < 1f; age += SimConfig.Dt)
+                {
+                    MissileFlight.Step(d, ref pos, ref vel, ref mass, age, MissileFlight.Guidance(d, age, pos, vel, tp, tv), SimConfig.Dt);
+                    tp += tv * SimConfig.Dt;
+                }
+                return SimMath.Angle(SimMath.Forward, vel) * SimMath.Rad2Deg;
+            }
+            var plain = WeaponDefs.Missile.Clone();
+            plain.LaunchG = plain.LaunchTime = 0f;
+            Assert.That(Turned(WeaponDefs.Missile), Is.GreaterThan(40f));
+            Assert.That(Turned(plain), Is.LessThan(12f));
+        }
+
+        /// <summary>Following a jet in a hard turn takes lock off a missile only once its launch phase is over.</summary>
+        [Test]
+        public void TheLaunchPhaseCostsItNoLock()
+        {
+            var (w, shooter, them) = Range();
+            var m = Launch(w, shooter, them, them.Position + new Vector3(-700, 0, 0), SimMath.Forward * 220f, 0f);
+            m.Lock = 100f;
+            void Until(float age) { while (m.Age < age) { them.Acceleration = new Vector3(0, 0, -80f); w.Tick(SimConfig.Dt); } } // an 8 g turn, as the missile sees it
+            Until(WeaponDefs.Missile.LaunchTime - 0.05f);
+            Assert.That(m.Lock, Is.EqualTo(100f));
+            Until(WeaponDefs.Missile.LaunchTime + 0.2f);
+            Assert.That(m.Lock, Is.LessThan(100f), "and after it, as ever");
+            var none = WeaponDefs.Missile.Clone();
+            none.LaunchG = 0f;
+            Assert.That(MissileFlight.Launching(none, 0.5f), Is.False, "with no extra g there is no phase, and nothing is free");
         }
 
         // ------------------------------------------------------------------ a missile range

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AllTheCircles.Game.Audio;
 using AllTheCircles.Sim;
 using Godot;
@@ -18,6 +19,33 @@ namespace AllTheCircles.Game
         public static readonly Vector3 Nozzle = new Vector3(0f, 0f, 1.6f);
         private const float Push = 5f; // m/s, off the wing
 
+        /// <summary>
+        /// Its nose leads its path in a turn, as a missile steering with its exhaust flies: by this much for each g, up to MostLean.
+        /// Worked out from how its path bent since the last frame, so the sim, a snapshot and a replay all show it.
+        /// </summary>
+        private const float LeanPerG = 1.2f * SimMath.Deg2Rad, MostLean = 40f * SimMath.Deg2Rad, LeanTime = 0.08f;
+        private sealed class Bend { public Vector3 Path, Lean; public float Age = -1f; }
+        private static readonly ConditionalWeakTable<Node3D, Bend> Bends = new ConditionalWeakTable<Node3D, Bend>(); // gone with the model
+
+        private static Quaternion Lean(Node3D view, Missile m, Quaternion look)
+        {
+            var b = Bends.GetOrCreateValue(view);
+            Vector3 v = m.Velocity.G();
+            float since = b.Age < 0f ? -1f : m.Age - b.Age;
+            if (since < 0f || since > 0.25f) b.Lean = Vector3.Zero; // new, or the debrief jumped
+            else if (since > 0f)
+            {
+                Vector3 dir = v.Normalized(), bend = (v - b.Path) / since;
+                bend -= bend.Dot(dir) * dir;
+                Vector3 want = (bend * (LeanPerG / SimMath.G)).LimitLength(MostLean) * (m.MotorBurning ? 1f : 0.3f); // fins alone: less
+                b.Lean += (want - b.Lean) * (1f - Mathf.Exp(-since / LeanTime));
+            }
+            if (since != 0f) (b.Path, b.Age) = (v, m.Age);
+            float by = b.Lean.Length();
+            Vector3 axis = v.Cross(b.Lean);
+            return by < 1e-3f || axis.LengthSquared() < 1e-6f ? look : new Quaternion(axis.Normalized(), by) * look;
+        }
+
         /// <summary>Seconds since its motor lit, below 0 while it falls. A SAM lights on its launcher.</summary>
         public static float Lit(int shooterId, float age) => shooterId == SamSites.ShooterId ? age : age - Ignite;
 
@@ -26,7 +54,7 @@ namespace AllTheCircles.Game
         /// <param name="jet">The model it was fired from, null when it isn't there to be seen.</param>
         public static void Show(Node3D view, Missile m, Vector3 at, float age, Aircraft shooter, JetModel jet, Vector3 eye, SmokeFx smoke, float dt)
         {
-            Quaternion look = Conv.Look(m.Velocity.G());
+            Quaternion look = Lean(view, m, Conv.Look(m.Velocity.G()));
             if (jet != null && age < Settled) (at, look) = Leaving(at, look, age, jet.GlobalPosition, jet.GlobalBasis.GetRotationQuaternion(), shooter.Body.G, jet.Station(shooter.Missiles));
             view.Position = at;
             view.Quaternion = look;

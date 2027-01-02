@@ -19,6 +19,12 @@ namespace AllTheCircles.Sim
         /// <summary>The most sideways acceleration the fins can make here (m/s²).</summary>
         public static float MaxLateral(MissileDef d, float q, float mass) => Math.Min(d.MaxG * SimMath.G, q * d.LiftArea / Math.Max(mass, 1f));
 
+        /// <summary>The most its exhaust adds to that at this age (m/s²): <see cref="MissileDef.LaunchG"/> in the launch phase, nothing after.</summary>
+        public static float LaunchLateral(MissileDef d, float age) => Launching(d, age) && age >= d.LaunchFrom ? d.LaunchG * SimMath.G : 0f;
+
+        /// <summary>From the launch to the end of the launch phase, if it has one. It needs the motor.</summary>
+        public static bool Launching(MissileDef d, float age) => d.LaunchG > 0f && age < Math.Min(d.LaunchTime, d.BurnTime);
+
         /// <summary>The g this steering needs across the flight path, whether or not the fins can make it.</summary>
         public static float NeededG(Vector3 vel, Vector3 steer)
         {
@@ -30,6 +36,7 @@ namespace AllTheCircles.Sim
         /// One step. <paramref name="lateralWant"/> is the steering demand across the flight path; it is limited by what the
         /// fins can do, and what they do costs induced drag. Returns the lateral acceleration actually made.
         /// <paramref name="whip"/> multiplies what the fins can do, at no extra drag (<see cref="MissileDef.FlareWhip"/>).
+        /// What the fins can't make, the exhaust adds in the launch phase, for some of its push forward.
         /// </summary>
         public static float Step(MissileDef d, ref Vector3 pos, ref Vector3 vel, ref float mass, float age, Vector3 lateralWant, float dt, float whip = 1f)
         {
@@ -40,14 +47,16 @@ namespace AllTheCircles.Sim
             bool motor = age < d.BurnTime;
 
             Vector3 lat = lateralWant - Vector3.Dot(lateralWant, dir) * dir;
-            float want = lat.Length(), max = MaxLateral(d, q, mass) * whip;
+            float fins = MaxLateral(d, q, mass) * whip;
+            float want = lat.Length(), max = fins + LaunchLateral(d, age);
             if (want > max) lat *= max / want;
             float made = Math.Min(want, max);
 
-            float force = motor ? d.Thrust : 0f;
+            float byJet = Math.Max(made - fins, 0f);
+            float force = motor ? d.Thrust * (byJet > 0f ? 1f - d.LaunchCost * byJet / (d.LaunchG * SimMath.G) : 1f) : 0f;
             float mach = speed / Atmosphere.SpeedOfSound(pos.Y);
             force -= q * (d.RetardArea > 0f && age >= d.RetardTime ? d.RetardArea : d.DragArea * DragCoefficient(mach, motor));
-            float side = made / whip * mass;
+            float side = (made - byJet) / whip * mass;
             force -= side * side / Math.Max(q * d.InducedArea, 1f);
 
             Vector3 accel = dir * (force / mass) + lat + new Vector3(0, -SimMath.G, 0);
@@ -83,6 +92,22 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
+        /// The steering at this age. In the launch phase it swings round to where it will meet its target at the speed it is
+        /// about to have: the plain law waits until it closes, and fired at a crossing jet off the nose it hardly closes at first.
+        /// </summary>
+        public static Vector3 Guidance(MissileDef d, float age, Vector3 pos, Vector3 vel, Vector3 targetPos, Vector3 targetVel)
+        {
+            if (LaunchLateral(d, age) <= 0f) return Guidance(d, pos, vel, targetPos, targetVel);
+            float speed = vel.Length(), soon = speed + d.LaunchGain;
+            Vector3 to = targetPos - pos;
+            for (int i = 0; i < 4; i++) to = targetPos + targetVel * Math.Min(to.Length() / soon, 10f) - pos;
+            Vector3 dir = SimMath.SafeNormalize(vel, SimMath.Forward), lead = SimMath.SafeNormalize(to, dir);
+            Vector3 round = lead - Vector3.Dot(lead, dir) * dir;
+            if (round.LengthSquared() < 1e-8f) return new Vector3(0, SimMath.G, 0);
+            return SimMath.SafeNormalize(round, SimMath.Up) * (SimMath.Angle(dir, lead) * speed / d.LaunchSettle) + new Vector3(0, SimMath.G, 0);
+        }
+
+        /// <summary>
         /// Would a missile fired now from <paramref name="shooter"/> reach <paramref name="target"/> if the target flew on
         /// in a straight line? A quick fly-out at a coarse step; used for the "in range" cue and by bots.
         /// </summary>
@@ -96,7 +121,7 @@ namespace AllTheCircles.Sim
             for (float age = 0f; age < d.MaxAge; age += dt)
             {
                 Vector3 before = pos, tBefore = tp;
-                Step(d, ref pos, ref vel, ref mass, age, Guidance(d, pos, vel, tp, tv), dt);
+                Step(d, ref pos, ref vel, ref mass, age, Guidance(d, age, pos, vel, tp, tv), dt);
                 tp += tv * dt;
                 if (SimMath.ClosestApproach(before, pos, tBefore, tp) <= d.FuseRadius) return true;
                 if (age > d.BurnTime && vel.Length() < d.MinSpeed) return false;
