@@ -1,0 +1,45 @@
+### today | 2v2 from 991001 | TRIAL=
+P12@rate-best-2v2's rate jets v P12@txr-bfm's radius jets, 2v2: the rate jet wins 80.7 ±5.0 of 100 (243 fights), left out 57 (draw or a SAM kill)
+   position gained by the rate jet: two-circle 58 ±3 of 100 (777), one-circle 46 ±3 of 100 (928), neither 36 ±7 of 100 (182)
+   of those held 3 s or more: two-circle 58 ±4 of 100 (598), one-circle 45 ±4 of 100 (762)
+   flown in two-circle turns inside 3 km (36503 s): rate 592 kt 17.2 deg/s, radius 386 kt 16.4 deg/s
+   flown in one-circle turns inside 3 km (13052 s): rate 618 kt 16.9 deg/s, radius 401 kt 16.2 deg/s
+   deaths: mid-air 8, other 4, radius guns 32, radius missile 112, rate guns 255, rate missile 149; median fight 142 s
+   by time from the first pass to the end: under 15 s 0% of 0, to 30 s 0% of 0, to 60 s 81% of 48, over 60 s 81% of 195
+   10 s after the pass: energy spent rate 11%, radius 24%; speed over best turn speed 1.43 and 1.49 (230 fights)
+   gun kills behind:head on:side, rate 197:6:52, radius 32:0:0
+142 s
+### g | 2v2 from 991001 | TRIAL=radius.MaxG=7.5,radius.OverG=1.3333333
+P12@rate-best-2v2's rate jets v P12@txr-bfm's radius jets, 2v2: the rate jet wins 50.2 ±6.3 of 100 (245 fights), left out 55 (draw or a SAM kill)
+   position gained by the rate jet: two-circle 49 ±4 of 100 (627), one-circle 35 ±3 of 100 (811), neither 44 ±9 of 100 (127)
+   of those held 3 s or more: two-circle 47 ±4 of 100 (499), one-circle 34 ±4 of 100 (648)
+   flown in two-circle turns inside 3 km (39678 s): rate 595 kt 17.3 deg/s, radius 399 kt 16.7 deg/s
+   flown in one-circle turns inside 3 km (9436 s): rate 631 kt 16.5 deg/s, radius 396 kt 16.8 deg/s
+   deaths: mid-air 4, other 3, radius guns 64, radius missile 199, rate guns 166, rate missile 85; median fight 139 s
+   by time from the first pass to the end: under 15 s 0% of 27, to 30 s 0% of 1, to 60 s 46% of 37, over 60 s 59% of 180
+   10 s after the pass: energy spent rate 20%, radius 20%; speed over best turn speed 1.45 and 1.38 (137 fights)
+   gun kills behind:head on:side, rate 117:6:43, radius 62:0:2
+137 s
+### today | 1v1 from 990001 | TRIAL=
+P12@b4's rate jets v P12@r2's radius jets, 1v1: the rate jet wins 54.5 ±5.9 of 100 (277 fights), left out 23 (draw or a SAM kill)
+   position gained by the rate jet: two-circle 64 ±3 of 100 (894), one-circle 37 ±4 of 100 (530), neither 21 ±7 of 100 (116)
+   of those held 3 s or more: two-circle 56 ±4 of 100 (652), one-circle 22 ±4 of 100 (383)
+   flown in two-circle turns inside 3 km (36729 s): rate 527 kt 18.9 deg/s, radius 375 kt 16.5 deg/s
+   flown in one-circle turns inside 3 km (7268 s): rate 505 kt 18.7 deg/s, radius 361 kt 16.7 deg/s
+   deaths: other 10, radius guns 98, radius missile 25, rate guns 122, rate missile 22; median fight 246 s
+   by time from the first pass to the end: under 15 s 0% of 0, to 30 s 100% of 1, to 60 s 33% of 15, over 60 s 56% of 261
+   10 s after the pass: energy spent rate 13%, radius 20%; speed over best turn speed 1.24 and 1.52 (277 fights)
+   gun kills behind:head on:side, rate 68:15:39, radius 93:0:5; one of them offensive 17% of the time inside 3 km
+77 s
+### g | 1v1 from 990001 | TRIAL=radius.MaxG=7.5,radius.OverG=1.3333333
+P12@b4's rate jets v P12@r2's radius jets, 1v1: the rate jet wins 48.3 ±5.7 of 100 (296 fights), left out 4 (draw or a SAM kill)
+   position gained by the rate jet: two-circle 63 ±4 of 100 (595), one-circle 41 ±4 of 100 (485), neither 18 ±8 of 100 (93)
+   of those held 3 s or more: two-circle 57 ±5 of 100 (414), one-circle 21 ±4 of 100 (343)
+   flown in two-circle turns inside 3 km (26051 s): rate 520 kt 19.1 deg/s, radius 378 kt 17.1 deg/s
+   flown in one-circle turns inside 3 km (5751 s): rate 513 kt 18.7 deg/s, radius 377 kt 17.1 deg/s
+   deaths: other 2, radius guns 136, radius missile 16, rate guns 65, rate missile 77; median fight 157 s
+   by time from the first pass to the end: under 15 s 98% of 61, to 30 s 100% of 2, to 60 s 12% of 33, over 60 s 39% of 200
+   10 s after the pass: energy spent rate 20%, radius 21%; speed over best turn speed 1.25 and 1.42 (236 fights)
+   gun kills behind:head on:side, rate 39:6:20, radius 136:0:0; one of them offensive 20% of the time inside 3 km
+46 s
+### today | 2v2 from 992001 | TRIAL=
