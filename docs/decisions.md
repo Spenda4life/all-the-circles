@@ -3169,3 +3169,13 @@ Protocol 80, replay version 62. Bots are untouched.
 **Also (agent):** the limiter off gave the throttle back to the pilot, so with the trigger left alone a full pull dropped from full dry to cruise power (about a third) the moment Override was pressed. It now keeps full dry. Found in review.
 
 Protocol 81, replay version 63. Bots are untouched unless `BOT_GATES=1`.
+
+## 2027-01-02: A jet too slow for its gate always wins the speed back
+
+**Fault.** The owner's rule is that under Best Radius a full pull slowly wins its speed back. It didn't always: the pull never went under the g of the centred stick, which holds the height at the bank flown, and only put half the thrust left over at that g into speed. Slow, that turn's drag was all the thrust, so nothing was left and the jet stayed there. At 13,000 ft without the burner the radius jet from about 165 kt or less ended at 132 kt and 4.5°/s. The same at 26,000 ft in both jets, and there in the radius jet on the burner too.
+
+**Decision (agent).** Too slow, the pull leaves at least 1 m/s² (2 kt a second) for speed, and may ease to 0.8 g for it. 0.6 was too slow (the rate jet at 26,000 ft still wasn't back after 90 s); 1.5 sank the radius jet 430 ft there. The throttle is as before: never the burner, and never the pilot's taken.
+
+**What moved.** Full pulls started at 72 mixes of jet, height, power and speed: from the gate speeds up, and from 10% above them, every one flies as before to 0.01 kt after 10, 20 and 60 s. Under them three moved, all the radius jet without the burner: it is up to 11 kt faster after 10 to 20 s, having turned up to 8° less.
+
+Protocol 82, replay version 64. Bots are untouched unless `BOT_GATES=1`.
