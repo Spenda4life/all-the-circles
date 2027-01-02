@@ -136,5 +136,6 @@ switch (a[0])
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
     default: Console.Error.WriteLine($"no mode {a[0]}"); return 2;
 }
+if (AllTheCircles.Gens.P12.BotBrain.Slips + AllTheCircles.Gens.P12.BotBrain.Zooms + AllTheCircles.Gens.P12.BotBrain.Denials > 0) Console.WriteLine($"   flown: drag out {AllTheCircles.Gens.P12.BotBrain.Slips}, zoom {AllTheCircles.Gens.P12.BotBrain.Zooms}, one circle refused {AllTheCircles.Gens.P12.BotBrain.Denials}");
 Console.Error.WriteLine($"{clock.Elapsed.TotalSeconds:0} s");
 return 0;
