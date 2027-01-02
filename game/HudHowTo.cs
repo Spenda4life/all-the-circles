@@ -149,29 +149,28 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>Behind the picked enemy, the lock bar filling; it fills from anywhere, but slowly from the side and ahead.</summary>
+        /// <summary>Behind the picked enemy, the lock bar filling; slower from the side, and not at all from in front of it.</summary>
         private void PicMissile()
         {
             var k = WeaponDefs.Lock;
             var foe = new Vector2(262f, 80f);
             float t = Loop(6f);
-            // How fast lock builds from each side: brightest dead astern, faint ahead.
+            // How fast lock builds from each side: brightest dead astern, nothing ahead.
             const int slices = 48;
             for (int i = 0; i < slices; i++)
             {
                 float a0 = i * Mathf.Tau / slices, mid = a0 + Mathf.Pi / slices; // 0 is off its nose
-                float share = World.AspectShare(Mathf.Min(mid, Mathf.Tau - mid));
+                float share = World.AspectShare(Mathf.Pi - Mathf.Min(mid, Mathf.Tau - mid));
                 DrawColoredPolygon(new[] { foe, foe + Vector2.FromAngle(a0) * 78f, foe + Vector2.FromAngle(a0 + Mathf.Tau / slices) * 78f }, new Color(Good, 0.03f + 0.72f * share));
             }
             DrawArc(foe, 78f, 0, Mathf.Tau, 64, new Color(1, 1, 1, 0.14f), 1.5f, true);
-            Word(foe.X + 118f, foe.Y, "slow\nfrom here", Dim, 14f);
+            Word(foe.X + 118f, foe.Y, "no lock\nfrom here", Dim, 14f);
             // You, swinging in behind it.
             float slide = Mathf.SmoothStep(0f, 1f, Step(0f, 1f, t));
             var me = new Vector2(62f, Mathf.Lerp(150f, foe.Y, slide));
             float toFoe = (foe - me).Angle(), aim = Mathf.Lerp(-0.9f, 0f, slide) + toFoe * slide;
             float cone = Mathf.DegToRad(k.Cone);
             DrawColoredPolygon(new[] { me, me + Vector2.FromAngle(aim - cone) * 205f, me + Vector2.FromAngle(aim + cone) * 205f }, new Color(BlueJet, 0.1f));
-            DrawColoredPolygon(new[] { me, me + Vector2.FromAngle(aim - cone / 3f) * 205f, me + Vector2.FromAngle(aim + cone / 3f) * 205f }, new Color(BlueJet, 0.2f)); // fastest near the nose
             Dart(me, aim, BlueJet);
             float built = 0.9f * Step(1f, 4.4f, t); // the bar, as the HUD draws it
             const float fireAt = 4.6f;
