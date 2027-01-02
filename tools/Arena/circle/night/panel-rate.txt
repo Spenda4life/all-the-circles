@@ -1,6 +1,6 @@
+rate-g9.txt
 rate-g8.txt
 rate-g7.txt
 rate-g6.txt
-rate-g5.txt
 rate-g3.txt
 rate-pair-lt.txt
