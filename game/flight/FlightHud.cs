@@ -233,7 +233,7 @@ void fragment() {
             {
                 var ink = b.Input.OverPull ? Amber : sweet ? Green : Ink;
                 Text(R(W * 0.5f - 330 * s, cy + 70 * s, 160 * s, 20 * s), b.Input.OverPull ? "Override" : b.NextGate == PullGate.Rate ? "Rate" : "Radius",
-                    small.With(b.Gate == PullGate.None ? new Color(ink, ink.A * 0.55f) : ink));
+                    small.With(b.Gate == PullGate.None ? new Color(ink, ink.A * 0.65f) : ink));
             }
             // Stalled: say so, big under the nose, until the flow is back.
             if (b.InStall) Text(R(0, UnderTsd ? 108 * s : cy + 90 * s, W, 30 * s), "STALL", mid.With(Red));
