@@ -286,7 +286,12 @@ namespace AllTheCircles.Gens.P12
             _evading = _deep = false;
             if (target != null) WatchFlares(w, me, target);
             if (me.Incoming == null) { _reactingTo = -1; _preHeld = Style.Defend && me.Flares > 0 && PreFlare(w, me); if (_preHeld) input.Flares = true; }
-            if (Style.Defend && me.Incoming != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
+            if (Cfg.Now.PreBreakLock > 0f && target != null && PreBreak(w, me, target, out Vector3 early))
+            {
+                if (me.Incoming != null) Defend(w, me, ref input, out _, ref speed); // the flares
+                desired = early; speed = 1000f; maxG = me.Body.Fbw.MaxG; _deep = true; _over = me.Speed > me.BestTurnSpeed * Cfg.Now.PreBreakOver;
+            }
+            else if (Style.Defend && me.Incoming != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
             else if (_team && w.Airfield == null && Leaves(w, me, target, out Vector3 toHelp)) { desired = toHelp; speed = 1000f; burner = true; maxG = 7f; }
             else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
@@ -637,6 +642,11 @@ namespace AllTheCircles.Gens.P12
             var my = My(me);
             float d = Vector3.Distance(me.Position, t.Position);
             if (d < Cfg.Now.FireNear || SimMath.Angle(me.Forward, t.Position - me.Position) > Cfg.Now.FireNose * SimMath.Deg2Rad || t.Speed > t.BestTurnSpeed * Cfg.Now.FireFast) return false;
+            if (Cfg.Now.FireTime > 0f)
+            {
+                float vcc = Vector3.Dot(me.Velocity - t.Velocity, t.Position - me.Position) / Math.Max(d, 1f), flies = (-vcc + MathF.Sqrt(Math.Max(vcc * vcc + 2f * MotorPush * d, 0f))) / MotorPush;
+                if (flies > (Cfg.Now.FireTimeDry > 0f && t.Def.Flares - _flaresUsed <= Cfg.Now.FireTimeAt ? Cfg.Now.FireTimeDry : Cfg.Now.FireTime)) return false;
+            }
             if (Cfg.Now.TurnShare > 0f && me.Lock < Cfg.Now.TurnShare * TurnedOff(me, t, d)) return false;
             if (d < my.PointBlank && me.Lock >= my.PointLock && SimMath.Angle(t.Forward, me.Position - t.Position) < my.PointNose * SimMath.Deg2Rad) return true;
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
@@ -812,6 +822,13 @@ namespace AllTheCircles.Gens.P12
                 Vector3 fwd = SimMath.SafeNormalize(me.Velocity, me.Forward), over = dir - fwd * Vector3.Dot(dir, fwd);
                 over = SimMath.SafeNormalize(over.Length() < 0.1f ? me.Up - fwd * Vector3.Dot(me.Up, fwd) : over, me.Up);
                 return SimMath.Angle(me.Forward, dir) > 1.2f ? SimMath.SafeNormalize(over + fwd * 0.3f, over) : dir;
+            }
+            if (Cfg.Now.FaceLock > 0f && Unlock(me, target, lead, d, dir))
+            {
+                speed = 1000f; burner = me.Speed < best; maxG = me.Body.Fbw.MaxG; _deep = true; _over = me.Speed > best * Cfg.Now.FaceLockOver && _dark < Cfg.Now.DarkMost;
+                Vector3 fwd = SimMath.SafeNormalize(me.Velocity, me.Forward), swing = -target.Forward - fwd * Vector3.Dot(-target.Forward, fwd); // the shortest way to nose against nose
+                swing = SimMath.SafeNormalize(swing.Length() < 0.1f ? dir - fwd * Vector3.Dot(dir, fwd) : swing, me.Up);
+                return SimMath.SafeNormalize(swing + fwd * 0.3f, swing);
             }
             if (PairMove(w, me, target, d, dir, out Vector3 paired, out bool soft, out bool cold)) { speed = 1000f; burner = !cold; maxG = soft ? 5f : me.Body.Fbw.MaxG; return paired; }
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
@@ -1024,7 +1041,7 @@ namespace AllTheCircles.Gens.P12
         private Vector3 Chosen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
         {
             var c = Cfg.Now;
-            SeeOthers(w, me, target);
+            SeeOthers(w, me, target); _ahead.FoeFlares = Math.Max(0, target.Def.Flares - (Cfg.StoresSecret > 0f ? 0 : _flaresUsed));
             var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > c.OverRoom);
             if (c.PlanForce >= 0f && SimMath.Angle(target.Forward, -dir) > 1.57f) mv = (Foresight.Move)(int)c.PlanForce;
             Flown = mv; FlownAt = w.Time;

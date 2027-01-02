@@ -25,16 +25,20 @@ for f in files:
         print(f'{int(some.sum())} SAM endings given to the side ahead, {100 * (lead[some] > 0).mean():.0f}% ours')
     y[void] = np.nan; print(f'left out {int(np.isnan(d[:, 1]).sum())} of {len(d)} fights')
     ok = ~np.isnan(d[:, 1]).reshape(-1, 2).all(1); Y.append(np.nanmean(np.stack([y[0::2], y[1::2]])[:, ok], 0)); X.append(((u[0::2] + u[1::2]) / 2)[ok]); foe += list(d[0::2, 0][ok])
+# HOLD=A,B: numbers with a cliff near where they are: their part is taken out file by file, and they stay where they are
+held = [names.index(h) for h in os.environ.get('HOLD', '').split(',') if h in names]
+rows = np.repeat(np.arange(len(X)), [len(x) for x in X]); extra = [np.where(rows == k, np.vstack(X)[:, h], 0.) for h in held for k in range(len(X))] + [(rows == k).astype(float) for k in range(1, len(X))]
 X, Y, foe = np.vstack(X), np.vstack(Y), np.array(foe)
+X[:, held] = 0
 print(f"{len(X)} seeds; wins {100*Y[:,0].mean():.1f}, left {Y[:,1].mean():+.3f}, hits {Y[:,2].mean():+.3f}")
 w = [float(v) for v in os.environ.get('WEIGHTS', '0.5,0.35,0.15').split(',')]
 def fit(y):
-    F = np.column_stack([X] + [(foe == k).astype(float) for k in np.unique(foe)])
+    F = np.column_stack([X] + [(foe == k).astype(float) for k in np.unique(foe)] + extra)
     C = np.linalg.pinv(F.T @ F); b = C @ F.T @ y; e = y - F @ b
     return b[:X.shape[1]], np.sqrt(np.diag(C)[:X.shape[1]] * (e @ e) / (len(y) - F.shape[1]))
 y = w[0] * Y[:, 0] + w[1] * (Y[:, 1] + 1) / 2 + w[2] * (Y[:, 2] + 1) / 2
 b, s = fit(y); bw, sw = fit(Y[:, 0])
-t2 = max(1e-9, np.mean(b**2 - s**2)); g = b * t2 / (t2 + s**2)
+free = np.setdiff1d(np.arange(len(b)), held); b[held] = 0; s[held] = np.median(s[free]); t2 = max(1e-9, np.mean(b[free]**2 - s[free]**2)); g = b * t2 / (t2 + s**2)
 print(f"true spread of the slopes {math.sqrt(t2):.3f}, luck {s.mean():.3f}")
 move = step * g / np.abs(g).max()
 base = {}
