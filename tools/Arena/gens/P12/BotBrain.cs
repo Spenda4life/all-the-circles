@@ -267,6 +267,7 @@ namespace AllTheCircles.Gens.P12
             else if (_team && (Cfg.Now.Pin != null || Cfg.Now.Free != null) && Paired(w, me, target) is int part && part != 0 && (part > 0 ? Cfg.Now.Pin : Cfg.Now.Free) is Cfg mine) Cfg.Now = mine;
             else if (Cfg.Now.Ahead != null && !(Cfg.Now.AheadUntil > 0f && w.Time > Cfg.Now.AheadUntil) && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead;
             else if (fast) Cfg.Now = Cfg.Now.Fast;
+            else if (_team) Cfg.Now = Role2(w, me, Cfg.Now);
             Level = Cfg.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -682,7 +683,7 @@ namespace AllTheCircles.Gens.P12
         {
             var my = My(me);
             if (me.LockOnMe < my.PreLock || me.Incoming != null) return false;
-            bool On(Aircraft t) { if (t == null || !t.Alive) return false; Vector3 to = me.Position - t.Position; return to.Length() <= my.PreRange && SimMath.Angle(t.Forward, to) <= 20f * SimMath.Deg2Rad && (my.PreNose >= 180f || SimMath.Angle(me.Forward, -to) <= my.PreNose * SimMath.Deg2Rad); }
+            bool On(Aircraft t) { if (t == null || !t.Alive) return false; Vector3 to = me.Position - t.Position; return to.Length() <= my.PreRange && (Cfg.Now.LockNow > 0f ? SimMath.Angle(t.Forward, to) <= WeaponDefs.Lock.Cone * SimMath.Deg2Rad && World.AspectShare(SimMath.Angle(t.Forward, me.Forward)) > 0f : SimMath.Angle(t.Forward, to) <= 20f * SimMath.Deg2Rad) && (my.PreNose >= 180f || SimMath.Angle(me.Forward, -to) <= my.PreNose * SimMath.Deg2Rad); }
             bool on = On(PickTarget(w, me));
             if (!on && my.PreAny > 0f) foreach (var id in me.KnownContacts) if (On(See(w, id))) { on = true; break; }
             if (!on) return false;
@@ -739,7 +740,7 @@ namespace AllTheCircles.Gens.P12
             if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && (me.LockInRange || Cfg.ShotHidden > 0f) && me.LockProgress >= Cfg.Now.FireTone && Worth(w, me, locked))
             {
                 if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f) * Level.MissileThink; _fireAt = w.Time + Math.Max(edge.Ripple ? 0f : think, Cfg.ShotLate); }
-                if (w.Time >= _fireAt && !(_team && TeamMissilesOn(w, me, locked) >= Cfg.Now.TeamShots + (Dry(me, locked) ? (int)My(me).DryMore : 0)) && RoomFor(w, me, locked, edge.Ripple)) { input.FireMissile = true; _fireAt = 0f; _lastShot = w.Time; }
+                if (w.Time >= _fireAt && !(_team && TeamMissilesOn(w, me, locked) >= Cfg.Now.TeamShots + (Dry(me, locked) ? (int)My(me).DryMore : 0)) && RoomFor(w, me, locked, edge.Ripple) && !MateJustShot(w, me, locked)) { input.FireMissile = true; _fireAt = 0f; _lastShot = w.Time; }
             }
             else _fireAt = 0f;
 
@@ -810,6 +811,7 @@ namespace AllTheCircles.Gens.P12
                 over = SimMath.SafeNormalize(over.Length() < 0.1f ? me.Up - fwd * Vector3.Dot(me.Up, fwd) : over, me.Up);
                 return SimMath.Angle(me.Forward, dir) > 1.2f ? SimMath.SafeNormalize(over + fwd * 0.3f, over) : dir;
             }
+            if (PairMove(w, me, target, d, dir, out Vector3 paired, out bool soft, out bool cold)) { speed = 1000f; burner = !cold; maxG = soft ? 5f : me.Body.Fbw.MaxG; return paired; }
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
             if (Cfg.Now.SideRange > 0f && SideBreak(w, me, target, lead, out Vector3 broke)) { speed = best * Cfg.Now.SideSpeed; burner = me.Speed < speed; maxG = me.Body.Fbw.MaxG; return broke; }
             if (Cfg.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }

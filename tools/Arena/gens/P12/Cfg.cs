@@ -220,6 +220,11 @@ namespace AllTheCircles.Gens.P12
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
+        /// <summary>1: what a lock is worth in the look ahead (WLock, WLocked), which enemy locks fastest and when to flare before a launch go by the lock rules since 2027-01-02:
+        /// a 35 deg cone with no aim penalty, by the angle between the two noses, none from 135 deg. 0: by the old ones (20 deg, mostly from behind), as every set before that was trained.</summary>
+        public float LockNow = 0f;
+        public float LockBar = 0f;        // x WLocked more for each tone's worth of lock on us, up to two, as the HUD's bar shows it: a bar that is up has to be stopped now
+        public float LockOwn = 0f;        // x WLock more as our own lock nears the tone, and nothing with no missile left
         public float WAngle = 1f, WRange = 0.1f, WGun = 3f, WThreat = 3f, WLock = 0.3f, WLocked = 0.3f, WEnergy = 0.2f, WSpeed = 0.5f;
         // x the weight above when it is winning (Off: its nose nearer them than theirs is to it) and when it is losing (Def)
         public float OffAngle = 1f, OffRange = 1f, OffGun = 1f, OffThreat = 1f, OffEnergy = 1f, OffSpeed = 1f;
@@ -352,7 +357,7 @@ namespace AllTheCircles.Gens.P12
         }
 
         // Numbers for a situation: an enemy on the tail, us on theirs, and an enemy that kept its speed.
-        private const string TailKey = "Tail.", AheadKey = "Ahead.", FastKey = "Fast.", PinKey = "Pin.", FreeKey = "Free.";
+        private const string TailKey = "Tail.", AheadKey = "Ahead.", FastKey = "Fast.", PinKey = "Pin.", FreeKey = "Free.", LowKey = "Low.", TwoKey = "Two.";
         private static bool Situation(string k) => k.StartsWith(TailKey, System.StringComparison.Ordinal) || k.StartsWith(AheadKey, System.StringComparison.Ordinal);
         private static AllTheCircles.Arena.Settings Pick(AllTheCircles.Arena.Settings s, System.Func<string, bool> which, int cut = 0)
         {
@@ -373,12 +378,12 @@ namespace AllTheCircles.Gens.P12
         }
         private static Cfg With(AllTheCircles.Arena.Settings s, Cfg under, AllTheCircles.Arena.Settings when)
         {
-            under = under.Copy(); under.Tail = under.Ahead = under.Fast = under.Pin = under.Free = null;
+            under = under.Copy(); under.Tail = under.Ahead = under.Fast = under.Pin = under.Free = under.Low = under.Two = null;
             when = Both(when, When(s));
-            var c = Pick(s, k => !Situation(k) && !k.StartsWith(FastKey, System.StringComparison.Ordinal) && !k.StartsWith(PinKey, System.StringComparison.Ordinal) && !k.StartsWith(FreeKey, System.StringComparison.Ordinal)).Fill(under);
+            var c = Pick(s, k => !Situation(k) && !k.StartsWith(FastKey, System.StringComparison.Ordinal) && !k.StartsWith(PinKey, System.StringComparison.Ordinal) && !k.StartsWith(FreeKey, System.StringComparison.Ordinal) && !k.StartsWith(LowKey, System.StringComparison.Ordinal) && !k.StartsWith(TwoKey, System.StringComparison.Ordinal)).Fill(under);
             var plain = c.Copy();
             Cfg On(string key, AllTheCircles.Arena.Settings of) { var n = Under(of, key); return n.Values.Count > 0 ? n.Fill(plain.Copy()) : null; }
-            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when); c.Fast = On(FastKey, s); c.Pin = On(PinKey, s); c.Free = On(FreeKey, s);
+            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when); c.Fast = On(FastKey, s); c.Pin = On(PinKey, s); c.Free = On(FreeKey, s); c.Low = On(LowKey, s); c.Two = On(TwoKey, s);
             return c;
         }
     }
