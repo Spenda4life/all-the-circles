@@ -26,6 +26,8 @@ namespace AllTheCircles.Gens.P12
         // The weave (Thach): an enemy within WeaveFar m behind one of us, and the two turn hard at each other: its chaser flies into the other's nose. 0: never
         public float WeaveFar = 0f, WeaveMate = 5000f, WeaveMin = 500f; // m: the teammate no farther and no nearer than this
         public float WeaveLast = 8f;      // s
+        public float PassToTime = 0f;     // s: the wide pass (BotBrain.cs) ends this long before the pass at the speed it closes, not at PassTo m; 0: at PassTo
+        public float PassOut = 0f;        // the side of the wide pass in teams: 1: the one away from the nearest other enemy, -1: toward it, 0: the one it drifts to
         public float TeamGuard = 1f;      // in who to go for: of one with its nose on a teammate that is out of flares, less with more left
     }
 
@@ -36,6 +38,14 @@ namespace AllTheCircles.Gens.P12
             Aircraft best = null; float near = float.MaxValue;
             foreach (var a in w.Aircraft)
                 if (a.Alive && a.Team == me.Team && a != me && Vector3.Distance(a.Position, me.Position) is float d && d < near) { near = d; best = a; }
+            return best;
+        }
+
+        private Aircraft OtherEnemy(World w, Aircraft me, Aircraft target)
+        {
+            Aircraft best = null; float near = float.MaxValue;
+            foreach (var id in me.KnownContacts)
+                if (See(w, id) is Aircraft e && e.Alive && e != target && e.Id != target.Id && Vector3.Distance(e.Position, me.Position) is float d && d < near) { near = d; best = e; }
             return best;
         }
 
