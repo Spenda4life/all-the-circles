@@ -220,6 +220,21 @@ namespace AllTheCircles.Gens.P12
             return foes == 1 && (mates == 0 || solo >= 2f);
         }
 
+        private bool _apart;
+        /// <summary>Every other enemy farther than this, a few seconds from now too: a 1v1 for as long as it lasts.</summary>
+        private bool Apart(World w, Aircraft me, Aircraft target, float far)
+        {
+            far *= _apart ? 0.85f : 1f; _apart = false;
+            if (Vector3.Distance(me.Position, target.Position) > far) return false;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = See(w, id); if (e == null || !e.Alive || e.Id == target.Id) continue;
+                Vector3 to = e.Position - me.Position;
+                if (to.Length() < far || (to + (e.Velocity - me.Velocity) * Cfg.ForTeam[(me.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Type == AircraftType.RadiusJet ? 1 : 0)].SoloAhead).Length() < far * 0.6f) return false;
+            }
+            return _apart = true;
+        }
+
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
             Cfg.Now = Cfg; Eyes.From = me.Position;
@@ -244,7 +259,7 @@ namespace AllTheCircles.Gens.P12
             {
                 int pair = (me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0);
                 _against = (_team ? Cfg.ForTeam : Cfg.For)[pair];
-                if (_team && _against.SoloLast > 0f && Duel(w, me, _against.SoloLast)) _against = Cfg.For[pair];
+                if (_team && _against.SoloLast > 0f && (Duel(w, me, _against.SoloLast) || _against.SoloFar > 0f && Apart(w, me, target, _against.SoloFar))) _against = Cfg.For[pair];
             }
             Cfg.Now = _against ?? Cfg;
             bool fast = Cfg.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
