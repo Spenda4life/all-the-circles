@@ -29,7 +29,7 @@ for l in open(ideas):
     a='P12@'+b+('' if s in('','-') else ':'+s)
     o=subprocess.run(['dotnet',os.environ.get('DLL','/tmp/bin/Arena.dll'),'vs',a,'P12@'+foe,'--jets',jets,'--size','2','--seeds',seeds,'--from',fr],capture_output=True,text=True,env=env); o=o.stdout+o.stderr
     try:
-        w,k=re.search(r'v2:\s+([\d.]+) ±[\d.]+% of (\d+)',o).groups(); left=re.search(r'left out (\d+)',o)[1]
+        w,k=re.search(r'v2:\s+([\d.]+) ±\s*[\d.]+\s*% of (\d+)',o).groups(); left=re.search(r'left out (\d+)',o)[1]
         g=re.search(r'gun (\d+):(\d+)\s+missile (\d+):(\d+)',o).groups(); of,de=re.search(r'defensive (\d+):(\d+)',o).groups(); med=re.search(r'median (\d+)',o)[1]
     except (TypeError,AttributeError): print('FAILED',name,o[:300],flush=True); continue
     r='\t'.join([name,short,fr,w,k,left,str(int(g[0])+int(g[2])),str(int(g[1])+int(g[3])),of,de,med,s])

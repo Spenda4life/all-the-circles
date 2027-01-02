@@ -415,7 +415,7 @@ namespace AllTheCircles.Gens.P12
             {
                 v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c, true));
             }
-            v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
+            v += c.LockNow > 0f ? (_k.Lock * LockNow(a) - _k.Locked * LockNow(b)) * NoseShare(mine, theirs) : _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
             if (_k.Zone != 0f || _k.Past != 0f)
             {
                 float behind = SimMath.Clamp01(b * (2f / MathF.PI) - 1f), away = (d - c.ZoneAt) / c.ZoneWide;
@@ -434,6 +434,10 @@ namespace AllTheCircles.Gens.P12
             float off = Quick.Acos(Vector3.Dot(nose, lead) / Math.Max(lead.Length(), 1f)) / (wide * SimMath.Deg2Rad);
             return SimMath.Clamp01((far - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((far - d) / (far - 152f))) / (1f + off * off);
         }
+
+        /// <summary>The lock rules since 2027-01-02 (Cfg.LockNow): anywhere in the cone alike, by the angle between the two noses. The edge a few degrees soft, for a look this coarse.</summary>
+        internal static float LockNow(float off) => SimMath.Clamp01((WeaponDefs.Lock.Cone + 3f - off * SimMath.Rad2Deg) / 6f);
+        internal static float NoseShare(Vector3 mine, Vector3 theirs) => World.AspectShare(Quick.Acos(Vector3.Dot(mine, theirs)));
 
         /// <summary>How fast a heat seeker would lock, 0 to 1: the other in the cone off the nose, from behind it.</summary>
         private static float Lock(float off, float aspect)

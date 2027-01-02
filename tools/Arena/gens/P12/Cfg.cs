@@ -220,6 +220,9 @@ namespace AllTheCircles.Gens.P12
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
+        /// <summary>1: what a lock is worth in the look ahead (WLock, WLocked), which enemy locks fastest and when to flare before a launch go by the lock rules since 2027-01-02:
+        /// a 35 deg cone with no aim penalty, by the angle between the two noses, none from 135 deg. 0: by the old ones (20 deg, mostly from behind), as every set before that was trained.</summary>
+        public float LockNow = 0f;
         public float WAngle = 1f, WRange = 0.1f, WGun = 3f, WThreat = 3f, WLock = 0.3f, WLocked = 0.3f, WEnergy = 0.2f, WSpeed = 0.5f;
         // x the weight above when it is winning (Off: its nose nearer them than theirs is to it) and when it is losing (Def)
         public float OffAngle = 1f, OffRange = 1f, OffGun = 1f, OffThreat = 1f, OffEnergy = 1f, OffSpeed = 1f;
