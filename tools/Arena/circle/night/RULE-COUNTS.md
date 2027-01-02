@@ -1,4 +1,29 @@
-# Counts under the rule trial
+# Counts under the rule trials
+
+500 decided fights each (draws and SAM endings left out and flown again), by `circle/rulecount.sh`. Everything is the rate jet's share of 100. Two-circle and one-circle: position gained by the rate jet. Kills: by gun / missile.
+
+## The fuse alone: `TRIAL="Missile.ArmTime=1.75"`, 120 flares (from 13:00 UTC)
+
+| Size | Rate set | Radius set | Rate wins | Two-circle | One-circle | Rate kills | Radius kills | Left out | Seeds from |
+|---|---|---|---|---|---|---|---|---|---|
+| 1v1 | rate-g7 | radius-g13 | 86.2 ±3.0 | 32 ±3 | 47 ±5 | 334 / 94 | 20 / 48 | 10 | 720000000 |
+| 2v2 | rate-g7 | radius-g13 | 48.6 ±4.4 | 44 ±2 | 42 ±3 | 222 / 298 | 391 / 287 | 1 | 721000000 |
+| 1v1 | rate-g7 | rule-xr-157h | 37.4 ±4.2 | 31 ±4 | 35 ±4 | 84 / 89 | 268 / 45 | 0 | 720000000 |
+| 1v1 | rate-g7 | rule-radius-1v1-2h | 51.0 ±4.4 | 35 ±4 | 23 ±4 | 98 / 147 | 197 / 48 | 0 | 720000000 |
+| 1v1 | rule-rx-2h | rule-xr-157h | 72.4 ±3.9 | 29 ±3 | 50 ±5 | 124 / 234 | 6 / 127 | 2 | 720000000 |
+| 1v1 | rule-rx-2h | rule-radius-1v1-2h | 79.8 ±3.5 | 38 ±3 | 47 ±5 | 137 / 262 | 1 / 98 | 2 | 720000000 |
+
+The same bots on today's rules:
+
+| Size | Rate set | Radius set | Rate wins | Two-circle | One-circle | Rate kills | Radius kills | Left out | Seeds from |
+|---|---|---|---|---|---|---|---|---|---|
+| 1v1 | rate-g7 | radius-g13 | 74.6 ±3.8 | 24 ±3 | 37 ±7 | 158 / 213 | 18 / 108 | 8 | 720000000 |
+| 2v2 | rate-g7 | radius-g13 | 68.4 ±4.1 | 46 ±2 | 42 ±3 | 117 / 599 | 296 / 229 | 0 | 721000000 |
+
+- rule-rx-2h and rule-xr-157h are from branch rate-1v1, trained with 104 flares as well as the fuse. rule-radius-1v1-2h is rule-radius-1v1-2 (branch radius-tactics-1v1) at 2,200 m.
+- 1v1 under the fuse runs from 37 to 86 with the pairing, so one pairing says little about the rule there.
+
+## 104 flares and the fuse (dropped 13:00 UTC)
 
 `TRIAL="rate.Flares=104,radius.Flares=104,Missile.ArmTime=1.75"`, 500 decided fights each (draws and SAM endings left out and flown again), by `circle/rulecount.sh`.
 Everything is the rate jet's share of 100. Two-circle and one-circle: position gained by the rate jet. Kills: rate jets' by gun / missile, then radius jets' by gun / missile.
