@@ -269,6 +269,7 @@ namespace AllTheCircles.Game
                 Add("pull (turns you)", Bind.PitchUp);
                 Add("burner: fast, hot", Bind.Burner);
             }
+            Add("override: max turn", Bind.LimiterOff);
             Add("slow down", Bind.SlowDown);
             Add("gun", Bind.Gun);
             Add(Root.Airfield ? "missile, bomb" : "missile", Bind.Missile);
