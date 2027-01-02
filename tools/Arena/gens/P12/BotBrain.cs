@@ -387,6 +387,8 @@ namespace AllTheCircles.Gens.P12
         private bool LiningUp(Aircraft enemy, Aircraft me)
         {
             Vector3 to = me.Position - enemy.Position;
+            if (My(me).ColdAll > 0f) return (enemy.Missiles > 0 || Cfg.StoresSecret > 0f) && to.Length() < My(me).ColdRange && SimMath.Angle(enemy.Forward, to) < My(me).ColdCone * SimMath.Deg2Rad
+                && SimMath.Angle(enemy.Forward, me.Forward) < (WeaponDefs.Lock.NoAspect + My(me).ColdAll) * SimMath.Deg2Rad;
             return (enemy.Missiles > 0 || Cfg.StoresSecret > 0f) && (to.Length() < My(me).ColdRange || me.LockOnMe > My(me).ColdLock) && Vector3.Dot(me.Forward, to) > 0f
                 && SimMath.Angle(enemy.Forward, to) < My(me).ColdCone * SimMath.Deg2Rad;
         }

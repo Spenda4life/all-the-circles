@@ -358,6 +358,7 @@ namespace AllTheCircles.Gens.P12
         // Heat
         public float ColdMerge = 0f, ColdMergeSpeed = 1.2f; // m: nose to nose inside this, the burner stays off while faster than this x the best turn speed (0: never): 20 s of it is 3 x the lock, and the missile from 500 m in the first pass can't be answered
         public float ColdRange = 9000f, ColdCone = 20f, ColdLock = 1000f;
+        public float ColdAll = 0f;         // deg: cold by the lock rule since 2027-01-02, from any side: for an enemy within ColdRange with us in ColdCone of its nose, while the two noses are this much short of or past the 135 deg from which nothing builds; 0: only for one behind us
     }
 
     public static class Entry
