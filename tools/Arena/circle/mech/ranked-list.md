@@ -16,6 +16,7 @@ Sim trials only; nothing here is in the game. Numbers are the rate jet's wins ou
 
 - **1v1 does not move:** 87 to 86 (rule-rate-c1 v rule-radius-c1), 48 to 48 (rate-g6 v rule-radius-1v1-1). Against two older radius sets it rose by 6 and 9.
 - 1v1 today is anywhere from 48 to 87 depending on which bots fly, so there is no fixed 1v1 gap for a rule to close yet.
+- Not every older pairing moved: rate-g4 v radius-g8 went only from 77 to 75 and 76 to 71.
 - Cost: no missile kills up close (distances below). Bots trained for the fuse in 2v2 are not counted yet.
 
 **2. Fewer flares: set aside.** They move 1v1, but the result hangs on a few flares. The bots' first three missiles each cost the rate jet about 27 flares (another thread's count), so everything turns on what is left for the fourth. All with the fuse:
