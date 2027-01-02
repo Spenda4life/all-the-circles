@@ -377,13 +377,9 @@ namespace AllTheCircles.Gens.P12
         {
             float dt = c.PlanStep, sum = 0f, weight = 0f, fade = 1f, keep = MathF.Exp(-dt / c.PlanFade);
             int steps = Math.Min(_path.Length, (int)(c.PlanAhead / dt)), first = (int)(c.PlanFirst / dt);
-<<<<<<< HEAD
             bool hunt = Others > 0 && c.TeamHunt > 0f;
             if (hunt) Array.Copy(_others, _hunters, Others);
-            float worst = float.MaxValue;
-=======
             float worst = float.MaxValue; _aimOurs = _aimTheirs = 0f; _barOurs = _theirSeat ? _bar1 : _bar0; _barTheirs = _theirSeat ? _bar0 : _bar1;
->>>>>>> 29478b1d
             for (int i = 0; i < steps; i++)
             {
                 Vector3 to = foe.P - me.P;
