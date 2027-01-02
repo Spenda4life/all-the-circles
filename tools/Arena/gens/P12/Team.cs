@@ -164,6 +164,7 @@ namespace AllTheCircles.Gens.P12
             k *= SimMath.Lerp(c.TeamHurt, 1f, SimMath.Clamp01(t.Health / 100f));
             if (choose > 0f && Vector3.Distance(me.Position, t.Position) < 5000f) k *= MathF.Exp(-choose * SimMath.Lerp(1f, SimMath.Clamp01((off - 0.5f) / 1.5f), rear) * Prospect(w, me, t));
             if (c.TeamMissile != 1f && TeamMissilesOn(w, me, t) > MissilesOn(w, me, t)) k *= c.TeamMissile;
+            if (c.PassLead != 1f) k *= LeadWorth(w, me, t, c);
             if (c.TeamTail > 0f) k *= MathF.Exp(-c.TeamTail * (off - SimMath.Angle(me.Forward, t.Position - me.Position)) / MathF.PI);
             return k;
         }
