@@ -3176,6 +3176,6 @@ Protocol 81, replay version 63. Bots are untouched unless `BOT_GATES=1`.
 
 **Decision (agent).** Too slow, the pull leaves at least 1 m/s² (2 kt a second) for speed, and may ease to 0.8 g for it. 0.6 was too slow (the rate jet at 26,000 ft still wasn't back after 90 s); 1.5 sank the radius jet 430 ft there. The throttle is as before: never the burner, and never the pilot's taken.
 
-**What moved.** Full pulls started at 72 mixes of jet, height, power and speed: from the gate speeds up, and from 10% above them, every one flies as before to 0.01 kt after 10, 20 and 60 s. Under them three moved, all the radius jet without the burner: it is up to 11 kt faster after 10 to 20 s, having turned up to 8° less.
+**What moved.** Level full pulls started at 72 mixes of jet, height, power and speed: the 48 started at or above their gate fly as before to 0.01 kt after 10, 20 and 60 s. Of the 24 started 7 to 10% under it three moved, all the radius jet without the burner: it is up to 11 kt faster after 10 to 20 s, having turned up to 8° less.
 
 Protocol 82, replay version 64. Bots are untouched unless `BOT_GATES=1`.
