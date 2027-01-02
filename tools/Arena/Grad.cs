@@ -54,7 +54,7 @@ namespace AllTheCircles.Arena
             for (int i = 0; i < r.Length; i++)
             {
                 int me = i % 2;
-                o.WriteLine($"{i / 2 % foes.Count},{(r[i].Winner < 0 ? "0.5" : r[i].Winner == me ? "1" : "0")},{F((r[i].Left[me] - r[i].Left[1 - me]) / (double)size)},{r[i].Hits[me]},{r[i].Hits[1 - me]},{r[i].Crashes[me] + r[i].OwnMidAirs[me]},{r[i].Sams[1 - me] - r[i].Sams[me]},{F(r[i].Time)}," + string.Join(",", moved[i].Select(F)));
+                o.WriteLine($"{i / 2 % foes.Count},{(!r[i].Counts ? "nan" : r[i].Winner == me ? "1" : "0")},{F((r[i].Left[me] - r[i].Left[1 - me]) / (double)size)},{r[i].Hits[me]},{r[i].Hits[1 - me]},{r[i].Crashes[me] + r[i].OwnMidAirs[me]},{r[i].Sams[1 - me] - r[i].Sams[me]},{F(r[i].Time)}," + string.Join(",", moved[i].Select(F)));
             }
         }
     }

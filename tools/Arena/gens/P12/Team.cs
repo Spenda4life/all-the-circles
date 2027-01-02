@@ -51,6 +51,22 @@ namespace AllTheCircles.Gens.P12
             }
         }
 
+        private bool _pins;
+        /// <summary>1: a teammate is on this enemy too and it is turning on us; -1: on the teammate; 0: we are on it alone.</summary>
+        private int Paired(World w, Aircraft me, Aircraft t)
+        {
+            if (t == null || Vector3.Distance(me.Position, t.Position) > Cfg.Now.PinRange) return 0;
+            float mine = SimMath.Angle(t.Forward, me.Position - t.Position);
+            foreach (var m in w.Aircraft)
+            {
+                if (!m.Alive || m.Team != me.Team || m == me || Vector3.Distance(m.Position, t.Position) > Cfg.Now.PinRange || LooksOn(w, m)?.Id != t.Id) continue;
+                float theirs = SimMath.Angle(t.Forward, m.Position - t.Position);
+                _pins = mine < theirs + (_pins ? 0.3f : -0.3f) || Math.Abs(mine - theirs) <= 0.3f && !_pins && me.Id < m.Id;
+                return _pins ? 1 : -1;
+            }
+            return 0;
+        }
+
         private static float Claim(Aircraft a, Aircraft t) =>
             Vector3.Distance(a.Position, t.Position) * (1f + 0.5f * SimMath.Angle(a.Forward, t.Position - a.Position) / MathF.PI);
 

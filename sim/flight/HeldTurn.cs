@@ -15,6 +15,9 @@ namespace AllTheCircles.Sim.Flight
         public static float Settle = 3f;
         /// <summary>Too slow: at most this share of the thrust to spare goes into speed, the rest still turns the jet.</summary>
         public const float SpareShare = 0.5f;
+        /// <summary>m/s² and g: too slow, it always gains at least this much, and eases off as far as this for it, sinking a little. Else
+        /// a slow jet whose drag in the turn is all the thrust stayed there for good.</summary>
+        public const float LeastGain = 1f, EaseG = 0.8f;
         /// <summary>
         /// The least engine power it plans on, and takes at a gate: full dry. It never lights the burner (its heat draws missiles): with
         /// the pilot's burner on, the gates are the burner's.
@@ -102,8 +105,8 @@ namespace AllTheCircles.Sim.Flight
         }
 
         /// <summary>
-        /// rad: how deep a full normal pull goes right now. Never past the fixed limit, never less than the centred stick's
-        /// <paramref name="holdG"/>, and too fast never a slower turn than the one it is bleeding down to.
+        /// rad: how deep a full normal pull goes right now. Never past the fixed limit, less than the centred stick's
+        /// <paramref name="holdG"/> only to win speed back (<see cref="LeastGain"/>), and too fast never a slower turn than the one it is bleeding down to.
         /// </summary>
         internal static float Limit(FlightBody b, Best best, float speed, float qs, float rho, float mach, float holdG)
         {
@@ -111,7 +114,10 @@ namespace AllTheCircles.Sim.Flight
             float level = Math.Min(b.Frame.AngleFor(holdG * perG), top);
             float spare = SpareFor(b, best, speed), least = level;
             if (spare > 0f)
-                spare = Math.Min(spare, SpareShare * Math.Max(Spare(b, Math.Max(level, 0f), qs, rho, mach, power), 0f));
+            {
+                spare = Math.Min(spare, Math.Max(SpareShare * Spare(b, Math.Max(level, 0f), qs, rho, mach, power), LeastGain * b.Mass));
+                least = Math.Min(level, b.Frame.AngleFor(EaseG * perG));
+            }
             else
                 least = Math.Max(least, Math.Min(b.Frame.AngleFor(Math.Min(best.G * speed / best.Speed, b.Fbw.MaxG) * perG), top));
             return Math.Max(Deepest(b, top, spare, qs, rho, mach, power), least);

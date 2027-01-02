@@ -95,6 +95,7 @@ switch (a[0])
         for (int i = 0; i < list.Count; i += 2) AllTheCircles.Arena.Trace.Fly(list[i], terrain, every);
         break;
     }
+    case "died": Died.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 50, from, jets, terrain); break; // A B: A's jets shot from behind, the seconds before (Died.cs)
     case "firstkill": // A B --jets X --from SEED --seeds N [every s] [last s]: the seconds before the first kill of a 2v2 (Trace.cs)
     {
         var list = new List<Bout>(); for (int i = 0; i < Math.Max(seeds, 1); i++) Card.Add(list, Entrant.Parse(a[1]), Entrant.Parse(a[2]), from + i, 2, jets ?? "X");
@@ -113,7 +114,7 @@ switch (a[0])
             Console.WriteLine($"{ft:0} ft {def.Name,-10} rate gate {Rate(fast.G, fast.Speed):0.0} deg/s, {fast.G:0.0} g at {fast.Speed * 1.944f:0} kt | radius gate {Rate(h.G, h.Speed):0.0} deg/s, {h.G:0.0} g at {h.Speed * 1.944f:0} kt, circle {2f * h.Speed * h.Speed / (9.81f * MathF.Sqrt(h.G * h.G - 1f)) * 3.281f:0} ft | pull/limiter off at 200..600 kt: {string.Join(" ", new[] { 200f, 300f, 400f, 500f, 600f }.Select(k => At(k, false) + "/" + At(k, true)))}");
         }
         break;
-    case "style": Style.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 100, from, terrain, args.Contains("--size") ? size : 0); break; // A: the rate jet's share against the radius jet in 2v2 and 1v1, by length of fight, and the energy each spends
+    case "style": Style.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 100, from, terrain, args.Contains("--size") ? size : 0, a.Count > 2 ? Entrant.Parse(a[2]) : null); break; // A [B, in the radius jets]: the rate jet's share against the radius jet in 2v2 and 1v1, by length of fight, and the energy each spends
     case "grad": Grad.Run(a[1], seeds > 0 ? seeds : 1000, from, csv ?? "grad.csv", terrain, threads); break; // SPEC: a slope for many numbers at once (Grad.cs, circle/slope.py)
     case "spend": Spend.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, terrain); break; // A B: radius pair v rate pair: what missiles cost the other side in flares (Spend.cs)
     case "deaths": Deaths.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break; // A B: two rate jets (A) v two radius jets (B): how each side dies (Deaths.cs)
