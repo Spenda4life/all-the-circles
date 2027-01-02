@@ -902,13 +902,15 @@ namespace AllTheCircles.Gens.P12
                 return pulls ? SimMath.SafeNormalize(turn + path * 0.3f, turn) : turn;
             }
             if (Cfg.Now.PassShare < 1f && _passDraw < 0f) _passDraw = _rng.Value(); // wide or straight in, drawn once a fight
-            if (Cfg.Now.PassAngle > 0f && _passDraw < Cfg.Now.PassShare && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && d > Cfg.Now.PassTo && Wide(w, SimMath.Angle(target.Forward, -dir)))
+            if (Cfg.Now.PassAngle > 0f && _passDraw < Cfg.Now.PassShare && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && (Cfg.Now.PassToTime > 0f ? d > closing * Cfg.Now.PassToTime : d > Cfg.Now.PassTo) && Wide(w, SimMath.Angle(target.Forward, -dir)))
             {
                 if (Cfg.Now.PassSpeed > 0f) { speed = best * Cfg.Now.PassSpeed; burner = me.Speed < speed; }
                 maxG = me.Body.Fbw.MaxG;
                 Vector3 side = SimMath.SafeNormalize(Vector3.Cross(Vector3.UnitY, dir), me.Right);
                 if (Cfg.Now.PassVary > 0f && w.Time - _passAt > 5f) _passTurn = _rng.Range(-Cfg.Now.PassVary, Cfg.Now.PassVary); // another angle each pass
                 if (w.Time - _passAt > 5f) _passSide = Vector3.Dot(me.Velocity - target.Velocity, side) >= 0f ? 1f : -1f; // the side it is drifting to already
+                if (Cfg.Now.PassOut != 0f && w.Time - _passAt > 5f && _team && OtherEnemy(w, me, target) is Aircraft second)
+                    _passSide = (Vector3.Dot(second.Position - target.Position, side) >= 0f ? -1f : 1f) * MathF.Sign(Cfg.Now.PassOut);
                 _passAt = w.Time;
                 Vector3 off = SimMath.SafeNormalize(side * _passSide + Vector3.UnitY * Cfg.Now.PassUp, side);
                 float a = (Cfg.Now.PassAngle + _passTurn) * SimMath.Deg2Rad;
