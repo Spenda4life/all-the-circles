@@ -1,0 +1,53 @@
+# What tilts the balance, ranked (night of 2027-01-02)
+
+Sim trials only; nothing here is in the game. Numbers are the rate jet's wins out of 100, and the goal is 50. The newest radius jet bots (radius-g5) flew against four sets of rate jet bots, 120 fights each, so one number is give or take 4 to 9.
+
+Where it stands with no rule changed: **2v2 favors the rate jet (68 on average), 1v1 now favors the radius jet (26 on average).** The 1v1 side depends heavily on the bots: 58 with the newest rate jet set, 7 to 23 with the older three.
+
+## 1. Close missiles hit before flares can work (2v2)
+
+The rate jet's missile kills were fired from about 400 m, at a radius jet doing about 150 kt, and hit after about 1.6 s. The radius jet's own hits took about 3 s. (Measured with an earlier pair of bots, rate-g1 v radius-t3.)
+
+**Fix, recommended: the missile's fuse goes live 1.75 s after launch, not 0.6.**
+
+| Rate jet bots | 2v2 now | 1.5 s | **1.75 s** | 2 s | 1v1 now | 1.5 s | 2 s |
+|---|---|---|---|---|---|---|---|
+| rate-g3 (newest) | 80 | 76 | **68** | 54 | 58 | 58 | 57 |
+| rate-g2 | 68 | 59 | **52** | 36 | 23 | 22 | 22 |
+| rate-pair-lt | 44 | 35 | **28** | 24 | 17 | 17 | 14 |
+| rate-t3 | 80 | 71 | **64** | 52 | 7 | 7 | 7 |
+| Average | 68 | 60 | **53** | 42 | 26 | 26 | 25 |
+
+- It moves 2v2 and leaves 1v1 alone with these bots. Against earlier radius jet bots, 2 s took 5 to 30 points off in 2v2 in five other pairings, and 1v1 moved by 10 or less.
+- Circles don't change: with rate-g3 in 1v1 (200 fights), two-circle 41 now and 42 at 1.75 s, one-circle 16 and 17.
+- One training round of a rate pair on 2 s won back 10 points (50 to 59). Without the rule that pair's starting set won 78.
+- **Cost:** no missile kills up close. Inside that distance it's guns. The missile still launches and pulls hard.
+
+## 2. A burner costs little with a missile on the way (1v1)
+
+A hot jet feeds the lock of a missile flying at it. Feeding it two or three times as fast took 13 to 25 points off the rate jet in 1v1 with the bots up to this morning's, and 2 to 11 in 2v2.
+
+**Not now:** 1v1 already leans to the radius jet with the newest bots, and this would push it further. It also weakens your rule that 60 flares beat almost any missile, for a jet on a hot burner (worked out, not flown). Keep it in reserve in case the rate jet pulls ahead in 1v1 again.
+
+## 3. A last rate jet that runs (old game)
+
+It outran two radius jets until the SAM sites decided the fight. SAM sites that hunt a running jet took 2v2 from 68 to 62, within chance, and halved the longest fights. Newer bots hardly ever reach the SAM sites, so there is little to fix now.
+
+## Not fixed: two-circle
+
+The goal is 70 or more; counts with different bots gave 41 to 57. Nothing tried tonight clearly raised it. One-circle meets its goal of 30 or less.
+
+## Tried and dropped
+
+- **Lock rate, aspect limit and launch push, the numbers you let us tune:** none clearly evened the wins, so they stay as they are.
+- **More drag near the speed of sound, both jets:** 2v2 78 to 55 with early bots, then 78 to 85 with later ones.
+- **A slower missile motor:** 80 to 83 in one count.
+- **Wider, nearer or slower starts; longer-reaching flares; missiles that lose lock sooner in a turn:** no clear help in 2v2.
+
+## How far to trust this
+
+- Which bots meet moves the numbers more than most rules do. The size of the drop repeats better than where it lands.
+- The bots trained on the game as it is, and may find ways around a new rule.
+- No person has flown the later fuse.
+
+All counts: branch `balance-mechanics`, `tools/Arena/circle/mech/grid-night.txt`. To repeat: `TRIAL="Missile.ArmTime=1.75"`.
