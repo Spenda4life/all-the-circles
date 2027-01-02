@@ -389,7 +389,7 @@ namespace AllTheCircles.Gens.P12
         }
 
         // Numbers for a situation: an enemy on the tail, us on theirs, and an enemy that kept its speed.
-        private const string TailKey = "Tail.", AheadKey = "Ahead.", FastKey = "Fast.", PinKey = "Pin.", FreeKey = "Free.", LowKey = "Low.", TwoKey = "Two.";
+        private const string TailKey = "Tail.", AheadKey = "Ahead.", FastKey = "Fast.", PinKey = "Pin.", FreeKey = "Free.", LowKey = "Low.", TwoKey = "Two.", BareKey = "Bare.";
         private static bool Situation(string k) => k.StartsWith(TailKey, System.StringComparison.Ordinal) || k.StartsWith(AheadKey, System.StringComparison.Ordinal);
         private static AllTheCircles.Arena.Settings Pick(AllTheCircles.Arena.Settings s, System.Func<string, bool> which, int cut = 0)
         {
@@ -410,12 +410,12 @@ namespace AllTheCircles.Gens.P12
         }
         private static Cfg With(AllTheCircles.Arena.Settings s, Cfg under, AllTheCircles.Arena.Settings when)
         {
-            under = under.Copy(); under.Tail = under.Ahead = under.Fast = under.Pin = under.Free = under.Low = under.Two = null;
+            under = under.Copy(); under.Tail = under.Ahead = under.Fast = under.Pin = under.Free = under.Low = under.Two = under.Bare = null;
             when = Both(when, When(s));
-            var c = Pick(s, k => !Situation(k) && !k.StartsWith(FastKey, System.StringComparison.Ordinal) && !k.StartsWith(PinKey, System.StringComparison.Ordinal) && !k.StartsWith(FreeKey, System.StringComparison.Ordinal) && !k.StartsWith(LowKey, System.StringComparison.Ordinal) && !k.StartsWith(TwoKey, System.StringComparison.Ordinal)).Fill(under);
+            var c = Pick(s, k => !Situation(k) && !k.StartsWith(FastKey, System.StringComparison.Ordinal) && !k.StartsWith(PinKey, System.StringComparison.Ordinal) && !k.StartsWith(FreeKey, System.StringComparison.Ordinal) && !k.StartsWith(LowKey, System.StringComparison.Ordinal) && !k.StartsWith(TwoKey, System.StringComparison.Ordinal) && !k.StartsWith(BareKey, System.StringComparison.Ordinal)).Fill(under);
             var plain = c.Copy();
             Cfg On(string key, AllTheCircles.Arena.Settings of) { var n = Under(of, key); return n.Values.Count > 0 ? n.Fill(plain.Copy()) : null; }
-            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when); c.Fast = On(FastKey, s); c.Pin = On(PinKey, s); c.Free = On(FreeKey, s); c.Low = On(LowKey, s); c.Two = On(TwoKey, s);
+            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when); c.Fast = On(FastKey, s); c.Pin = On(PinKey, s); c.Free = On(FreeKey, s); c.Low = On(LowKey, s); c.Two = On(TwoKey, s); c.Bare = On(BareKey, s);
             return c;
         }
     }
