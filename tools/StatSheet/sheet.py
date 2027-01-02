@@ -292,7 +292,7 @@ def overview(path, name, d, ref):
             bars.append(f'<div class="bar"><b>{r["name"]}</b><div class="track"><div class="a" style="width:calc({r["share"]}% - 1.5px)">{r["share"]}</div><div class="b">{100 - r["share"]}</div>'
                         f'<u style="left:{r["goal"]}%"></u><em style="left:{r["goal"]}%">{goal}</em></div></div>')
     last = subprocess.run(['git', '-C', ROOT, 'diff', '--quiet', b['jets'], ref, '--', 'sim/flight'], capture_output=True).returncode if ref != '.' else 0
-    note = f'Best bots so far ({b["bots"]["rate"]} v {b["bots"]["radius"]}), {b["date"]}. {b["note"]} Wins are within about {max(g["error"] for g in b["groups"])} either way.' + (' The jets have changed since these fights.' if last else '')
+    note = f'Best trained bots, {b["date"]}. {b["note"]} Wins are within about {max(g["error"] for g in b["groups"])} either way.' + (' The jets have changed since these fights.' if last else '')
     key = ''.join(f'<span><s style="background:{COLOR[k]}"></s>{NAME[k]}</span>' for k in NAME)
     jets = ''.join(f'<div class="jet">{outline(k, COLOR[k], 250)}<h2 style="color:{COLOR[k]}">{NAME[k]}</h2><p>{WHAT[k].split(",")[0]}</p></div>' for k in NAME)
     tape = ''.join('<div class="tape">' + '<div class="v">{0}<small>{1}</small></div><div class="l">{4}</div><div class="v">{2}<small>{3}</small></div></div>'.format(*get(d['rate'])[:2], *get(d['radius'])[:2], label) for label, get in TAPE)
