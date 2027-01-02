@@ -1,0 +1,29 @@
+193 numbers
+807 s
+0 SAM endings given to the side ahead, nan% ours
+left out 125 of 9000 fights
+4496 seeds; wins 53.9, left +0.078, hits +0.027
+expected gain 35.7 points of the mixed score
+true spread of the slopes 0.064, luck 0.037
+RX.PlanEdge                -12.0 sd  win slope  -9.1 ±1.5 a step     -1.332 -> -1.864
+RX.PlanFast                -11.7 sd  win slope  -8.9 ±1.5 a step      0.564 -> 0.3681
+RX.PlanAhead               -11.3 sd  win slope  -8.4 ±1.5 a step      11.83 -> 7.842
+RX.PlanFirst                +8.7 sd  win slope  +6.4 ±1.5 a step       1.98 -> 2.718
+RX.PlanFade                 +4.7 sd  win slope  +3.4 ±1.5 a step      4.189 -> 4.963
+RX.WBarred                  +4.3 sd  win slope  +3.2 ±1.5 a step      32.31 -> 37.79
+RX.PlanBrake                -3.4 sd  win slope  -2.5 ±1.5 a step      1.258 -> 1.11
+RX.WEnergy                  -3.0 sd  win slope  -2.3 ±1.5 a step      6.403 -> 5.741
+RX.WAngle                   +3.0 sd  win slope  +2.3 ±1.5 a step       21.9 -> 24.41
+RX.MergeAfter               +2.7 sd  win slope  +2.1 ±1.5 a step      21.41 -> 23.65
+RX.Ahead.GunWide            -2.7 sd  win slope  -2.0 ±1.5 a step      10.96 -> 9.942
+RX.Ahead.WStay              +2.6 sd  win slope  +2.0 ±1.5 a step    -0.1126 -> -0.06891
+rx-5b.txt v radius-x3.txt: 63.9 ±5.5 left out 1 of 300 
+step-0.1.txt v radius-x3.txt: 57.0 ±5.6 left out 0 of 300 
+step-0.2.txt v radius-x3.txt: 67.0 ±5.3 left out 0 of 300 
+rx-5b.txt v radius-1v1-1.txt: 74.6 ±5.0 left out 5 of 300 
+step-0.1.txt v radius-1v1-1.txt: 82.5 ±4.4 left out 9 of 300 
+step-0.2.txt v radius-1v1-1.txt: 77.6 ±4.8 left out 14 of 300 
+
+real	16m2.158s
+user	62m57.244s
+sys	0m1.452s

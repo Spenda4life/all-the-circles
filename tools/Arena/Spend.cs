@@ -10,7 +10,7 @@ namespace AllTheCircles.Arena
     /// <summary>"spend A B": two radius jets (A) v two rate jets (B): what each side's missiles cost the other in flares, and what is left unused.</summary>
     internal static class Spend
     {
-        private sealed class S { public int Id, Shooter, Target, Flares, TLeft; public float D, TShare, Tail, Lock, T, TG; public string End; public bool Two; }
+        private sealed class S { public int Id, Shooter, Target, Flares, TLeft; public float D, TShare, Tail, Lock, T, TG, Heat, Noses, Boresight; public string End; public bool Two; }
         public static void Run(Entrant a, Entrant b, int seeds, int from, Terrain terrain)
         {
             var bouts = new List<Bout>(); for (int i = 0; i < seeds; i++) Card.Add(bouts, a, b, from + i, 2, "X");
@@ -26,7 +26,7 @@ namespace AllTheCircles.Arena
                         if (!mine.ContainsKey(m.Id) && w.Get(m.ShooterId) is { } me && w.Get(m.TargetId) is { } t)
                         {
                             Vector3 to = t.Position - me.Position;
-                            mine[m.Id] = new S { Id = m.Id, Shooter = me.Id, Target = t.Id, Flares = t.Flares, D = to.Length(), TShare = t.Speed / t.BestTurnSpeed, Tail = SimMath.Angle(t.Forward, to) * 57.3f, Lock = m.Lock, T = w.Time, TG = t.Acceleration.Length() / 9.81f, Two = w.Missiles.Any(q => q != m && q.Alive && q.Homing(t.Id)) };
+                            mine[m.Id] = new S { Id = m.Id, Shooter = me.Id, Target = t.Id, Flares = t.Flares, D = to.Length(), TShare = t.Speed / t.BestTurnSpeed, Tail = SimMath.Angle(t.Forward, to) * 57.3f, Lock = m.Lock, T = w.Time, TG = t.Acceleration.Length() / 9.81f, Heat = t.Heat, Noses = SimMath.Angle(me.Forward, t.Forward) * 57.3f, Boresight = SimMath.Angle(me.Forward, to) * 57.3f, Two = w.Missiles.Any(q => q != m && q.Alive && q.Homing(t.Id)) };
                         }
                     foreach (var s in mine.Values) if (s.End == null)
                     {
@@ -47,7 +47,7 @@ namespace AllTheCircles.Arena
                 Console.WriteLine($"{n}: {z.Count} shots, {z.Count(s => s.End == "KILL")} kills; flares spent a shot {z.Average(s => s.Flares - s.TLeft):0}; dead {n} jets had {M(leftM[k]):0.0} missiles and {M(leftF[k]):0} flares left; living ones {M(aliveF[k]):0} flares");
                 foreach (var g in z.GroupBy(s => s.End ?? "flying")) Console.Write($"  {g.Key} {g.Count()} (flares {g.Average(s => s.Flares - s.TLeft):0})"); Console.WriteLine();
                 void By(string what, Func<S, double> f, params double[] cut) { Console.Write($"  {what}:"); double lo = double.MinValue; foreach (var hi in cut.Append(double.MaxValue)) { var q = z.Where(s => f(s) >= lo && f(s) < hi).ToList(); if (q.Count > 0) Console.Write($"  <{(hi > 1e9 ? "inf" : hi.ToString())} {100.0 * q.Count(s => s.End == "KILL") / q.Count:0}% of {q.Count}"); lo = hi; } Console.WriteLine(); }
-                By("target's flares", s => s.Flares, 20, 40, 60, 80, 100); By("range", s => s.D, 400, 700, 1000, 1400, 2000, 3000); By("off its tail", s => s.Tail, 30, 60, 90, 120, 150); By("target's speed", s => s.TShare, 0.6, 0.9, 1.2, 1.5, 2); By("lock", s => s.Lock, 50, 80, 110, 150); By("target's g", s => s.TG, 2, 4, 6, 8, 10); By("another in the air", s => s.Two ? 1 : 0, 1);
+                By("target's flares", s => s.Flares, 20, 40, 60, 80, 100); By("range", s => s.D, 400, 700, 1000, 1400, 2000, 3000); By("off its tail", s => s.Tail, 30, 60, 90, 120, 150); By("target's speed", s => s.TShare, 0.6, 0.9, 1.2, 1.5, 2); By("lock", s => s.Lock, 50, 80, 110, 150); By("target's g", s => s.TG, 2, 4, 6, 8, 10); By("target's heat", s => s.Heat, 1.3, 1.7, 2.2, 2.7); By("angle of the noses", s => s.Noses, 30, 60, 90, 120); By("off our nose", s => s.Boresight, 10, 20, 30); By("another in the air", s => s.Two ? 1 : 0, 1);
             }
         }
     }
