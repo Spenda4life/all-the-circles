@@ -39,3 +39,12 @@ Start files: `circle/start.txt` (both jets' best untrained), `circle/start-xr.tx
 - `ARENA_CLEAN=1` (scan.sh sets it): fights that end in a draw or in which a SAM site kills a jet are left out of wins, and of the training score in `tune`; every `vs` and every training round prints how many. A rise there is a warning that a bot stalls. Other tools (`style`, `deaths`, `grad`) don't leave them out.
 - No gun changes, no game changes: today's game.
 - Counted that way v R22, 200 (1v1) and 100 (2v2) fights: start.txt 20 and 16 wins of 100, left out 22% and 4%; radius-best.txt 49 and 21, left out 39% and 14%.
+
+## 2027-01-02, overnight toward Gen B (Michael: train both jets' bots on the latest main until he says stop)
+- **Base: radius-tight with main bc33f85 merged** (new lift curves, softer stall, rate jet Override 12 g). Rate Gen A = `circle/rate-best.txt`, Radius Gen A = `circle/radius-best.txt`; they never trained on these jets. 500 decided fights, rate jet's share: 1v1 50, 2v2 69.
+- **Goal: a set that beats Gen A of its own jet against the other jet's Gen A, and against the other jet's newest set,** by the same fresh seeds. Gen B is named by the lead after 500 decided fights. The two jets should fly very differently. Never weaken a bot for balance.
+- **New: every number at once.** `circle/allround.sh DLL START PREFIX SIZE JETS SEEDS FROM OUTDIR FOE...` tosses a coin for each of about 200 numbers in every fight and fits a slope to all of them (`all.py`, `grad`, `slope.py`), then counts two step lengths. Repeat from the winner with a new FROM. Each round's csv files may be fitted together only if START is the same.
+- **Ideas beside it:** one real BFM or team tactic at a time in P12, off at 0, 60 to 100 fights, 300 fresh to keep.
+- Draws and SAM endings left out (`ARENA_CLEAN=1`), always print how many. No gun changes.
+- Push each confirmed set at once to your branch as `circle/night/<line>-<n>.txt` with its counts in the first lines, and tell the lead: it swaps the foes.
+- A line stops after two full rounds without 2 wins in 100; then change the method or the idea, not the seed.
