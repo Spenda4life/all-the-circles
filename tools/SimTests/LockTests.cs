@@ -33,6 +33,7 @@ namespace AllTheCircles.Tests
         public void TheRateFollowsTheAspectAngleAndTheHeatMultipliesIt(float aspect, float share)
         {
             var (_, me, them) = Pair(0f);
+            them.Body.Position = new Vector3(0, 5000, 1500); // inside 1 NM: the full rate
             foreach (float offNose in new[] { 0f, 30f }) // the angle is from nose to nose, so where in the cone it sits changes nothing
             {
                 me.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, offNose * SimMath.Deg2Rad), SimMath.Up);
@@ -124,11 +125,12 @@ namespace AllTheCircles.Tests
             {
                 var (_, me, them) = Pair(0f);
                 me.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, deg * SimMath.Deg2Rad), SimMath.Up);
+                them.Rotation = me.Rotation; // the same aspect angle throughout
                 return World.LockRate(me, them);
             }
             Assert.That(K.Cone, Is.EqualTo(35f));
             Assert.That(Off(K.Cone / 2f), Is.EqualTo(Off(0f)).Within(0.01f));
-            Assert.That(Off(K.Cone - 0.5f), Is.EqualTo(Off(0f)).Within(0.01f), "a lead or lag turn costs nothing");
+            Assert.That(Off(K.Cone - 0.5f), Is.EqualTo(Off(0f)).Within(0.01f), "off to the side costs nothing by itself");
             Assert.That(Off(K.Cone + 0.5f), Is.Zero);
         }
 
