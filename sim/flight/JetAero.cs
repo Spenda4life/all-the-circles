@@ -26,7 +26,7 @@ namespace AllTheCircles.Sim.Flight
             EmptyMass = 12512.5f, WingArea = 37.6f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
             PitchInertia = 93750f, YawInertia = 107500f,
             // Drag, CD
-            CD0 = 0.016f, InducedDrag = 0.135f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
+            CD0 = 0.024f, InducedDrag = 0.135f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
             // The main derivatives, at 0, 20, 40 and 60 degrees of angle of attack, a cubic through them: fitted to the F-16's
             // (NASA TP-1538), scaled to the number this jet had at every angle before, now its value at 0 (docs/decisions.md)
             // Side force, CY
