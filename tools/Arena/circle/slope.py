@@ -13,7 +13,9 @@ for f in files:
     d = np.array([[float(v) for v in q] for q in r[2:]])
     u = d[:, 8:] - at
     # win, kills ahead, and gun hits ahead (the least luck, the least to the point)
-    y = np.stack([d[:, 1], d[:, 2], np.tanh((d[:, 3] - d[:, 4]) / 40.0)], 1)
+    # ARENA_GAIN set for the flights too: columns 3 and 4 hold two-circle gains, not gun hits; their share takes the hits' weight
+    third = (d[:, 3] - d[:, 4]) / (d[:, 3] + d[:, 4] + 2) if float(os.environ.get('ARENA_GAIN', '0')) > 0 else np.tanh((d[:, 3] - d[:, 4]) / 40.0)
+    y = np.stack([d[:, 1], d[:, 2], third], 1)
     # both seats of a seed are one draw
     # a draw or a SAM loss is left out (nan)
     # LEAD=1 (2027-01-02): a fight a SAM site ended goes three quarters to the side that had lost fewer jets to the enemy by then; the rate jets run with one left until the sites decide,
