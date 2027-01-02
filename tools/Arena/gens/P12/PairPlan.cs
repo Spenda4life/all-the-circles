@@ -26,6 +26,9 @@ namespace AllTheCircles.Gens.P12
         // The weave (Thach): an enemy within WeaveFar m behind one of us, and the two turn hard at each other: its chaser flies into the other's nose. 0: never
         public float WeaveFar = 0f, WeaveMate = 5000f, WeaveMin = 500f; // m: the teammate no farther and no nearer than this
         public float WeaveLast = 8f;      // s
+        // Shoot and leave: for LeaveFor s after our missile at it, while it defends: out of the turn on dry power, LeaveOut of the way straight from it. Not with our gun near, or its nose within LeaveNose deg.
+        public float LeaveFor = 0f, LeaveOut = 0.5f, LeaveNose = 60f;
+        public float TeamGap = 0f;        // s: no missile at one a teammate's went at less than this ago (a burst of flares serves for all that come together)
         public float TeamGuard = 1f;      // in who to go for: of one with its nose on a teammate that is out of flares, less with more left
     }
 
@@ -52,10 +55,17 @@ namespace AllTheCircles.Gens.P12
         private bool PairMove(World w, Aircraft me, Aircraft target, float d, Vector3 dir, out Vector3 way, out bool soft, out bool cold)
         {
             var c = Cfg.Now; way = dir; soft = cold = false;
-            if (!_team || c.FreeBack <= 0f && c.BingoAt <= 0f && c.SplitFor <= 0f && c.WeaveFar <= 0f) return false;
+            if (!_team || c.FreeBack <= 0f && c.BingoAt <= 0f && c.SplitFor <= 0f && c.WeaveFar <= 0f && c.LeaveFor <= 0f) return false;
             var mate = Mate(w, me);
             if (mate == null) return false;
             Vector3 on = SimMath.SafeNormalize(me.Velocity, me.Forward);
+            if (c.LeaveFor > 0f && _lastShot > 0f && w.Time - _lastShot < c.LeaveFor && d < 3500f && SimMath.Angle(target.Forward, -dir) * SimMath.Rad2Deg > c.LeaveNose
+                && !(d < 900f && SimMath.Angle(me.Forward, dir) < 0.4f))
+            {
+                soft = cold = true;
+                way = SimMath.SafeNormalize(Vector3.Lerp(on, -dir, c.LeaveOut), on);
+                return true;
+            }
             if (c.SplitFor > 0f)
             {
                 if (_pairMet < 0f && d < 1500f && Vector3.Dot(me.Velocity - target.Velocity, dir) < 0f)
@@ -116,6 +126,12 @@ namespace AllTheCircles.Gens.P12
                 way = SimMath.SafeNormalize(at - me.Position, dir);
                 return true;
             }
+            return false;
+        }
+
+        private static bool MateJustShot(World w, Aircraft me, Aircraft t)
+        {
+            if (Cfg.Now.TeamGap > 0f) foreach (var m in w.Missiles) if (m.Alive && m.Team == me.Team && m.ShooterId != me.Id && m.Age < Cfg.Now.TeamGap && m.Homing(t.Id)) return true;
             return false;
         }
 
