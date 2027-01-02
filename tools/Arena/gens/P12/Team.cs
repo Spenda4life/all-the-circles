@@ -95,7 +95,7 @@ namespace AllTheCircles.Gens.P12
         /// Who is ours when the enemies are shared out over the whole team at once, for the least flying in all and none taken twice
         /// while another goes free. Every teammate sees the same picture, so all come to the same answer. Thought over twice a second.
         /// </summary>
-        private int Shared(World w, Aircraft me)
+        private int Shared(World w, Aircraft me, Cfg c)
         {
             if (_sharedAt >= 0f && w.Time - _sharedAt < 0.5f && w.Get(_shared) is { Alive: true }) return _shared;
             _sharedAt = w.Time; _shared = -1;
@@ -118,12 +118,20 @@ namespace AllTheCircles.Gens.P12
                 {
                     if (_load[k] >= cap) continue;
                     _load[k]++; _try[i] = k;
-                    Next(i + 1, cost + Claim(_us[i], _them[k]) * (LooksOn(w, _us[i])?.Id == _them[k].Id ? 0.8f : 1f));
+                    Next(i + 1, cost + Claim(_us[i], _them[k]) * (LooksOn(w, _us[i])?.Id == _them[k].Id ? c.AssignKeep : 1f) * Faces(_us[i], _them[k], c));
                     _load[k]--;
                 }
             }
             Next(0, 0f);
             return _shared;
+        }
+
+        /// <summary>For the sharing out: an enemy whose nose is on one of us goes to that one, so each of us has the one that is after it.</summary>
+        private static float Faces(Aircraft us, Aircraft them, Cfg c)
+        {
+            if (c.AssignFace == 1f) return 1f;
+            Vector3 to = us.Position - them.Position;
+            return to.Length() > c.AssignFaceRange ? 1f : SimMath.Lerp(c.AssignFace, 1f, SimMath.Clamp01(SimMath.Angle(them.Forward, to) / 1.2f));
         }
 
         /// <summary>How much this enemy is worth going for to a team: below 1, more. Multiplies the score of the pick.</summary>
@@ -137,7 +145,7 @@ namespace AllTheCircles.Gens.P12
             float k = 1f + c.TeamAngle * SimMath.Angle(me.Forward, t.Position - me.Position) / MathF.PI, mine = Claim(me, t);
             if (t.Id == _onto) k *= c.TeamStick;
             if (w.Time < _droppedUntil && t.Id != _dropped) k *= (_against ?? c).ChaseDrop;
-            if (c.TeamAssign > 1f && Shared(w, me) is int mineToTake && mineToTake >= 0 && t.Id != mineToTake) k *= c.TeamAssign;
+            if (c.TeamAssign > 1f && Shared(w, me, c) is int mineToTake && mineToTake >= 0 && t.Id != mineToTake) k *= c.TeamAssign;
             if (t.Type != me.Type) k *= me.Type == AircraftType.RateJet ? c.TeamOtherRate : c.TeamOtherRadius;
             foreach (var m in w.Aircraft)
             {
@@ -447,6 +455,8 @@ namespace AllTheCircles.Gens.P12
         public float OwnCommitRate = 0f, OwnCommitRadius = 0f; // m: OwnCommit for one kind of jet; 0, the common one
         public bool OwnBurner = false, OwnBurnerRadius = false, OwnRear = false; // on the burner; no fight until behind their wing line
         public float TeamAssign = 1f;        // of one that is not ours when the enemies are shared out over the team at once (above 1: keep to it)
+        public float AssignKeep = 0.8f;      // in the sharing out: of the one we are on already (below 1: keep it)
+        public float AssignFace = 1f, AssignFaceRange = 4000f; // of one with its nose on us (below 1: it is ours); m
         public float TeamOtherRate = 1f, TeamOtherRadius = 1f; // a rate jet's, a radius jet's eye for the other kind of jet
         public float TeamAngle = 0f;         // more for one ahead of us than behind
         public float TeamStick = 1f;         // x the score of who we were on already (below 1: stay)
