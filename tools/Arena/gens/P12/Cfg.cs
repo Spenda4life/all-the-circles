@@ -234,6 +234,12 @@ namespace AllTheCircles.Gens.P12
         // The gun as it is (Foresight.Hits): a round's chance to hit from the jet's size as seen from there, the cone, and the auto aim that only builds close behind. 0: the plain reckoning
         // above (GunFar, GunFade, GunClose), which takes a head-on pass for as deadly as a seat behind them; 1: all of it; between: a mix. Ours, and theirs on us.
         public float GunReal = 0f, ThreatReal = 0f;
+        // The lock by the rules of 2027-01-02 (Foresight.LockNow): the same anywhere in the cone, falling with the angle between the two noses to nothing at 135 deg, slower from farther. 0: the
+        // old reckoning (from behind, nose right on it); 1: all of it. Ours, and theirs on us.
+        public float LockReal = 0f, LockedReal = 0f;
+        // The bar itself, carried along each way looked at from where the HUD has it now: how full ours gets on them, and theirs on us, full at BarFull, counted as its square: the last of
+        // it is worth the most. 0: not thought of.
+        public float WBar = 0f, WBarred = 0f, BarFull = 60f;
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
         public float WAngle = 1f, WRange = 0.1f, WGun = 3f, WThreat = 3f, WLock = 0.3f, WLocked = 0.3f, WEnergy = 0.2f, WSpeed = 0.5f;
@@ -333,6 +339,8 @@ namespace AllTheCircles.Gens.P12
         public float FlareHold = 100000f;  // m: a missile farther than this that has stopped closing gets no more flares
         public float PreLock = 1000f, PreRange = 1200f, PreKeep = 4f; // before a launch: enemy's lock on us, its distance, pairs to keep burning
         public float PreHold = 0f;         // 1: a button held before a launch stays held through it (no first look needed to start), for the shot from 600 m nose to nose that is there in a second
+        public float PreCone = 20f;        // deg: ...and for one with its nose this near us: its missiles see out to 35
+        public float FlareClose = 0f;      // m: a missile from nearer than this gets flares at once: its first second, swinging round, it hardly closes and its time to impact reads far too long; 0: by the time alone
         public float PreAny = 0f;          // 1: before a launch it minds every enemy near with its nose on us, not only the one it fights
         public float PreNose = 180f;       // deg: before a launch, only for an enemy this near our own nose: nose to nose the missile is there in a second, from behind there is time
         public float AlertLock = 1000f;    // with this much lock on us (the bar on the HUD) the pilot is watching for the launch, never looking away

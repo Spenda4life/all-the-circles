@@ -575,7 +575,7 @@ namespace AllTheCircles.Gens.P12
             foreach (var m in me.AllIncoming)
             {
                 float t = Eyes.Read(m.TimeToImpact(me), m.Id, 0, Cfg.Now), d = Vector3.Distance(m.Position, me.Position), bar = Eyes.Read(m.Lock, m.Id, 1, Cfg.Now);
-                bool due = t < my.FlareFirst;
+                bool due = t < my.FlareFirst || d < my.FlareClose && m.Age < 1.5f;
                 if (!due && d < my.FlareFar)
                 {
                     float fed = WeaponDefs.Lock.HeatFeed * (me.Heat - 1f) * t; // what our heat adds on the way
@@ -682,7 +682,7 @@ namespace AllTheCircles.Gens.P12
         {
             var my = My(me);
             if (me.LockOnMe < my.PreLock || me.Incoming != null) return false;
-            bool On(Aircraft t) { if (t == null || !t.Alive) return false; Vector3 to = me.Position - t.Position; return to.Length() <= my.PreRange && SimMath.Angle(t.Forward, to) <= 20f * SimMath.Deg2Rad && (my.PreNose >= 180f || SimMath.Angle(me.Forward, -to) <= my.PreNose * SimMath.Deg2Rad); }
+            bool On(Aircraft t) { if (t == null || !t.Alive) return false; Vector3 to = me.Position - t.Position; return to.Length() <= my.PreRange && SimMath.Angle(t.Forward, to) <= my.PreCone * SimMath.Deg2Rad && (my.PreNose >= 180f || SimMath.Angle(me.Forward, -to) <= my.PreNose * SimMath.Deg2Rad); }
             bool on = On(PickTarget(w, me));
             if (!on && my.PreAny > 0f) foreach (var id in me.KnownContacts) if (On(See(w, id))) { on = true; break; }
             if (!on) return false;

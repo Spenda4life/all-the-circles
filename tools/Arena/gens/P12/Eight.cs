@@ -252,7 +252,7 @@ namespace AllTheCircles.Gens.P12
             var now = new Asks(mv, c, m0.Jet.MaxG); var then = new Asks(after, c, m0.Jet.MaxG);
             var me = new Ghosts(m0); var foe = new Ghosts(f0);
             V sum = zero, worst = E.C(float.MaxValue), ground = E.C(ground0), step = E.C(dt);
-            V3 mine = me.Nose; _aimOurs8 = _aimTheirs8 = zero;
+            V3 mine = me.Nose; _aimOurs8 = _aimTheirs8 = zero; _barOurs8 = E.C(_theirSeat ? _bar1 : _bar0); _barTheirs8 = E.C(_theirSeat ? _bar0 : _bar1);
             for (int i = 0; i < steps; i++)
             {
                 if (i == first) now = then;
@@ -326,7 +326,21 @@ namespace AllTheCircles.Gens.P12
             if (_k.Mute > 0f) ours = Vector256.ConditionalSelect(Vector256.LessThan(b, E.C(_k.Mute)), V.Zero, ours);
             if (_k.FoeMute > 0f) other = Vector256.ConditionalSelect(Vector256.LessThan(a, E.C(_k.FoeMute)), V.Zero, other);
             v += ours - other;
-            v += E.C(_k.Lock) * Lock8(a, b) - E.C(_k.Locked) * Lock8(b, a);
+            V lockOurs = Lock8(a, b), lockOther = Lock8(b, a);
+            if (c.LockReal > 0f || c.LockedReal > 0f)
+            {
+                V between = E.Acos(V3.Dot(mine, theirs));
+                lockOurs += (LockNow8(a, between, d) - lockOurs) * E.C(c.LockReal); lockOther += (LockNow8(b, between, d) - lockOther) * E.C(c.LockedReal);
+            }
+            v += E.C(_k.Lock) * lockOurs - E.C(_k.Locked) * lockOther;
+            if (c.WBar > 0f || c.WBarred > 0f)
+            {
+                V between = E.Acos(V3.Dot(mine, theirs)), edge = E.C(WeaponDefs.Lock.Cone * SimMath.Deg2Rad), drain = E.C(WeaponDefs.Lock.Drain * c.PlanStep); float build = WeaponDefs.Lock.Build * c.PlanStep;
+                _barOurs8 = Vector256.Max(V.Zero, _barOurs8 + LockNow8(a, between, d) * E.C(build * (_theirSeat ? _heat0 : _heat1)) - (drain & Vector256.GreaterThan(a, edge)));
+                _barTheirs8 = Vector256.Max(V.Zero, _barTheirs8 + LockNow8(b, between, d) * E.C(build * (_theirSeat ? _heat1 : _heat0)) - (drain & Vector256.GreaterThan(b, edge)));
+                V x = Vector256.Min(_barOurs8 * E.C(1f / c.BarFull), one), y = Vector256.Min(_barTheirs8 * E.C(1f / c.BarFull), one);
+                v += E.C(c.WBar) * x * x - E.C(c.WBarred) * y * y;
+            }
             if (_k.Zone != 0f || _k.Past != 0f)
             {
                 V behind = E.Clamp01(b * E.C(2f / MathF.PI) - one), away = (d - E.C(c.ZoneAt)) * E.C(1f / c.ZoneWide);
@@ -338,7 +352,7 @@ namespace AllTheCircles.Gens.P12
         }
 
 
-        private V _aimOurs8, _aimTheirs8;
+        private V _aimOurs8, _aimTheirs8, _barOurs8, _barTheirs8;
 
         /// <summary>As <see cref="Hits"/>.</summary>
         private static V Hits8(in Ghosts t, in V3 dir, V d, V near, float dt, ref V aim)
@@ -377,6 +391,12 @@ namespace AllTheCircles.Gens.P12
             V a = Vector256.Max(n.Length(), one), r = v2 / a, turn = Vector256.Min(back / r, E.C(1.2f)), si = E.Sin(turn), co = E.Cos(turn);
             n = n * (one / a);
             return to - f * (r * si) + n * (r * (one - co)) + (f * co - n * si) * (E.C(TrailOnward) - (back - turn * r));
+        }
+
+        private static V LockNow8(V off, V between, V d)
+        {
+            var k = WeaponDefs.Lock;
+            return E.Clamp01(E.C((k.Cone + 5f) * 0.1f) - off * E.C(SimMath.Rad2Deg * 0.1f)) * E.Clamp01(Vector256<float>.One - between * E.C(SimMath.Rad2Deg / k.NoAspect)) * (Vector256<float>.One - E.C(1f - k.BuildFar) * E.Clamp01((d - E.C(k.BuildNear)) * E.C(1f / (k.TopFar - k.BuildNear))));
         }
 
         private static V Lock8(V off, V aspect)

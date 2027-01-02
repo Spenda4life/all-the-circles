@@ -276,6 +276,7 @@ namespace AllTheCircles.Gens.P12
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             float ground = Eyes.Ground(w, me.Position);
             _k = new Weights(c, m0, f0);
+            _bar0 = me.LockTargetId == foe.Id ? me.Lock : 0f; _bar1 = me.LockOnMe; _heat0 = me.Heat; _heat1 = foe.Heat; _theirSeat = false;
             if (c.SpendAt > 0f)
             {
                 float more = me.EnergyHeight - foe.EnergyHeight, x = SimMath.Clamp01((more - c.SpendAt) / Math.Max(c.SpendOver, 1f)) * SimMath.Clamp01((c.SpendSlow - foe.Speed / foe.BestTurnSpeed) * 5f + 1f);
@@ -341,12 +342,12 @@ namespace AllTheCircles.Gens.P12
             var kept = _k;
             Look(w, m0, f0, ours, _path, _ours, c, ground);
             if (c.Seat != null) c = c.Seat;
-            _k = new Weights(c, f0, m0, true);
+            _k = new Weights(c, f0, m0, true); _theirSeat = true;
             Move best = Move.Lead; float top = float.MinValue;
             LookAll(w, f0, m0, Theirs, Theirs.Length, _ours, c, ground, _fought);
             for (int k = 0; k < Theirs.Length; k++) if (_fought[k] > top) { top = _fought[k]; best = Theirs[k]; }
             Look(w, f0, m0, best, _ours, _theirs, c, ground);
-            _k = kept;
+            _k = kept; _theirSeat = false;
         }
         private static readonly Move[] Theirs = { Move.Lead, Move.Keep, Move.Lag, Move.Pull0, Move.Pull45, Move.Pull90, Move.Pull180, Move.Pull270, Move.Pull315, Move.Extend };
         private static readonly Move[] AllMoves = Enum.GetValues<Move>();
@@ -376,7 +377,7 @@ namespace AllTheCircles.Gens.P12
         {
             float dt = c.PlanStep, sum = 0f, weight = 0f, fade = 1f, keep = MathF.Exp(-dt / c.PlanFade);
             int steps = Math.Min(_path.Length, (int)(c.PlanAhead / dt)), first = (int)(c.PlanFirst / dt);
-            float worst = float.MaxValue; _aimOurs = _aimTheirs = 0f;
+            float worst = float.MaxValue; _aimOurs = _aimTheirs = 0f; _barOurs = _theirSeat ? _bar1 : _bar0; _barTheirs = _theirSeat ? _bar0 : _bar1;
             for (int i = 0; i < steps; i++)
             {
                 Vector3 to = foe.P - me.P;
@@ -417,7 +418,21 @@ namespace AllTheCircles.Gens.P12
             {
                 v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c, false, ref _aimOurs)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c, true, ref _aimTheirs));
             }
-            v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
+            float ours = Lock(a, b), other = Lock(b, a);
+            if (c.LockReal > 0f || c.LockedReal > 0f)
+            {
+                float between = Quick.Acos(Vector3.Dot(mine, theirs));
+                ours += (LockNow(a, between, d) - ours) * c.LockReal; other += (LockNow(b, between, d) - other) * c.LockedReal;
+            }
+            v += _k.Lock * ours - _k.Locked * other;
+            if (c.WBar > 0f || c.WBarred > 0f)
+            {
+                float between = Quick.Acos(Vector3.Dot(mine, theirs)), build = WeaponDefs.Lock.Build * c.PlanStep, drain = WeaponDefs.Lock.Drain * c.PlanStep, edge = WeaponDefs.Lock.Cone * SimMath.Deg2Rad;
+                _barOurs = Math.Max(0f, _barOurs + LockNow(a, between, d) * build * (_theirSeat ? _heat0 : _heat1) - (a > edge ? drain : 0f));
+                _barTheirs = Math.Max(0f, _barTheirs + LockNow(b, between, d) * build * (_theirSeat ? _heat1 : _heat0) - (b > edge ? drain : 0f));
+                float x = Math.Min(_barOurs / c.BarFull, 1f), y = Math.Min(_barTheirs / c.BarFull, 1f);
+                v += c.WBar * x * x - c.WBarred * y * y;
+            }
             if (_k.Zone != 0f || _k.Past != 0f)
             {
                 float behind = SimMath.Clamp01(b * (2f / MathF.PI) - 1f), away = (d - c.ZoneAt) / c.ZoneWide;
@@ -428,6 +443,7 @@ namespace AllTheCircles.Gens.P12
             return v;
         }
 
+        private float _bar0, _bar1, _heat0 = 1f, _heat1 = 1f, _barOurs, _barTheirs; private bool _theirSeat; // ours and theirs as the look begins; the bars along the way; whether the seat looked from is theirs
         private float _aimOurs, _aimTheirs; // the auto aim of each gun along the way now looked at, 0 to 1
 
         private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, Cfg c, bool threat = false) { float none = 0f; return Gun(s, t, nose, d, c, threat, ref none); }
@@ -452,6 +468,13 @@ namespace AllTheCircles.Gens.P12
             float up = Vector3.Dot(t.U, dir), side2 = Math.Max(0f, 1f - tail * tail - up * up);
             float size = MathF.Sqrt(734f * tail * tail + 18350f * up * up + 1249f * side2), cone = 2f * (g.SpreadRadians + (g.TightSpread - g.SpreadRadians) * aim) * d;
             return size / (size + cone * cone) * SimMath.Clamp01((g.FarRange + 50f - d) / 100f);
+        }
+
+        /// <summary>World.LockRate over its most, a little soft at the edge of the cone, where a guess at a nose is out by a few degrees.</summary>
+        private static float LockNow(float off, float between, float d)
+        {
+            var k = WeaponDefs.Lock;
+            return SimMath.Clamp01((k.Cone + 5f) * 0.1f - off * (SimMath.Rad2Deg * 0.1f)) * SimMath.Clamp01(1f - between * (SimMath.Rad2Deg / k.NoAspect)) * (1f - (1f - k.BuildFar) * SimMath.Clamp01((d - k.BuildNear) / (k.TopFar - k.BuildNear)));
         }
 
         /// <summary>How fast a heat seeker would lock, 0 to 1: the other in the cone off the nose, from behind it.</summary>
