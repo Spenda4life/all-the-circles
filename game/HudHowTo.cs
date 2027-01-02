@@ -160,7 +160,7 @@ namespace AllTheCircles.Game
             for (int i = 0; i < slices; i++)
             {
                 float a0 = i * Mathf.Tau / slices, mid = a0 + Mathf.Pi / slices; // 0 is off its nose
-                float share = World.AspectShare(Mathf.Min(mid, Mathf.Tau - mid));
+                float share = World.AspectShare(Mathf.Pi - Mathf.Min(mid, Mathf.Tau - mid));
                 DrawColoredPolygon(new[] { foe, foe + Vector2.FromAngle(a0) * 78f, foe + Vector2.FromAngle(a0 + Mathf.Tau / slices) * 78f }, new Color(Good, 0.03f + 0.72f * share));
             }
             DrawArc(foe, 78f, 0, Mathf.Tau, 64, new Color(1, 1, 1, 0.14f), 1.5f, true);

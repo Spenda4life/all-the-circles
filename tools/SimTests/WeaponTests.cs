@@ -26,7 +26,7 @@ namespace AllTheCircles.Tests
             Assert.That(m.LethalRadius, Is.EqualTo(6f), "full damage inside 6 m");
             Assert.That(m.BlastRadius, Is.EqualTo(22f), "none beyond 22 m");
             var k = WeaponDefs.Lock;
-            Assert.That((k.Build, k.Cone, k.Front, k.Side, k.AspectCurve, k.Drain, k.Max), Is.EqualTo((40f, 35f, 70f, 0.4f, 3f, 15f, 150f)), "lock: how it builds");
+            Assert.That((k.Build, k.Cone, k.NoAspect, k.Drain, k.Max), Is.EqualTo((40f, 35f, 135f, 15f, 150f)), "lock: how it builds");
             Assert.That(k.Tone, Is.EqualTo(35f), "the lock tone");
             Assert.That((k.MaxHeat, k.HeatBuild, k.HeatCool, k.HeatFeed), Is.EqualTo((3f, 0.1f, 0.1f, 10f)), "heat");
             Assert.That((k.PullDrain, k.PullG, k.PullShare), Is.EqualTo((100f, 13f, 2f)), "the drain from the g the missile needs");

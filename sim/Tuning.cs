@@ -63,9 +63,7 @@ namespace AllTheCircles.Sim
             var k = WeaponDefs.Lock;
             Add("Lock", "Build: astern, cold (/s)", 1, 100, 1, () => k.Build, v => k.Build = v);
             Add("Lock", "Build: from 4 NM (x that; all of it inside 1)", 0, 1, 0.05f, () => k.BuildFar, v => k.BuildFar = v);
-            Add("Lock", "Aspect: none this near its nose (deg)", 0, 180, 5, () => k.Front, v => k.Front = v);
-            Add("Lock", "Aspect: from the side (share)", 0, 1, 0.01f, () => k.Side, v => k.Side = v);
-            Add("Lock", "Aspect curve (1 even, more: rear)", 1, 6, 0.5f, () => k.AspectCurve, v => k.AspectCurve = v);
+            Add("Lock", "Aspect angle: none from (0 tail, 180 nose)", 10, 180, 5, () => k.NoAspect, v => k.NoAspect = v);
             Add("Lock", "Cone: how far off your nose (deg)", 2, 90, 1, () => k.Cone, v => k.Cone = v);
             Add("Lock", "Heat: the most (x the rate)", 1, 5, 0.1f, () => k.MaxHeat, v => k.MaxHeat = v);
             Add("Lock", "Heat: build on the burner (/s)", 0, 1, 0.01f, () => k.HeatBuild, v => k.HeatBuild = v);

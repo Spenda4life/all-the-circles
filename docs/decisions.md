@@ -3215,23 +3215,26 @@ Protocol 83, replay version 65. The radius jet is unchanged (281).
 
 **Measured** at 13,000 ft on full burner. Rate jet, hardest Override turn: 27.7°/s at 545 kt to 25.6 at 501 kt, circle 1,902 to 1,889 ft. Radius jet: 27.7°/s at 360 kt, as before. Full pulls and held turns: unchanged in both. Override to stall: rate jet 1.47 to 1.49 s, radius jet 1.92 s as before. Out of the stall again after another 2.3 and 2.9 s, as before. Bots, 500 decided fights each with the newest trained bots, the rate jet's wins: 1v1 53 to 50, 2v2 73 to 69, within chance. They were run on these jets in another thread.
 
-## 2027-01-02: Lock has no aim penalty, a wider cone, nothing from the front, and more from the side
+## 2027-01-02: Lock by one aspect angle, in a wider cone with no aim penalty
 
-**Owner:** "I want to make missile lock build faster from a side profile." Then: "if you're lead or lag turning you won't have the target centered in your nose cone. I don't think we should deduct for that. It should be a binary they are or are not in you're cone. The cone should be pretty large." Then: "no lock build from the front aspect at all".
+**Owner:** "I want to make missile lock build faster from a side profile." Then: "if you're lead or lag turning you won't have the target centered in your nose cone. I don't think we should deduct for that. It should be a binary they are or are not in you're cone. The cone should be pretty large." On the angles: "35 degree cone is good"; "just be a single aspect angle measured from nose to nose"; "just make it a clean equation based on that angle"; "max lock rate at 0, and the slowest at 135".
 
-**Decision (agent's numbers, a trial he has yet to fly).** Each on its own F1 slider (Lock page).
-- **Cone 35° (was 20°), all or nothing** (owner, given the angles: "35 degree cone is good"). Flown in the flight model at 13,000 ft, a radius jet on the same circle as its target holds it 7 / 19 / 28 / 40° off the nose at 1,000 / 2,000 / 2,500 / 3,000 ft at its Radius gate, and 2 / 10 / 15 / 21° at the Rate gate. The nose points 10 to 17° inside the flight path in a full pull, which is why these are lower than plain circle geometry says.
-- **Nothing within 70° of the target's nose.** 20° ahead of its wingline still counts as its side: with the edge right on the wingline a crossing target would flicker in and out.
-- **The side at 40%.** With the aim penalty gone the old 17% would still take 5.2 s of a turn.
-- **Facing you stops the lock, it does not take it away.** Out of the cone it drains as before.
+**Decision (owner's rule, a trial he has yet to fly).** Each on its own F1 slider (Lock page).
+- **Cone 35° (was 20°), all or nothing.** Flown in the flight model at 13,000 ft, a radius jet on the same circle as its target holds it 7 / 19 / 28 / 40° off the nose at 1,000 / 2,000 / 2,500 / 3,000 ft at its Radius gate, and 2 / 10 / 15 / 21° at the Rate gate. The nose points 10 to 17° inside the flight path in a full pull, so these are lower than plain circle geometry says.
+- **Share = (135 − aspect) / 135**, aspect being the angle between the two noses: 0° nose to tail, 180° nose to nose. Nothing from 135°. It replaces the curve by where you sit round the target.
+- **Nose to nose the lock stops, it is not taken away (agent's call).** Out of the cone it drains as before.
 
 | Inside 1 NM, cold target | Before, on the nose | Before, 15° off | Now, anywhere within 35° |
 | --- | --- | --- | --- |
-| Dead astern | 0.9 s | 8.0 s | 0.9 s |
-| 45° off the tail | 1.9 s | 17.7 s | 1.8 s |
-| The side | 5.2 s | 47 s | 2.2 s |
-| 45° off the nose | 13.5 s | over 2 min | never |
-| Head-on | 17.5 s | over 2 min | never |
+| 0°, nose to tail | 0.9 s | 8.0 s | 0.9 s |
+| 45° | 1.9 s | 17.7 s | 1.3 s |
+| 90°, crossing | 5.2 s | 47 s | 2.6 s |
+| 120° | 10.3 s | 94 s | 7.9 s |
+| 135° and up | 13.5 s and up | over 2 min | never |
+
+**Tried first.** 40% at the side and a flat nothing within 70° of the target's nose: the owner wanted one clean equation.
+
+**Front-quarter passes.** Two jets at 400 kt on a collision course from 8 NM: a true head-on pass gives nothing. At 120° the tone comes at 3.5 NM on a cold jet and 3.8 on the hottest; at 130° never on a cold one, 3.5 NM on the hottest; from 135° never.
 
 **The tone is not a promise of a hit.** A missile needs room to turn: no flares, 400 kt, 75 lock, one fired 30° or more off the nose inside 2,000 ft mostly flies past, as does one 20° off from straight behind.
 

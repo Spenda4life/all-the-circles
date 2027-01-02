@@ -340,8 +340,8 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Lock built by one jet on the enemy it has designated, and on no other (owner, 2026-12-23): while that enemy is
-        /// inside the cone off the nose and within range, from its side or behind it. Turning to face us stops it where it is. On
-        /// anyone else, and out of the cone, it drains.
+        /// inside the cone off the nose and within range, the faster the nearer it is to nose to tail (<see cref="AspectShare"/>).
+        /// Nose to nose it stops where it is. On anyone else, and out of the cone, it drains.
         /// </summary>
         private void UpdateLock(Aircraft a, float dt)
         {
@@ -403,19 +403,14 @@ namespace AllTheCircles.Sim
             if (!InLockCone(a, t)) return 0f;
             var k = WeaponDefs.Lock;
             Vector3 to = t.Position - a.Position;
-            return k.Build * SimMath.Lerp(1f, k.BuildFar, SimMath.InverseLerp(k.BuildNear, k.TopFar, to.Length())) * AspectShare(SimMath.Angle(t.Forward, -to)) * t.Heat;
+            return k.Build * SimMath.Lerp(1f, k.BuildFar, SimMath.InverseLerp(k.BuildNear, k.TopFar, to.Length())) * AspectShare(SimMath.Angle(a.Forward, t.Forward)) * t.Heat;
         }
 
         /// <summary>
-        /// For an angle off the target's nose in radians: nothing in front of it, closer than <see cref="LockDef.Front"/>,
-        /// <see cref="LockDef.Side"/> from there to its wingline, rising along <see cref="LockDef.AspectCurve"/> to 1 dead astern.
+        /// For an aspect angle in radians, the angle between the two jets' noses: 1 at 0, nose to tail, falling in a straight line
+        /// to nothing at <see cref="LockDef.NoAspect"/> and beyond, nose to nose.
         /// </summary>
-        public static float AspectShare(float offNose)
-        {
-            var k = WeaponDefs.Lock;
-            float deg = offNose * SimMath.Rad2Deg;
-            return deg < k.Front ? 0f : SimMath.Lerp(k.Side, 1f, MathF.Pow(SimMath.Clamp01(deg / 90f - 1f), k.AspectCurve));
-        }
+        public static float AspectShare(float aspect) => SimMath.Clamp01(1f - aspect * SimMath.Rad2Deg / Math.Max(WeaponDefs.Lock.NoAspect, 1f));
 
         /// <summary>
         /// A missile homing on its jet, for one step: the jet's heat feeds its lock, and following the jet costs it (owner,

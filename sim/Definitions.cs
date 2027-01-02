@@ -183,9 +183,9 @@ namespace AllTheCircles.Sim
         public float Build = 40f;          // per s: dead astern, a cold jet. Less from farther (BuildFar)
         public float Range = 15000f;       // m: farther than this, nothing builds. As far as the jet's own radar sees (SimConfig.RadarRange; owner, 2026-12-30)
         public float Cone = 35f;           // deg off the nose: a target in here builds lock at the full rate wherever it sits, for lead and lag turns, and nothing builds outside (owner, 2027-01-02)
-        public float Front = 70f;          // deg off the TARGET's nose: nothing builds from in front of it, closer to its nose than this (owner, 2027-01-02). Its side, 20 deg ahead of the wingline included, is not its front
-        public float Side = 0.4f;          // share of the rate from there to straight off its side
-        public float AspectCurve = 3f;     // how the share rises from the side to dead astern: 1 is a straight line, 3 keeps most of it for the rear
+        // Aspect angle: between the two jets' noses, 0 nose to tail (both point the same way), 90 crossing, 180 nose to nose.
+        // The rate falls in a straight line from all of it at 0 to nothing here, and there is none beyond (owner, 2027-01-02).
+        public float NoAspect = 135f;
         public float Drain = 15f;          // per s once the target is out of the cone, or is no longer the designated one. Facing you inside the cone it only stops building
         public float Max = 150f;           // the most lock there is: the full length of the HUD's bars
         // Closer builds faster (owner, 2026-12-30): the full rate inside BuildNear, falling in a straight line to this share of it

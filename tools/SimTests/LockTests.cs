@@ -24,19 +24,25 @@ namespace AllTheCircles.Tests
             return (w, me, them);
         }
 
-        [TestCase(0f, 1f, TestName = "BuildsFastestFromDeadAstern")]
-        [TestCase(45f, 0.475f, TestName = "BuildsNearlyHalfHalfwayToTheBeam")]
-        [TestCase(90f, 0.4f, TestName = "BuildsUnderHalfOnTheBeam")]
-        [TestCase(105f, 0.4f, TestName = "BuildsAsFastJustAheadOfTheWingline")]
-        [TestCase(115f, 0f, TestName = "NothingFromTheFrontQuarter")]
-        [TestCase(180f, 0f, TestName = "NothingHeadOn")]
-        public void TheRateFollowsTheAspectAndTheHeatMultipliesIt(float offTail, float share)
+        [TestCase(0f, 1f, TestName = "BuildsFastestNoseToTail")]
+        [TestCase(45f, 0.667f, TestName = "BuildsTwoThirdsAt45")]
+        [TestCase(90f, 0.333f, TestName = "BuildsAThirdCrossing")]
+        [TestCase(120f, 0.111f, TestName = "BuildsSlowlyAt120")]
+        [TestCase(135f, 0f, TestName = "NothingFrom135")]
+        [TestCase(180f, 0f, TestName = "NothingNoseToNose")]
+        public void TheRateFollowsTheAspectAngleAndTheHeatMultipliesIt(float aspect, float share)
         {
-            var (_, me, them) = Pair(offTail);
-            float cold = World.LockRate(me, them);
-            Assert.That(cold, Is.EqualTo(K.Build * share).Within(2.4f)); // the jets fly a few degrees nose up
-            them.Heat = 3f;
-            Assert.That(World.LockRate(me, them), Is.EqualTo(3f * cold).Within(0.01f));
+            var (_, me, them) = Pair(0f);
+            foreach (float offNose in new[] { 0f, 30f }) // the angle is from nose to nose, so where in the cone it sits changes nothing
+            {
+                me.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, offNose * SimMath.Deg2Rad), SimMath.Up);
+                them.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, (offNose + aspect) * SimMath.Deg2Rad), SimMath.Up);
+                them.Heat = 1f;
+                float cold = World.LockRate(me, them);
+                Assert.That(cold, Is.EqualTo(K.Build * share).Within(0.1f));
+                them.Heat = 3f;
+                Assert.That(World.LockRate(me, them), Is.EqualTo(3f * cold).Within(0.01f));
+            }
         }
 
         /// <summary>Owner, 2027-01-02: no lock from the front. What was built stays while it faces us, and drains once it is out of the cone.</summary>
@@ -61,16 +67,16 @@ namespace AllTheCircles.Tests
 
         /// <summary>Owner, 2027-01-02: a side profile should lock faster. It took 5.2 s before.</summary>
         [Test]
-        public void TheToneComesInABitOverTwoSecondsFromTheSide()
+        public void TheToneComesInUnderThreeSecondsFromTheSide()
         {
             var w = new World(1);
             T.Park(w, 0);
             var them = w.Spawn(AircraftType.RateJet, 1, new Vector3(0, 5000, 1500f), SimMath.Right, 200f, new FixedPilot());
             var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, 5000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Designated = them.Id + 1 } });
             me.Frozen = them.Frozen = true;
-            T.Run(w, 2f);
+            T.Run(w, 2.5f);
             Assert.That(me.LockProgress, Is.LessThan(1f));
-            T.Run(w, 0.5f);
+            T.Run(w, 0.3f);
             Assert.That(me.LockProgress, Is.EqualTo(1f));
         }
 
