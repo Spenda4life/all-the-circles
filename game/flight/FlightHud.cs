@@ -227,9 +227,14 @@ void fragment() {
             bool limit = b.Alpha > b.PullNow - FlightBody.LimitMargin, stall = b.InStall; // LIM OFF while the horn may sound, STALL once it is one
             string tag = stall ? "   STALL" : gates ? "" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
             Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit && !gates || b.Input.OverPull ? small.With(Amber) : small);
-            // What the pull is caught at, under the g (owner, 2027-01-01): its name stays when the speed is out of the band, which the mark shows.
-            string gate = !gates ? "" : b.Input.OverPull ? "Override" : b.Gate == PullGate.Rate ? "Rate" : b.Gate != PullGate.None ? "Radius" : "";
-            if (gate != "") Text(R(W * 0.5f - 330 * s, cy + 70 * s, 160 * s, 20 * s), gate, b.Input.OverPull ? small.With(Amber) : sweet ? small.With(Green) : small);
+            // What a full pull is caught at, under the g (owner, 2027-01-01), always (owner, 2027-01-02) and dim until one is: its name
+            // stays when the speed is out of the band, which the mark shows.
+            if (gates)
+            {
+                var ink = b.Input.OverPull ? Amber : sweet ? Green : Ink;
+                Text(R(W * 0.5f - 330 * s, cy + 70 * s, 160 * s, 20 * s), b.Input.OverPull ? "Override" : b.NextGate == PullGate.Rate ? "Rate" : "Radius",
+                    small.With(b.Gate == PullGate.None ? new Color(ink, ink.A * 0.55f) : ink));
+            }
             // Stalled: say so, big under the nose, until the flow is back.
             if (b.InStall) Text(R(0, UnderTsd ? 108 * s : cy + 90 * s, W, 30 * s), "STALL", mid.With(Red));
 

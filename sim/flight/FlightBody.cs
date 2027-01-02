@@ -180,14 +180,10 @@ namespace AllTheCircles.Sim.Flight
         private HeldTurn.Gates _best;
 
         /// <summary>The turn a full pull goes for: its gate's, or that of the gate it would be caught at. With the limiter off, where letting go of it leads.</summary>
-        public HeldTurn.Best GateTurn
-        {
-            get
-            {
-                var best = BestHeld;
-                return (Gate != PullGate.None ? Gate == PullGate.Rate : !Input.OverPull && best.NearRate(Speed)) ? best.Rate : best.Radius;
-            }
-        }
+        public HeldTurn.Best GateTurn => NextGate == PullGate.Rate ? BestHeld.Rate : BestHeld.Radius;
+
+        /// <summary>The gate a full pull is caught at, or would be from here.</summary>
+        public PullGate NextGate => Gate != PullGate.None ? Gate : !Input.OverPull && BestHeld.NearRate(Speed) ? PullGate.Rate : PullGate.Radius;
 
         // How far the stick must come back to be a full pull, and how far forward again to have let go of it.
         private const float FullPull = 0.95f, LetGo = 0.8f;

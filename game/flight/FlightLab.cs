@@ -209,11 +209,13 @@ namespace AllTheCircles.Game
                 ("cruise", 1.5f, () => { Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f); _scriptInput = new PilotInput(); }),
                 ("mountain", 1.5f, () => { Place(peak + new SVec3(-1200, 250, -3200), SimMath.Forward, 230f, 20f); _scriptInput = new PilotInput { Throttle = 0.5f }; }),
                 ("pull", 1.3f, () => { Place(new SVec3(4000, 2700, 4000), SimMath.Forward, 240f, 75f); _scriptInput = new PilotInput { Pitch = 1f, Throttle = 1f, HoldTurn = FlightControls.HoldTurn }; }),
-                // The speed bar at each gate of the full pull, with the jet in its band, under it, and the limiter off.
+                // The speed bar at each gate of the full pull, with the jet in its band, under it, and the limiter off; and off the stick, near either.
                 ("best-rate", 0.6f, () => Gate(1f, 0f)),
                 ("best-radius", 0.6f, () => Gate(0f, 0f)),
                 ("best-radius-slow", 0.2f, () => Gate(0f, -25f)),
                 ("max-perform", 0.2f, () => Gate(0.5f, 0f, true)),
+                ("no-pull-rate", 0.2f, () => Gate(0.8f, 0f, pull: 0f)),
+                ("no-pull-radius", 0.2f, () => Gate(0f, 0f, pull: 0f)),
                 ("over-g", 0.6f, () => { Place(new SVec3(4000, 5000, 4000), SimMath.Forward, 350f, 75f); _scriptInput = new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }; }),
                 ("over-g-later", 1.4f, () => { Place(new SVec3(4000, 5000, 4000), SimMath.Forward, 350f, 75f); _scriptInput = new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }; }),
                 ("sun", 1.5f, () => { Place(new SVec3(0, 3000, 9000), toSun, 210f, 0f); _scriptInput = new PilotInput(); _scriptLook = new Vector2(0f, -12f); }),
@@ -222,10 +224,10 @@ namespace AllTheCircles.Game
             };
         }
 
-        /// <summary>A full pull on the burner, from this far between best radius (0) and best rate (1), and m/s beside it.</summary>
-        private void Gate(float toRate, float beside, bool over = false)
+        /// <summary>A full pull (or none) on the burner, from this far between best radius (0) and best rate (1), and m/s beside it.</summary>
+        private void Gate(float toRate, float beside, bool over = false, float pull = 1f)
         {
-            _scriptInput = new PilotInput { Pitch = 1f, Throttle = 1f, HoldTurn = true, OverPull = over };
+            _scriptInput = new PilotInput { Pitch = pull, Throttle = 1f, HoldTurn = true, OverPull = over };
             var at = new SVec3(4000, 4000, 4000);
             Place(at, SimMath.Forward, 200f, 75f);
             Body.Input = _scriptInput.Value;
