@@ -1,0 +1,36 @@
+# TRIAL="Missile.ArmTime=1.75". From rule-rx-2h.
+187 numbers
+1209 s
+0 SAM endings given to the side ahead, nan% ours
+left out 79 of 6000 fights
+2999 seeds; wins 73.3, left +0.466, hits +0.175
+expected gain 14.6 points of the mixed score
+true spread of the slopes 0.029, luck 0.045
+RX.PlanAhead                -5.5 sd  win slope  -5.0 ±1.8 a step      12.21 -> 7.531
+RX.BurnBelow                -5.1 sd  win slope  -4.9 ±1.8 a step      1.557 -> 0.9896
+RX.PursueOff                +3.1 sd  win slope  +2.9 ±1.8 a step      0.332 -> 0.5822
+RX.PlanFirst                +2.6 sd  win slope  +2.4 ±1.8 a step      2.496 -> 3.139
+RX.ShotBank                 -2.5 sd  win slope  -2.3 ±1.8 a step      1.439 -> 1.15
+RX.PlanFast                 +2.5 sd  win slope  +2.3 ±1.8 a step     0.3649 -> 0.4543
+RX.WZone                    -2.4 sd  win slope  -2.3 ±1.8 a step      2.763 -> 2.229
+RX.Ahead.PlanAhead          -2.3 sd  win slope  -2.2 ±1.8 a step      5.585 -> 4.542
+RX.AheadRange               +2.3 sd  win slope  +2.1 ±1.8 a step      670.8 -> 822.3
+RX.Ahead.WCircle            +2.3 sd  win slope  +2.1 ±1.8 a step     -0.646 -> -0.5266
+RX.MergeWary                -2.3 sd  win slope  -2.1 ±1.8 a step     0.2827 -> 0.2308
+RX.DefAngle                 -2.2 sd  win slope  -2.0 ±1.8 a step      1.768 -> 1.451
+rule-rx-2h.txt v radius-g13.txt: 58.1 ±8.0 left out 2 of 150 
+step-0.08.txt v radius-g13.txt: 86.0 ±5.6 left out 0 of 150 
+step-0.15.txt v radius-g13.txt: 92.7 ±4.2 left out 0 of 150 
+step-0.22.txt v radius-g13.txt: 89.1 ±5.1 left out 3 of 150 
+rule-rx-2h.txt v rule-radius-1v1-2h.txt: 80.5 ±6.4 left out 1 of 150 
+step-0.08.txt v rule-radius-1v1-2h.txt: 89.9 ±4.8 left out 1 of 150 
+step-0.15.txt v rule-radius-1v1-2h.txt: 83.3 ±6.0 left out 0 of 150 
+step-0.22.txt v rule-radius-1v1-2h.txt: 74.0 ±7.0 left out 0 of 150 
+rule-rx-2h.txt v rule-xr-157h.txt: 65.5 ±7.7 left out 2 of 150 
+step-0.08.txt v rule-xr-157h.txt: 89.3 ±5.0 left out 0 of 150 
+step-0.15.txt v rule-xr-157h.txt: 81.3 ±6.3 left out 0 of 150 
+step-0.22.txt v rule-xr-157h.txt: 72.0 ±7.2 left out 0 of 150 
+
+real	24m58.994s
+user	98m18.487s
+sys	0m2.966s
