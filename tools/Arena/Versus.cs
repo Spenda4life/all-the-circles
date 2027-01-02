@@ -15,11 +15,14 @@ namespace AllTheCircles.Arena
             var r = Flier.FlyAll(bouts, terrain, threads);
             double Pair(int i) => (r[i].Score(0) + r[i + 1].Score(1)) / 2.0;
             var all = Share.Of(Enumerable.Range(0, r.Length / 2).Select(i => Pair(2 * i)));
+            var kept = Enumerable.Range(0, r.Length).Where(i => !r[i].Void).ToList();
+            if (Result.Clean && kept.Count > 0) all = Share.Of(kept.Select(i => (double)r[i].Score(i % 2)), 1);
             Console.WriteLine($"{a.Name} v {b.Name}, {size}v{size}: {all}% of {all.Fights}");
+            if (Result.Clean) Console.WriteLine($"   left out {r.Length - kept.Count} of {r.Length} (draw or a SAM kill)");
             var cells = new List<(string, Share)>();
             if (size == 1)
             {
-                IEnumerable<double> Cell(Func<Bout, bool, bool> of) => r.Select((x, i) => (x, i)).Where(t => of(bouts[t.i], t.i % 2 == 0)).Select(t => (double)t.x.Score(t.i % 2));
+                IEnumerable<double> Cell(Func<Bout, bool, bool> of) => r.Select((x, i) => (x, i)).Where(t => !t.x.Void && of(bouts[t.i], t.i % 2 == 0)).Select(t => (double)t.x.Score(t.i % 2));
                 foreach (var (name, mine, theirs) in new[] { ("rate v rate", 0, 0), ("radius v radius", 1, 1), ("rate v radius", 0, 1), ("radius v rate", 1, 0) })
                 {
                     var c = Cell((x, first) => (first ? x.J0 : x.J1) == mine && (first ? x.J1 : x.J0) == theirs).ToList();
@@ -28,12 +31,6 @@ namespace AllTheCircles.Arena
             }
             var clean = Enumerable.Range(0, r.Length / 2).Where(i => r[2 * i].MidAirs.Sum() + r[2 * i + 1].MidAirs.Sum() == 0).Select(i => Pair(2 * i)).ToList();
             if (clean.Count > 1 && clean.Count < r.Length / 2) Console.WriteLine($"   without the pairs of fights with a collision {Share.Of(clean)} of {2 * clean.Count}");
-            var fair = r.Select((x, i) => (x, i)).Where(t => t.x.Counts).ToList();
-            if (fair.Count > 0)
-            {
-                double p = fair.Average(t => t.x.Winner == t.i % 2 ? 1.0 : 0.0);
-                Console.WriteLine($"   fair: {100 * p:0.0} ±{196 * Math.Sqrt(Math.Max(p * (1 - p), 0.01) / fair.Count):0.0} % of {fair.Count}, left out {r.Count(x => x.Winner < 0 && x.Sams.Sum() == 0)} draws and {r.Count(x => x.Sams.Sum() > 0)} with a SAM loss");
-            }
             int For(Func<Result, int[]> of) => r.Select((x, i) => of(x)[i % 2]).Sum();
             int Against(Func<Result, int[]> of) => r.Select((x, i) => of(x)[1 - i % 2]).Sum();
             string Both(Func<Result, int[]> of) => $"{For(of)}:{Against(of)}";
