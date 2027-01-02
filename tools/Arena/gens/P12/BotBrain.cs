@@ -901,12 +901,14 @@ namespace AllTheCircles.Gens.P12
                 Vector3 path = SimMath.SafeNormalize(me.Velocity, me.Forward);
                 return pulls ? SimMath.SafeNormalize(turn + path * 0.3f, turn) : turn;
             }
-            if (Cfg.Now.PassAngle > 0f && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && d > Cfg.Now.PassTo && Wide(w, SimMath.Angle(target.Forward, -dir)))
+            if (Cfg.Now.PassAngle > 0f && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && (Cfg.Now.PassToTime > 0f ? d > closing * Cfg.Now.PassToTime : d > Cfg.Now.PassTo) && Wide(w, SimMath.Angle(target.Forward, -dir)))
             {
                 if (Cfg.Now.PassSpeed > 0f) { speed = best * Cfg.Now.PassSpeed; burner = me.Speed < speed; }
                 maxG = me.Body.Fbw.MaxG;
                 Vector3 side = SimMath.SafeNormalize(Vector3.Cross(Vector3.UnitY, dir), me.Right);
                 if (w.Time - _passAt > 5f) _passSide = Vector3.Dot(me.Velocity - target.Velocity, side) >= 0f ? 1f : -1f; // the side it is drifting to already
+                if (Cfg.Now.PassOut != 0f && w.Time - _passAt > 5f && _team && OtherEnemy(w, me, target) is Aircraft second)
+                    _passSide = (Vector3.Dot(second.Position - target.Position, side) >= 0f ? -1f : 1f) * MathF.Sign(Cfg.Now.PassOut);
                 _passAt = w.Time;
                 Vector3 off = SimMath.SafeNormalize(side * _passSide + Vector3.UnitY * Cfg.Now.PassUp, side);
                 float a = Cfg.Now.PassAngle * SimMath.Deg2Rad;
