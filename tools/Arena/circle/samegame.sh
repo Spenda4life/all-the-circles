@@ -1,0 +1,2 @@
+cd /tmp/rt; export DOTNET_ROOT=/usr/lib/dotnet BOT_GATES=1 ARENA_CLEAN=0; D=/tmp/t/binS/Arena.dll; r=P12@$1; x=P12@$2; S=${3:-15}
+for z in 1 2; do dotnet $D vs sim $r --jets X --size $z --seeds $S --from 9000; dotnet $D vs $x $r --jets X --size $z --seeds $S --from 9000; dotnet $D vs sim $x --jets R --size $z --seeds $S --from 9000;  dotnet $D vs $r $x --jets R --size $z --seeds $S --from 9000; done 2>&1 | grep -v " s$" | cut -c1-250
