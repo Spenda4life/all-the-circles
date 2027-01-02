@@ -256,7 +256,7 @@ namespace AllTheCircles.Gens.P12
             if (_team && w.Airfield == null) WatchChase(w, me, target);
             if (w.Airfield == null && target != null && (_against ?? Cfg).BreakAt > 0f) target = BreakInto(w, me, target, _against ?? Cfg) ?? target;
             _onto = target?.Id ?? -1;
-            if (Other != null && !_team && target != null) ReadRun(me, target);
+            if (Other != null && (!_team || RunTeam != 0f) && target != null) ReadRun(w, me, target);
             if (Cfg.For != null && target != null)
             {
                 int pair = (me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0);
@@ -890,6 +890,11 @@ namespace AllTheCircles.Gens.P12
                 speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG;
                 if (_leadTurnAt >= 0f && Cfg.Now.LeadOver > 0f && me.Speed > best * Cfg.Now.LeadOver && _dark < Cfg.Now.DarkMost) _over = true;
                 return led;
+            }
+            if (Cfg.Now.OwnMatch > 0f && !_team && me.Type != target.Type && d < Cfg.Now.OwnMatch && d > Cfg.Now.PassFrom && closing > me.Speed && MathF.Abs(target.Altitude + Cfg.Now.OwnMatchOver - me.Altitude) > 200f)
+            {
+                speed = best * 1.7f; burner = me.Speed < speed; maxG = 7f;
+                return Autopilot.HoldAltitude(w, me, dir, target.Altitude + Cfg.Now.OwnMatchOver);
             }
             if (Cfg.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, Cfg.Now, out Vector3 turn, out bool pulls, out bool holds))
             {
