@@ -34,7 +34,7 @@ namespace AllTheCircles.Game
                 if (a.StartsWith("--views=")) _views = a.Substring(8);
             }
             _lines = System.Array.FindAll(File.ReadAllLines(_views), l => l.Trim().Length > 0 && !l.StartsWith("#"));
-            GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
+            Graphics.Setup(GetViewport());
             _world = new FlightWorld { Terrain = Terrain.Shared };
             AddChild(_world);
             _cam = new Camera3D { Near = 0.3f, Far = 100000f, Current = true };

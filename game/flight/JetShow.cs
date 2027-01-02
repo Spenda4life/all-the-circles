@@ -47,7 +47,7 @@ namespace AllTheCircles.Game
         {
             JetStyle.ReadArgs();
             foreach (string a in OS.GetCmdlineUserArgs()) if (a.StartsWith("--shot=")) _dir = a.Substring(7);
-            GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
+            Graphics.Setup(GetViewport());
             _world = new FlightWorld { Terrain = Terrain.Shared };
             AddChild(_world);
             _rig = new Node3D();

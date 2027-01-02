@@ -241,6 +241,7 @@ The pilot never flies that directly. A fly-by-wire layer (`FlyByWire`) turns the
 | Slower | eases off and wins the speed back slowly, by about 2 kt a second or more in level flight | the same name; the mark is below the band |
 | Limiter off, held | everything the jet has, stall and blackout too, on full dry power or the pilot's burner | Override |
 
+- The name always shows (owner, 2027-01-02): without a full pull it is dim, and is the gate one would be caught at from here.
 - Too slow at Best Rate it stays there, until Best Radius is nearer. Letting go of the limiter-off button always leads to Best Radius, until the pull is let go: so a tap at Best Rate drops a gate.
 - **The flight computer runs the throttle at a gate.** Without the burner it takes up to full dry power, and less where the pull can't slow the jet; it never lights the burner. **It never touches the pilot's burner either** (owner): with it on the gates are the burner's, and only the pull slows the jet, up to the g limit. Low and fast that is not enough, as the burner beats the drag of all the g allowed: at 1,000 ft on the burner the rate jet climbs to Best Rate (471 kt) from below and holds it, but from about 10 kt or more above it speeds up, past 800 kt and down to about 12°/s within a minute (the radius jet: 385 kt, past 640 kt). At 5,000 ft it is the same from a little more above the gate (514 and 408 kt), depending on how the turn starts; at 10,000 ft and above both slow down, the radius jet slowly. The speed mark above the band shows it: come off the burner. The slow-down button stays the pilot's. Going down, gravity counts as thrust.
 - However slow, it eases off enough for that, down to 0.8 g if it must, so the centred stick can pull more (`HeldTurn.LeastGain`, `EaseG`). Held level at 13,000 ft without the burner the radius jet gets from 132 kt to within 5 kt of Radius (219 kt) in 50 s, sinking under 100 ft. Near the height where it can barely fly (39,000 ft and up) it sinks a lot more. In a climb it can still run out of speed.
@@ -345,3 +346,18 @@ Everything is built in code; there are no art files.
 `godot --path . --rendering-method forward_plus --fixed-fps 60 -- --scenery=<folder> --views=<file>` saves pictures of the land. Each line of the file is one view: `name east north up heading pitch fov`, then `agl` (up is above the ground) or `jets` (a few jets ahead).
 `godot --path . -- --flight --shot=<folder>` flies six set pieces and saves a picture of each, for checking the look without playing.
 `godot --path . -- --shot=<folder>` saves the menu, then a 4v4 with a bot in your seat at the start, the first merge and the first missile.
+
+### Graphics: Normal or Simple
+
+One choice on the Settings page, for PCs without a graphics card (`game/Graphics.cs`). It applies from the next launch, and the button beside it restarts the game. Nothing in `sim/` knows about it, so a Simple and a Normal player can fly the same online match.
+
+- **Renderer.** Normal is Godot's Forward+ on Vulkan. Simple is its Compatibility renderer on OpenGL 3.3, asked for in `user://graphics.cfg`, which `project.godot` names as its settings override, so the engine reads it before it starts drawing. On a PC where Vulkan doesn't start, the engine falls back to OpenGL by itself; the game sees that and draws the simple look, whatever the setting says.
+- **Land.** The same map and rings at a quarter of the squares, in plain colours: a handful of texture reads a pixel, lit in the shader, haze worked out at the corners. No standing trees, no reflections.
+- **Clouds.** None, and no cloud shadows (owner, 2027-01-02). The sim has no clouds: in neither look do they block radar, locks or bots. They only hide a jet from a Normal player's eyes.
+- **Jets.** Plain paint with the team's fins and the missiles on the wings; no camouflage, roundels, shadows or heat haze; coarser meshes from farther off. The wing vapour is one sheet over each wing.
+- **Smoke, flares and explosions.** Flat seven-sided discs of one colour each: nothing see-through, no soft edges, no light. A flare is an orange dot. Smoke fades by shrinking, and its discs are smaller than the soft puffs, so a trail can be followed but hides less. Missile smoke has half the puffs and hangs 4.5 s instead of 6.5; flare smoke has a sixth and hangs 2.5 s instead of 7. At most 800 puffs of each, instead of 12,000 and 16,000.
+- **Screen.** The 3D world at no more than 720 lines, without anti-aliasing, glow or colour grading. The HUD stays at the screen's own resolution.
+
+Measured in the cloud, drawn by the processor alone (4 cores, 1920x1080, OpenGL for both, 4v4 with bots, the same three moments: the start, 46 flares and 5 missiles in the air, a second later): Normal 1,087, 1,138 and 1,084 ms a frame, Simple 71, 91 and 86 ms. The flares and missiles are no longer what costs the most. That is about 13 times less work, not a frame rate anyone will see: no old PC has been tried yet.
+
+`-- --graphics=simple` or `--graphics=normal` picks the look for one run; with `--rendering-method gl_compatibility` before the `--` it is drawn as a player has it.
