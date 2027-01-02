@@ -237,6 +237,7 @@ namespace AllTheCircles.Gens.P12
             var target = PickTarget(w, me) ?? Tally(w);
             if (_team && target != null && w.Airfield == null) target = Chaser(w, me, target) ?? target;
             if (_team && w.Airfield == null) WatchChase(w, me, target);
+            if (w.Airfield == null && target != null && (_against ?? Cfg).BreakAt > 0f) target = BreakInto(w, me, target, _against ?? Cfg) ?? target;
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null)
             {
@@ -710,6 +711,7 @@ namespace AllTheCircles.Gens.P12
             float offNose = SimMath.Angle(me.Forward, to);
             bool behind = Vector3.Dot(target.Forward, dir) > 0.4f;
             float best = me.BestTurnSpeed;
+            if (_breaking && target.Id == _breakFoe) return BreakWay(me, dir, ref speed, ref burner, ref maxG);
             // What this jet has over that one (tactics only; the classic yardstick fights every jet the same).
             var edge = Style.Tactics ? Matchup.Of(me, target) : Matchup.Even;
             if (Style.Slash) edge = new Matchup(edge.Turn, edge.Speed, true, edge.Ripple);
