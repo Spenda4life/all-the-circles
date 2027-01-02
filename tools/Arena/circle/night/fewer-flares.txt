@@ -1,0 +1,7 @@
+# TRIAL ONLY, no rule changed: fewer flares a jet (both jets, today 120). Radius jet's wins of 100, 100 fights a cell (+-10), seeds 120000000, draws and SAM endings left out.
+#                      1v1: 120 110 100      2v2: 120 110 100
+g8 v rate-g4                47  55  69            28  32  56
+g8 v rate-g3                63  71  82            20  25  40
+g8 v rate-g2                49  53  61            42  45  57
+# g6 v rate-g4, seeds 119000000, 150/120/100/80 flares: 1v1 (120 fights) 7 17 66 88; 2v2 (80 fights) 14 22 44 54.
+# Why: four missiles cost the other jet about 105 flares. The bots were trained on 120 flares, and not retrained here.
