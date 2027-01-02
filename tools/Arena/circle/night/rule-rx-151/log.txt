@@ -1,0 +1,35 @@
+188 numbers
+763 s
+0 SAM endings given to the side ahead, nan% ours
+left out 79 of 6000 fights
+2996 seeds; wins 52.1, left +0.041, hits +0.139
+expected gain 17.3 points of the mixed score
+true spread of the slopes 0.039, luck 0.050
+RX.PlanAhead                +7.1 sd  win slope  +6.9 ±2.0 a step      8.784 -> 14.24
+RX.FireTime                 +4.5 sd  win slope  +5.5 ±2.0 a step      2.434 -> 3.294
+RX.Rate.PreLock             +3.7 sd  win slope  +3.9 ±2.0 a step      188.2 -> 242.6
+RX.PlanRange                +3.3 sd  win slope  +3.4 ±2.0 a step       6207 -> 7789
+RX.Rate.BreakUp             +2.9 sd  win slope  +3.0 ±2.0 a step     0.9692 -> 1.15
+RX.Rate.SnapCone            +2.6 sd  win slope  +2.7 ±2.0 a step      2.519 -> 3.012
+RX.Ahead.PlanAhead          +2.5 sd  win slope  +2.5 ±2.0 a step      4.971 -> 5.896
+RX.SlowLevelShare           +2.4 sd  win slope  +2.5 ±2.0 a step     0.3306 -> 0.3888
+RX.MergeRange               +2.2 sd  win slope  +2.3 ±2.0 a step       7095 -> 8261
+RX.PlanDeep                 +2.1 sd  win slope  +2.2 ±2.0 a step      15.49 -> 17.91
+RX.Ahead.SpeedWant          +2.1 sd  win slope  +2.1 ±2.0 a step      1.321 -> 1.524
+RX.DefThreat                -2.1 sd  win slope  -2.1 ±2.0 a step      3.513 -> 3.052
+rule-rx-1.txt v rule-radius-1v1-1.txt: 56.7 ±8.0 left out 0 of 150 
+step-0.08.txt v rule-radius-1v1-1.txt: 76.7 ±6.8 left out 0 of 150 
+step-0.15.txt v rule-radius-1v1-1.txt: 75.3 ±6.9 left out 0 of 150 
+step-0.22.txt v rule-radius-1v1-1.txt: 67.3 ±7.5 left out 0 of 150 
+rule-rx-1.txt v rule-radius-wide.txt: 69.1 ±7.4 left out 1 of 150 
+step-0.08.txt v rule-radius-wide.txt: 79.2 ±6.5 left out 1 of 150 
+step-0.15.txt v rule-radius-wide.txt: 81.9 ±6.2 left out 1 of 150 
+step-0.22.txt v rule-radius-wide.txt: 86.0 ±5.6 left out 0 of 150 
+rule-rx-1.txt v radius-g9.txt: 70.9 ±7.3 left out 2 of 150 
+step-0.08.txt v radius-g9.txt: 78.7 ±6.6 left out 0 of 150 
+step-0.15.txt v radius-g9.txt: 76.4 ±6.9 left out 2 of 150 
+step-0.22.txt v radius-g9.txt: 82.0 ±6.2 left out 0 of 150 
+
+real	17m21.898s
+user	68m13.339s
+sys	0m2.902s

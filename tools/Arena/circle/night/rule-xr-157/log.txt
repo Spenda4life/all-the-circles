@@ -1,0 +1,36 @@
+# TRIAL="rate.Flares=104,radius.Flares=104,Missile.ArmTime=1.75". From rule-radius-1v1-1.
+219 numbers
+639 s
+0 SAM endings given to the side ahead, nan% ours
+left out 20 of 6000 fights
+3000 seeds; wins 32.1, left -0.357, hits -0.193
+expected gain 11.8 points of the mixed score
+true spread of the slopes 0.025, luck 0.045
+XR.PlanFirst                +5.5 sd  win slope  +4.9 ±1.8 a step      2.676 -> 4.339
+XR.Fast.PlanAhead           +5.2 sd  win slope  +4.7 ±1.8 a step       8.26 -> 13.04
+XR.SlowUnloadShare          -4.0 sd  win slope  -3.9 ±1.8 a step      0.459 -> 0.3238
+XR.BurnBelow                +2.4 sd  win slope  +2.1 ±1.8 a step      1.992 -> 2.452
+XR.ShotRange                -2.3 sd  win slope  -2.1 ±1.8 a step       1966 -> 1603
+XR.Fast.ShotBank            -2.3 sd  win slope  -2.1 ±1.8 a step      1.921 -> 1.571
+XR.Fast.PlanFade            +2.3 sd  win slope  +2.0 ±1.8 a step      6.941 -> 8.477
+XR.MergeSpeed               -2.3 sd  win slope  -2.0 ±1.8 a step      1.121 -> 0.9189
+XR.RollGain                 +2.1 sd  win slope  +1.8 ±1.8 a step      2.919 -> 3.519
+XR.TurnGain                 -2.1 sd  win slope  -1.9 ±1.8 a step      4.238 -> 3.516
+XR.BotJinkCone              +2.1 sd  win slope  +1.9 ±1.8 a step      2.415 -> 2.908
+XR.Radius.LooseAfter        -2.1 sd  win slope  -1.9 ±1.8 a step      316.9 -> 264.2
+rule-radius-1v1-1.txt v rule-rx-2.txt: 26.0 ±7.0 left out 0 of 150 
+step-0.08.txt v rule-rx-2.txt: 32.2 ±7.5 left out 1 of 150 
+step-0.15.txt v rule-rx-2.txt: 44.0 ±8.0 left out 0 of 150 
+step-0.22.txt v rule-rx-2.txt: 38.9 ±7.9 left out 1 of 150 
+rule-radius-1v1-1.txt v rule-rx-1.txt: 42.0 ±7.9 left out 0 of 150 
+step-0.08.txt v rule-rx-1.txt: 38.0 ±7.8 left out 0 of 150 
+step-0.15.txt v rule-rx-1.txt: 44.7 ±8.0 left out 0 of 150 
+step-0.22.txt v rule-rx-1.txt: 54.7 ±8.0 left out 0 of 150 
+rule-radius-1v1-1.txt v rate-g6.txt: 78.7 ±6.6 left out 0 of 150 
+step-0.08.txt v rate-g6.txt: 72.7 ±7.2 left out 0 of 150 
+step-0.15.txt v rate-g6.txt: 72.0 ±7.2 left out 0 of 150 
+step-0.22.txt v rate-g6.txt: 53.3 ±8.0 left out 0 of 150 
+
+real	14m5.657s
+user	55m5.833s
+sys	0m2.446s
