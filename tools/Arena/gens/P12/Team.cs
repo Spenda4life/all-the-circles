@@ -45,7 +45,11 @@ namespace AllTheCircles.Gens.P12
                 }
                 Role = _own = new Role
                 {
+<<<<<<< HEAD
                     Altitude = rate ? (vRadius ? c.OwnHighVRadius : c.OwnHighRate) + rank * c.OwnStepRate : vRate ? c.OwnHighVRate + rank * c.OwnStepVRate : c.OwnHighRadius, Lateral = (vRate ? c.OwnSideVRate : c.OwnSide) + (rank - mine * 0.5f) * (vRate ? c.OwnSpacingVRate : c.OwnSpacing),
+=======
+                    Altitude = rate ? c.OwnHighRate + rank * c.OwnStepRate : vRate ? (!_team && c.OwnHighSolo > 0f ? c.OwnHighSolo : c.OwnHighVRate) + rank * c.OwnStepVRate : c.OwnHighRadius, Lateral = (vRate ? c.OwnSideVRate : c.OwnSide) + (rank - mine * 0.5f) * (vRate ? c.OwnSpacingVRate : c.OwnSpacing),
+>>>>>>> origin/radius-tactics-1v1
                     Trail = rate ? (rank > 0 && c.OwnTrail2Rate > 0f ? c.OwnTrail2Rate : c.OwnTrailRate) : vRate && rank > 0 && c.OwnTrailVRate > 0f ? rank * c.OwnTrailVRate : c.OwnTrailRadius, Speed = rate ? c.OwnSpeedRate : c.OwnSpeedRadius, Burner = rate ? c.OwnBurner : c.OwnBurnerRadius, CommitRange = (rate ? c.OwnCommitRate : c.OwnCommitRadius) is var own && own > 0f ? own : c.OwnCommit,
                     Behind = rate ? c.OwnBehindRate : c.OwnBehindRadius, CommitFromBehind = c.OwnRear,
                 };
@@ -483,7 +487,12 @@ namespace AllTheCircles.Gens.P12
         public bool TeamOwnPlan = false;     // or our own way in, below
         public float OwnHighRate = 5000f, OwnHighRadius = 5000f, OwnTrailRate = 0f, OwnTrailRadius = 0f, OwnSpacing = 1500f, OwnCommit = 8000f;
         public float OwnStepVRate = 0f, OwnTrailVRate = 0f; // m: radius jets against only rate jets: each next one this much higher, and this far behind the one before
+<<<<<<< HEAD
         public float OwnHighVRadius = 0f; // m: a rate jet's height against a team of radius jets only; 0: OwnHighRate
+=======
+        public float OwnHighSolo = 0f;  // m: OwnHighVRate in 1v1; 0: the same
+        public float OwnMatch = 0f, OwnMatchOver = 0f; // m: 1v1, a radius jet on its way in goes to the height of a rate jet seen inside this, and this much over it: far above or below, the pass opens it to a shot; 0: off
+>>>>>>> origin/radius-tactics-1v1
         public float OwnHighVRate = 0f; // m: a radius jet's height against a team of rate jets only (the lobby shows every jet); 0: none of these three, the common ones
         public float OwnSideVRate = 0f, OwnSpacingVRate = 1600f; // m: OwnSide and OwnSpacing then
         public float OwnSpeedRate = 250f, OwnSpeedRadius = 250f; // m/s
