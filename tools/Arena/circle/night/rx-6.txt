@@ -1,5 +1,6 @@
-# UNPROVEN: round 6 from rx-5b, step 0.2. 300 fights each, seeds from 98000000, draws and SAM kills left out:
+# Round 6 from rx-5b, step 0.2. 300 fights each, seeds from 98000000, draws and SAM kills left out:
 # v radius-x3 67.0 (rx-5b 63.9), v radius-1v1-1 77.6 (rx-5b 74.6)
+# V radius-64 62.0 +-5.5 (rx-5b 37.9), v radius-1v1-3b 46.7 (44.3), 300 fights each from 566000000, 0 left out. Level or better v all four: the best rate set.
 BotAvoidMiss=21
 BotAvoidTime=0.76
 BotShotSlow=0.32630718
