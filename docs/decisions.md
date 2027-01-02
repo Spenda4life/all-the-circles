@@ -3179,3 +3179,13 @@ Protocol 81, replay version 63. Bots are untouched unless `BOT_GATES=1`.
 **What moved.** Level full pulls started at 72 mixes of jet, height, power and speed: the 48 started at or above their gate fly as before to 0.01 kt after 10, 20 and 60 s. Of the 24 started 7 to 10% under it three moved, all the radius jet without the burner: it is up to 11 kt faster after 10 to 20 s, having turned up to 8° less.
 
 Protocol 82, replay version 64. Bots are untouched unless `BOT_GATES=1`.
+
+## 2027-01-02: The rate jet rolls at 300°/s, as a real F-16 does
+
+**Owner:** "We need to reduce the roll rate down to 300 degrees per second to match a real F16." It was 365 (his +30% of 2026-12-26).
+
+**Decision (agent).** Only the roll the flight computer asks for changes (`RollRate` 6.37 to 5.24). The rudder power that came with the faster roll stays, since slow and in a hard pull it is what lets the jet roll at all.
+
+**Measured** at 13,000 ft, peak roll at 350 kt: 365 to 300°/s with no pull, 259 to 195 in a full pull. Half a roll takes 0.84 s (was 0.75), in a full pull 1.32 (was 1.22). In a full pull at 214 kt and slower nothing changes: there the rudder is the limit, not the computer.
+
+Protocol 83, replay version 65. The radius jet is unchanged (281).
