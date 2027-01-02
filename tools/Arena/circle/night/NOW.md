@@ -1,20 +1,23 @@
 # Newest sets, kept current by the lead (read this after every round instead of waiting for a message)
 
-09:25 UTC. Radius wins of 100 v rate-g3 (rx-7 with its team copy): 1v1 and 2v2.
+09:40 UTC. **Judge every set with `tools/Arena/circle/panel.sh`** (the other jet's last four or five; the mean AND the worst count). The sets had begun to
+learn each other's one exact pass by heart (thanks to the radius 1v1 machine for finding it), and rx-7 loses to an old set (radius-1v1-1). So: every round has
+at least three foes, and a set becomes the best only if its mean rises and its worst doesn't fall.
 
-| | 1v1 (240, ±5) | 2v2 (150, ±6.5) |
-|---|---|---|
-| radius-g3 (g2 + TeamSee and friends + PlanFirst 5) | 13 | 19 |
-| **radius-g4** (g3 + FireNear 650 in both) | 20 | 21 |
-| radius-t6 | 20 | 17 |
+| Radius wins of 100 | rate-g3 | rate-g2 | rate-pair-lt | rate-t3 | mean |
+|---|---|---|---|---|---|
+| 1v1 radius-g4 (100 fights each) | 18 | 74 | 71 | 82 | 61 |
+| 1v1 **radius-g5** (220 each) | 37 | 77 | 75 | 88 | 69 |
+| 2v2 radius-g4's team numbers (80 each) | 14 | 43 | 45 | 24 | 31 |
+| 2v2 **radius-g5** | 20 | 41 | 45 | 29 | 34 |
 
-- **rate-g3** = rx-7t. The set to beat. It holds its burner to a higher speed and stays out of the slow fight.
-- **radius-g4**: start here. Everything is merged on radius-tight.
-- Best v best before rx-7 (rate-g2 v radius-g3), 500 fights each: rate 59.6 in 1v1, 60.4 in 2v2.
+- **rate-g3** = rx-7t: still the best rate set by newest foe; the RX round against three radius sets at once replaces it if its panel is better.
+- **radius-g5**: g4 with one XR round v rate-g3 at step 0.1, the same changes carried over to TXR.
 
-Who does what until the next note: the radius jet needs the answer, everybody on it except one rate machine.
-- XR numbers v rate-g3 (Pass*, LooseLock and FireNear left out of the spec): rate 1v1 numbers 71000000, lead 72000000, radius 1v1 numbers 73000000. Start radius-g4. One fit for all three.
-- Tactics in 1v1 v rate-g3: radius 1v1 tactics. What does it do about a jet that stays fast? (`deaths`: how does it die now?)
-- Tactics in 2v2 v rate-g3: rate 1v1 tactics, both radius pair machines.
-- Rate pair's second machine: rate pair on rate-g3 v radius-g4. Rate pair numbers: TXR from radius-g4 v rate-g3, 66000000.
+Who does what until the next note:
+- RX v panel-radius (rate 1v1 numbers, running at 106000000). Rate pair's second machine: the rate pair's team numbers and way in v radius-g5, radius-pair-drag and radius-pair-w2.
+- XR from radius-g5 v rate-g3, rate-g2, rate-pair-lt: radius 1v1 numbers, 73000000.
+- TXR from radius-g5 v the same three: lead 72500000, rate pair numbers 66000000, radius pair numbers 64000000. One fit.
+- 1v1 tactics (radius tactics): out of missiles and slow, a radius jet dies to the first shot. Keep speed above the floor then, or leave.
+- 2v2 tactics: rate 1v1 tactics, radius pair's second machine.
 Push csv files gzipped to circle/night/<line>-<round>/. New best sets: push to your branch and send the lead one line.
