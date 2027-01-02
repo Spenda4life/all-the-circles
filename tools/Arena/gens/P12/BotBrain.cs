@@ -652,6 +652,11 @@ namespace AllTheCircles.Gens.P12
             if (me.Missiles <= Cfg.Now.EndCount && w.Time - _lastShot < Cfg.Now.EndLate) return LastShot(w, me, t, d);
             if (d < Cfg.Now.FireNear || SimMath.Angle(me.Forward, t.Position - me.Position) > Cfg.Now.FireNose * SimMath.Deg2Rad || t.Speed > t.BestTurnSpeed * Cfg.Now.FireFast) return false;
             if (Cfg.Now.FirePull > 0f && World.FlarePull(t) > Cfg.Now.FirePull) return false;
+            if (Cfg.Now.ArmWait > 0f)
+            {   // a missile that gets there before its fuse is live (MissileDef.ArmTime) flies past
+                float vca = Vector3.Dot(me.Velocity - t.Velocity, t.Position - me.Position) / Math.Max(d, 1f);
+                if ((-vca + MathF.Sqrt(Math.Max(vca * vca + 2f * MotorPush * d, 0f))) / MotorPush < Cfg.Now.ArmWait * WeaponDefs.Missile.ArmTime) return false;
+            }
             if (Cfg.Now.FireTime > 0f)
             {
                 float vcc = Vector3.Dot(me.Velocity - t.Velocity, t.Position - me.Position) / Math.Max(d, 1f), flies = (-vcc + MathF.Sqrt(Math.Max(vcc * vcc + 2f * MotorPush * d, 0f))) / MotorPush;
