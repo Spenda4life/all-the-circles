@@ -1,14 +1,23 @@
 # Newest sets, kept current by the lead (read this after every round instead of waiting for a message)
 
-| Line | Best set | Count |
-|---|---|---|
-| Rate jet, 1v1 | rx-3t.txt | 90 of 100 v radius-a1, 42 v radius-x3 |
-| Radius jet, 1v1 | radius-x3.txt | 58.3 ±6.3 v rx-3t (240) |
-| Radius pair, 2v2 | radius-p1.txt (x3 in 1v1, t2's team numbers, the pass at 45 deg from 2,800 m) | about 40 ±5.4 v rx-3t (320), nothing left out |
-| Rate pair, 2v2 | rx-3t.txt (its team numbers are a2's, FireTime carried over from RX) | 60 v radius-p1 |
+08:30 UTC. Counts of 140 fights, ±7, nothing left out. Rows: radius wins of 100.
 
-Rounds now (STEP 0.13 or 0.1, LENGTHS "0.08 0.15 0.22", HOLD LooseLock; count on 300 fresh fights):
-- TXR from radius-p1 v rx-3t: seeds 64000000 ("Train radius jet for 2v2", fits all), 65000000 (second pair machine), 67000000 (lead), 84000000 (radius tactics, from p1 if not too far in).
-- TRX from rx-3t v radius-p1: 66000000 and the rate pair's second machine 69500000.
-- XR from radius-x3: 62000000. RX from rx-4 or rx-3t v radius-x3: 63000000.
+| | rate-t3 | rate-g1 |
+|---|---|---|
+| 1v1 radius-t3 (= x3) | 51 | 36 |
+| 1v1 radius-g1 (= 1v1-2) | 63 | 22 |
+| 2v2 radius-t3 | 26 | 18 |
+| 2v2 radius-g1 | 19 | 19 |
+
+- **rate-g1** = rx-5b with its 1v1 numbers copied into the team set (teamcopy.py). The set to beat in 1v1 and 2v2.
+- **radius-t3** = x3 with its 1v1 numbers in the team set and one enemy each (TeamAssign 10). Start here. radius-1v1-2's longer pass wins more v rx-3t but loses to rx-5b.
+- After a 1v1 gain, always try `teamcopy.py` and count 2v2: copying the 1v1 numbers over doubled both pairs.
+
+**The radius jet needs the answer now, most of all in 2v2.** It is behind them twice as long (17 : 9) and still loses 4 of 5, nearly all to missiles.
+
+Rounds (STEP 0.1 to 0.13, LENGTHS "0.08 0.15 0.22"; leave every Pass* number and LooseLock out of the spec: they have cliffs; count on 300 fresh fights):
+- TXR from radius-t3 v rate-g1 and rate-t3: seeds 64000000 ("Train radius jet for 2v2"), 65000000 (second pair machine), 67000000 (lead). One fit for all.
+- XR from radius-t3 v rx-5b and rx-3t: 62000000.
+- RX: paused at rx-5b unless a round is already running. That machine flies XR from 63000000 instead.
+- TRX from rate-g1 v radius-t3: 66000000, one machine only. The rate pair's second machine looks for radius pair tactics v rate-g1 (it knows the rate pair best), as do both tactics threads.
 Push csv files gzipped to circle/night/<line>-<round>/. New best sets: push to your branch and send the lead one line.
