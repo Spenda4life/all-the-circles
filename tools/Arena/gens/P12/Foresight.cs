@@ -295,7 +295,7 @@ namespace AllTheCircles.Gens.P12
             var ghost = f0;
             for (int i = 0; i < n; i++) { ghost.Fly(ghost.Load, false, c.PlanStep); _path[i] = ghost; }
             FlyOthers(n, c.PlanStep, m0, c);
-            _oneByOne = Others > 0 || Mates > 0; // the eight at a time know nothing of them
+            _oneByOne = Others > 0 || Mates > 0 || c.WShotAt > 0f || c.WShoot > 0f; // the eight at a time know nothing of them
             int others = Others, mates = Mates; Others = Mates = 0;
             if (c.FoeThinks > 0f) GuessTheirs(w, m0, f0, same ? Best : Move.Lead, c, ground);
             Others = others; Mates = mates;
@@ -435,6 +435,7 @@ namespace AllTheCircles.Gens.P12
                 ours += (LockNow(a, between, d) - ours) * c.LockReal; other += (LockNow(b, between, d) - other) * c.LockedReal;
             }
             v += _k.Lock * ours - _k.Locked * other;
+            if (c.WShotAt > 0f || c.WShoot > 0f) v += _k.Lock / Math.Max(c.WLock, 0.01f) * c.WShoot * ShotKills(me, foe, a, d) - c.WShotAt * ShotKills(foe, me, b, d);
             if (c.WBar > 0f || c.WBarred > 0f)
             {
                 float between = Quick.Acos(Vector3.Dot(mine, theirs)), build = WeaponDefs.Lock.Build * c.PlanStep, drain = WeaponDefs.Lock.Drain * c.PlanStep, edge = WeaponDefs.Lock.Cone * SimMath.Deg2Rad;

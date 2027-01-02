@@ -307,6 +307,7 @@ namespace AllTheCircles.Gens.P12
         // The way in to a head-on pass: from PassFrom to PassTo m the enemy is held this far off the nose (deg, 0: not), so its gun has to track a crossing jet; PassUp tilts it up (or down).
         public float PassMin = 0f, PassClose = 200f; // wide only against one whose own nose is this far off us on the way in (deg; 0: against all whose nose is on us), closing this fast (m/s)
         public float PassVary = 0f;        // deg: each pass takes an angle up to this much either side of PassAngle, so that no enemy can be trained against the one pass; 0: always the same
+        public float PassShare = 1f;       // the share of fights flown with the wide pass, straight in for the rest: 1: always wide (where PassAngle is set)
         public float PassAngle = 0f, PassFrom = 2500f, PassTo = 500f, PassUp = 0f, PassSpeed = 0f, PassFast = 0f; // PassFast: only when faster than this x best turn speed (1.4: the first pass alone); PassSpeed: x best turn speed on the way (0: as it was)
         public float Careful = 1f, CarefulTime = 120f; // the look ahead: x WThreat early in the match, back to WThreat from CarefulTime to twice that (s): careful for ever ends among the SAM sites
         public float HoldWay = 1f;       // 0: never keeps turning the way it goes round against the aim
@@ -390,7 +391,9 @@ namespace AllTheCircles.Gens.P12
         }
 
         // Numbers for a situation: an enemy on the tail, us on theirs, and an enemy that kept its speed.
-        private const string TailKey = "Tail.", AheadKey = "Ahead.", FastKey = "Fast.", PinKey = "Pin.", FreeKey = "Free.", LowKey = "Low.", TwoKey = "Two.";
+        private const string TailKey = "Tail.", AheadKey = "Ahead.";
+        /// <summary>The other situations, each a field of that name (without the dot): a more particular set does not inherit these.</summary>
+        private static readonly string[] Cases = { "Fast.", "Pin.", "Free.", "Low.", "Two.", "Bare.", "Open.", "Empty." };
         private static bool Situation(string k) => k.StartsWith(TailKey, System.StringComparison.Ordinal) || k.StartsWith(AheadKey, System.StringComparison.Ordinal);
         private static AllTheCircles.Arena.Settings Pick(AllTheCircles.Arena.Settings s, System.Func<string, bool> which, int cut = 0)
         {
@@ -411,12 +414,14 @@ namespace AllTheCircles.Gens.P12
         }
         private static Cfg With(AllTheCircles.Arena.Settings s, Cfg under, AllTheCircles.Arena.Settings when)
         {
-            under = under.Copy(); under.Tail = under.Ahead = under.Fast = under.Pin = under.Free = under.Low = under.Two = null;
+            under = under.Copy(); under.Tail = under.Ahead = null;
+            foreach (var k in Cases) typeof(Cfg).GetField(k[..^1])?.SetValue(under, null);
             when = Both(when, When(s));
-            var c = Pick(s, k => !Situation(k) && !k.StartsWith(FastKey, System.StringComparison.Ordinal) && !k.StartsWith(PinKey, System.StringComparison.Ordinal) && !k.StartsWith(FreeKey, System.StringComparison.Ordinal) && !k.StartsWith(LowKey, System.StringComparison.Ordinal) && !k.StartsWith(TwoKey, System.StringComparison.Ordinal)).Fill(under);
+            var c = Pick(s, k => !Situation(k) && !System.Array.Exists(Cases, x => k.StartsWith(x, System.StringComparison.Ordinal))).Fill(under);
             var plain = c.Copy();
             Cfg On(string key, AllTheCircles.Arena.Settings of) { var n = Under(of, key); return n.Values.Count > 0 ? n.Fill(plain.Copy()) : null; }
-            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when); c.Fast = On(FastKey, s); c.Pin = On(PinKey, s); c.Free = On(FreeKey, s); c.Low = On(LowKey, s); c.Two = On(TwoKey, s);
+            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when);
+            foreach (var k in Cases) typeof(Cfg).GetField(k[..^1])?.SetValue(c, On(k, s));
             return c;
         }
     }
