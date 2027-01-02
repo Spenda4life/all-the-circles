@@ -1,0 +1,225 @@
+gen P12
+start tools/Arena/circle/night/radius-t3.txt
+against P12@tools/Arena/circle/night/rx-5b.txt P12@tools/Arena/circle/night/rx-3t.txt
+jets X
+size 1
+step 0.12
+x XR.BotBreakTime 2.52356 22.7121 log
+x XR.BotCircleHold 31.2802 281.522 log
+x XR.BotCircleSwitchNose 29.9817 269.836 log
+x XR.BotDeepFloor 0.2827 2.5443 log
+x XR.BotJinkCone 0.84537 7.60833 log
+x XR.BotJinkHold 0.194461 1.75015 log
+x XR.BotJinkRange 849.54 7645.86 log
+x XR.BotNearShot 3.16647 28.4983 log
+x XR.BotPatience 20.7109 186.398 log
+x XR.BotRateArrive 0.382573 3.44316 log
+x XR.BotRateEase 0.240266 2.16239 log
+x XR.BotRateZoom 0.0976077 0.878469 log
+x XR.BotShotCone 15.6608 140.947 log
+x XR.BotShotSlow 0.12338 1.11042 log
+x XR.BotShotSlowCone 9.54203 85.8783 log
+x XR.BotShotSlowRange 474.55 4270.95 log
+x XR.BurnAt 0.3926 3.5334 log
+x XR.BurnBelow 0.44665 4.01985 log
+x XR.CashAngle 4.2048 37.8432 log
+x XR.CashRange 131.735 1185.62 log
+x XR.CloseSlow 0.183728 1.65355 log
+x XR.CloseTime 0.292072 2.62864 log
+x XR.CutFrom 261.165 2350.49 log
+x XR.CutPull 2.39798 21.5818 log
+x XR.DarkMost 0.216903 1.95212 log
+x XR.DeepCone 0.0930697 0.837627 log
+x XR.DeepFloor 0.204293 1.83864 log
+x XR.DeepRange 172.495 1552.45 log
+x XR.DefAngle 1.63397 14.7058 log
+x XR.DefAt 0.10095 0.90855 log
+x XR.DefEnergy 0.099416 0.894744 log
+x XR.DefGun 0.381433 3.4329 log
+x XR.DefRange 0.639007 5.75106 log
+x XR.DefSpeed 0.372153 3.34938 log
+x XR.DefThreat 1.12674 10.1406 log
+x XR.DodgeEarly 0.00419667 0.03777 log
+x XR.Fast.CloseTime 0.0634023 0.570621 log
+x XR.Fast.DarkMost 0.182031 1.63828 log
+x XR.Fast.DefSpeed 0.192056 1.7285 log
+x XR.Fast.DefThreat 1.46149 13.1534 log
+x XR.Fast.GunClose 1.91003 17.1903 log
+x XR.Fast.GunFade 294.431 2649.88 log
+x XR.Fast.GunFar 466.137 4195.23 log
+x XR.Fast.GunWide 7.5722 68.1498 log
+x XR.Fast.Level.GunCone 1.33931 12.0538 log
+x XR.Fast.OffEnergy 0.434757 3.91281 log
+x XR.Fast.OffGun 1.23334 11.1001 log
+x XR.Fast.OffSpeed 0.38702 3.48318 log
+x XR.Fast.OutAfter 0.283752 2.55377 log
+x XR.Fast.OutDown 0.0708607 0.637746 log
+x XR.Fast.OutLast 4.47347 40.2612 log
+x XR.Fast.OutNose 24.8365 223.529 log
+x XR.Fast.OutSlow 0.211614 1.90452 log
+x XR.Fast.OutSpeed 0.317317 2.85586 log
+x XR.Fast.OutTurn 27.2926 245.633 log
+x XR.Fast.PlanAhead 3.17713 28.5942 log
+x XR.Fast.PlanFade 2.28642 20.5778 log
+x XR.Fast.PlanFirst 0.857507 7.71756 log
+x XR.Fast.PlanShot 9.58083 86.2275 log
+x XR.Fast.PlanWary 0.0100822 0.0907398 log
+x XR.Fast.ShotAhead 0.0681353 0.613218 log
+x XR.Fast.ShotBank 0.66255 5.96295 log
+x XR.Fast.ShotGain 1.92299 17.3069 log
+x XR.Fast.SpeedWant 0.304301 2.73871 log
+x XR.Fast.ThreatFar 420.81 3787.29 log
+x XR.Fast.ThreatWide 0.572993 5.15694 log
+x XR.Fast.TurnGain 1.81143 16.3029 log
+x XR.Fast.WAngle 3.41403 30.7263 log
+x XR.Fast.WCircle -0.125935 0.874065
+x XR.Fast.WEnergy 0.541587 4.87428 log
+x XR.Fast.WGun 0.70588 6.35292 log
+x XR.Fast.WLock 0.757837 6.82053 log
+x XR.Fast.WSpeed 6.8079 61.2711 log
+x XR.Fast.WStay -0.751778 0.248222
+x XR.Fast.WThreat 2.5922 23.3298 log
+x XR.Fast.WZone 4.27467 38.472 log
+x XR.Fast.ZoneAt 228.212 2053.91 log
+x XR.Fast.ZoneWide 107.03 963.273 log
+x XR.GunClose 2.42086 21.7878 log
+x XR.GunFade 269.849 2428.64 log
+x XR.GunFar 509.83 4588.47 log
+x XR.GunWide 7.85563 70.7007 log
+x XR.GunsDCone 2.17572 19.5815 log
+x XR.GunsDHold 0.182959 1.64663 log
+x XR.GunsDPress 6.5217 58.6953 log
+x XR.GunsDRange 280.916 2528.25 log
+x XR.GunsDRoll 26.2276 236.048 log
+x XR.LagTime 0.515467 4.6392 log
+x XR.Level.GunCone 2.36406 21.2765 log
+x XR.Level.PressOn 7.2594 65.3346 log
+x XR.ManShot 7.76703 69.9033 log
+x XR.MergeAfter 8.58383 77.2545 log
+x XR.MergeAhead 5.82367 52.413 log
+x XR.MergeAngle 17.7795 160.015 log
+x XR.MergeBehind 21.9696 197.727 log
+x XR.MergeChase 0.741393 6.67254 log
+x XR.MergeEdge 10.182 91.6383 log
+x XR.MergeEnergy 0.0205041 0.184537 log
+x XR.MergeFrom 1150.02 10350.2 log
+x XR.MergeGun 1.1439 10.2951 log
+x XR.MergeLead 1.53261 13.7935 log
+x XR.MergeNear 557.257 5015.31 log
+x XR.MergeOnto 26.5044 238.54 log
+x XR.MergeRange 1872.48 16852.3 log
+x XR.MergeSoft 0.36971 3.32739 log
+x XR.MergeSpeed 0.353177 3.17859 log
+x XR.MergeThreat 30.9373 278.435 log
+x XR.MergeWant 0.36572 3.29148 log
+x XR.MergeWary 0.129093 1.16184 log
+x XR.OffAngle 0.854123 7.68711 log
+x XR.OffAt 0.148224 1.33402 log
+x XR.OffEnergy 0.343993 3.09594 log
+x XR.OffGun 1.47602 13.2842 log
+x XR.OffRange 0.079666 0.716994 log
+x XR.OffSpeed 0.497233 4.4751 log
+x XR.OffThreat 0.723163 6.50847 log
+x XR.OverRoom 31.7751 285.976 log
+x XR.PlanAhead 3.07512 27.6761 log
+x XR.PlanBrake 0.36668 3.30012 log
+x XR.PlanDeep 3.38053 30.4248 log
+x XR.PlanEdge -1.87013 0.129866
+x XR.PlanFade 2.51646 22.6481 log
+x XR.PlanFast 0.0280324 0.252292 log
+x XR.PlanFirst 0.752067 6.7686 log
+x XR.PlanKeep 0.00475567 0.042801 log
+x XR.PlanNear 2395.06 21555.5 log
+x XR.PlanRange 798.48 7186.32 log
+x XR.PlanShot 7.3984 66.5856 log
+x XR.PlanWary 0.0289663 0.260697 log
+x XR.PullDef 0.352367 3.1713 log
+x XR.PullEven 0.31164 2.80476 log
+x XR.PullOff 0.258534 2.3268 log
+x XR.PullRolling 0.175882 1.58294 log
+x XR.PursueDef -0.891048 1.10895
+x XR.PursueEven -2.19704 0
+x XR.PursueOff -0.785086 1.21491
+x XR.Radius.AlertLock 26.1686 235.518 log
+x XR.Radius.BreakNose -1.30662 0.69338
+x XR.Radius.BreakRange 1465.12 13186.1 log
+x XR.Radius.BreakSpeed 0.336977 3.03279 log
+x XR.Radius.BreakTime 1.15122 10.361 log
+x XR.Radius.BreakUp -1.39048 0.609524
+x XR.Radius.ColdCone 16.6911 150.22 log
+x XR.Radius.ColdLock 39.805 358.245 log
+x XR.Radius.ColdRange 3426.2 30835.8 log
+x XR.Radius.DefendTime 0.689087 6.20178 log
+x XR.Radius.DrawLock 80.7117 726.405 log
+x XR.Radius.DrawNose 1.857 16.713 log
+x XR.Radius.FightOn 0.329999 2.96999 log
+x XR.Radius.FireAspect 58.2423 524.181 log
+x XR.Radius.FireFar 893.21 8038.89 log
+x XR.Radius.FireLock 18.6383 167.745 log
+x XR.Radius.FlareFar 811.207 7300.86 log
+x XR.Radius.FlareFirst 0.175575 1.58018 log
+x XR.Radius.FlareHold 2642.28 23780.5 log
+x XR.Radius.FlareMargin 0.943683 8.49315 log
+x XR.Radius.LateNose 0.322187 2.89968 log
+x XR.Radius.LateTime 0.763327 6.86994 log
+x XR.Radius.LooseAfter 104.72 942.48 log
+x XR.Radius.PointBlank 267.068 2403.61 log
+x XR.Radius.PointLock 3.35307 30.1776 log
+x XR.Radius.PointNose 14.7287 132.558 log
+x XR.Radius.PreKeep 3.58883 32.2995 log
+x XR.Radius.PreLock 6.7104 60.3936 log
+x XR.Radius.PreRange 519.217 4672.95 log
+x XR.Radius.SnapCone 1.99695 17.9725 log
+x XR.Radius.SureReact 0.202206 1.81986 log
+x XR.Radius.SureShare 0.439573 3.95616 log
+x XR.RollGain 0.76634 6.89706 log
+x XR.RoomTime 1.48235 13.3411 log
+x XR.ScissorRange 22.6752 204.077 log
+x XR.ShotAhead 0.0973903 0.876513 log
+x XR.ShotBank 0.36961 3.32649 log
+x XR.ShotBankTime 0.101203 0.910827 log
+x XR.ShotGain 1.48662 13.3796 log
+x XR.ShotRange 642.327 5780.94 log
+x XR.ShotRoll 0.731563 6.58407 log
+x XR.ShotRollFrom 0.50137 4.51233 log
+x XR.ShotRollFull 1.36948 12.3254 log
+x XR.SlowClimb 0.193334 1.74001 log
+x XR.SlowClimbShare 0.142583 1.28325 log
+x XR.SlowEscapeRange 192.577 1733.19 log
+x XR.SlowLevelShare 0.158598 1.42739 log
+x XR.SlowPowerHeight 267.758 2409.82 log
+x XR.SlowSink 0.0899717 0.809745 log
+x XR.SlowUnloadAlpha 0.207285 1.86557 log
+x XR.SlowUnloadHeight 560.66 5045.94 log
+x XR.SlowUnloadShare 0.142697 1.28428 log
+x XR.SnapRange 195.325 1757.92 log
+x XR.SpeedDef 0.35394 3.18546 log
+x XR.SpeedEven 0.609357 5.48421 log
+x XR.SpeedOff 0.57554 5.17986 log
+x XR.SpeedWant 0.239741 2.15767 log
+x XR.ThreatFar 242.175 2179.57 log
+x XR.ThreatWide 0.677117 6.09405 log
+x XR.TurnGain 1.49375 13.4438 log
+x XR.TurnShare 0.0869117 0.782205 log
+x XR.UnloadBelow 0.062818 0.565362 log
+x XR.UnloadNose 35.4363 318.927 log
+x XR.UpDef -1.58004 0.41996
+x XR.UpEven -1.09022 0.90978
+x XR.UpFastDef 0 2.22222
+x XR.UpFastEven -1.9493 0.050701
+x XR.UpFastOff -1.14017 0.859829
+x XR.UpOff -0.856355 1.14365
+x XR.WAngle 0.986607 8.87946 log
+x XR.WCircle -0.54019 0.45981
+x XR.WEnergy 0.66686 6.00174 log
+x XR.WGun 2.21692 19.9523 log
+x XR.WLock 0.55441 4.98969 log
+x XR.WLocked 0.421163 3.79047 log
+x XR.WRange -0.48293 0.51707
+x XR.WSpeed 5.83877 52.5489 log
+x XR.WStay -0.528629 0.471371
+x XR.WThreat 0.616297 5.54667 log
+x XR.WZone 3.65807 32.9226 log
+x XR.YoYo 0.349303 3.14373 log
+x XR.ZoneAt 110.263 992.37 log
+x XR.ZoneWide 103.959 935.628 log
