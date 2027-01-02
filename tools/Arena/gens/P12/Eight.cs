@@ -326,7 +326,14 @@ namespace AllTheCircles.Gens.P12
             if (_k.Mute > 0f) ours = Vector256.ConditionalSelect(Vector256.LessThan(b, E.C(_k.Mute)), V.Zero, ours);
             if (_k.FoeMute > 0f) other = Vector256.ConditionalSelect(Vector256.LessThan(a, E.C(_k.FoeMute)), V.Zero, other);
             v += ours - other;
-            v += E.C(_k.Lock) * Lock8(a, b) - E.C(_k.Locked) * Lock8(b, a);
+            if (c.LockReal <= 0f) v += E.C(_k.Lock) * Lock8(a, b) - E.C(_k.Locked) * Lock8(b, a);
+            else
+            {
+                var k = WeaponDefs.Lock; V old = E.C(1f - c.LockReal), cone = E.C(k.Cone + 4f);
+                V share = E.C(c.LockReal) * E.Clamp01(one - E.Acos(V3.Dot(mine, theirs)) * E.C(SimMath.Rad2Deg / k.NoAspect)) * (one - E.C(1f - k.BuildFar) * E.Clamp01((d - E.C(k.BuildNear)) * E.C(1f / (k.TopFar - k.BuildNear))));
+                v += E.C(_k.Lock) * (old * Lock8(a, b) + share * E.Clamp01((cone - a * E.C(SimMath.Rad2Deg)) * E.C(0.125f)))
+                    - E.C(_k.Locked) * (old * Lock8(b, a) + share * E.Clamp01((cone - b * E.C(SimMath.Rad2Deg)) * E.C(0.125f)));
+            }
             if (c.WRoom > 0f) v -= E.C(c.WRoom) * E.Clamp01(a * E.C(2f / MathF.PI) - one) * E.Clamp01(one - b * E.C(2f / MathF.PI)) * E.Clamp01(E.C(2f) - d * E.C(2f / c.RoomAt));
             if (_k.Zone != 0f || _k.Past != 0f)
             {
