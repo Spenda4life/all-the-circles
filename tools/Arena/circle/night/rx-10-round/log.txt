@@ -1,0 +1,36 @@
+# From rx-9 with ARENA_GAIN=0.3 WEIGHTS=0.5,0.2,0.3 (two-circle gains paid for): no gain, dropped.
+188 numbers
+628 s
+0 SAM endings given to the side ahead, nan% ours
+left out 24 of 6000 fights
+2999 seeds; wins 70.9, left +0.418, hits -0.117
+expected gain 2.8 points of the mixed score
+true spread of the slopes 0.011, luck 0.036
+RX.BurnBelow                +4.8 sd  win slope  +5.4 ±1.8 a step      1.311 -> 2.125
+RX.GunFar                   -3.0 sd  win slope  -3.0 ±1.8 a step      360.7 -> 267.2
+RX.OffSpeed                 +2.2 sd  win slope  +2.1 ±1.8 a step      2.576 -> 3.219
+RX.RollGain                 -2.1 sd  win slope  -1.8 ±1.8 a step      1.089 -> 0.8777
+RX.UpEven                   +2.1 sd  win slope  +1.9 ±1.8 a step    -0.4038 -> -0.2105
+RX.Ahead.WLock              +2.1 sd  win slope  +2.1 ±1.8 a step      4.468 -> 5.52
+RX.PlanFade                 +2.1 sd  win slope  +1.9 ±1.8 a step      4.949 -> 6.11
+RX.BurnAt                   +2.1 sd  win slope  +2.0 ±1.8 a step     0.7238 -> 0.8925
+RX.Ahead.GunFade            -2.0 sd  win slope  -1.9 ±1.8 a step      627.3 -> 510.9
+RX.OffGun                   -2.0 sd  win slope  -1.8 ±1.8 a step     0.6084 -> 0.4979
+RX.Ahead.DarkMost           -2.0 sd  win slope  -1.9 ±1.8 a step     0.2126 -> 0.1741
+RX.GunWide                  -1.9 sd  win slope  -1.7 ±1.8 a step      13.36 -> 10.98
+rx-9.txt v radius-g8.txt: 80.6 ±6.5 left out 3 of 150 
+step-0.08.txt v radius-g8.txt: 63.1 ±7.9 left out 0 of 150 
+step-0.15.txt v radius-g8.txt: 49.9 ±8.0 left out 1 of 150 
+step-0.22.txt v radius-g8.txt: 49.2 ±8.1 left out 0 of 150 
+rx-9.txt v radius-g6.txt: 80.0 ±6.5 left out 0 of 150 
+step-0.08.txt v radius-g6.txt: 86.1 ±5.7 left out 0 of 150 
+step-0.15.txt v radius-g6.txt: 85.2 ±5.5 left out 4 of 150 
+step-0.22.txt v radius-g6.txt: 77.4 ±6.3 left out 1 of 150 
+rx-9.txt v radius-t3.txt: 85.3 ±5.3 left out 0 of 150 
+step-0.08.txt v radius-t3.txt: 85.0 ±5.2 left out 0 of 150 
+step-0.15.txt v radius-t3.txt: 88.2 ±4.3 left out 0 of 150 
+step-0.22.txt v radius-t3.txt: 79.4 ±6.0 left out 2 of 150 
+
+real	14m8.438s
+user	55m8.768s
+sys	0m2.748s
