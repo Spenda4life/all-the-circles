@@ -11,9 +11,9 @@ namespace AllTheCircles.Arena
     internal static class Spend
     {
         private sealed class S { public int Id, Shooter, Target, Flares, TLeft; public float D, TShare, Tail, Lock, T, TG, Heat, Noses, Boresight; public string End; public bool Two; }
-        public static void Run(Entrant a, Entrant b, int seeds, int from, Terrain terrain)
+        public static void Run(Entrant a, Entrant b, int seeds, int from, Terrain terrain, int size = 2)
         {
-            var bouts = new List<Bout>(); for (int i = 0; i < seeds; i++) Card.Add(bouts, a, b, from + i, 2, "X");
+            var bouts = new List<Bout>(); for (int i = 0; i < seeds; i++) Card.Add(bouts, a, b, from + i, size, "X");
             var shots = new[] { new List<S>(), new List<S>() }; var leftM = new[] { new List<int>(), new List<int>() }; var leftF = new[] { new List<int>(), new List<int>() }; var aliveF = new[] { new List<int>(), new List<int>() };
             System.Threading.Tasks.Parallel.For(0, bouts.Count, i =>
             {
