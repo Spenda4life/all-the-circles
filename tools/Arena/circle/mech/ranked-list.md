@@ -25,7 +25,7 @@ The rate jet's missile kills were fired from about 400 m, at a radius jet doing 
 
 ## 2. A burner costs little with a missile on the way (1v1)
 
-A hot jet feeds the lock of a missile flying at it. Feeding it two or three times as fast took 13 to 25 points off the rate jet in 1v1 with the bots up to this morning's, and 2 to 11 in 2v2.
+A hot jet feeds the lock of a missile flying at it. Feeding it two or three times as fast took 9 to 25 points off the rate jet in 1v1 against the earlier radius jet bots. In 2v2 it ran from 11 points off to 3 points on.
 
 **Not now:** 1v1 already leans to the radius jet with the newest bots, and this would push it further. It also weakens your rule that 60 flares beat almost any missile, for a jet on a hot burner (worked out, not flown). Keep it in reserve in case the rate jet pulls ahead in 1v1 again.
 
