@@ -298,7 +298,6 @@ namespace AllTheCircles.Gens.P12
         private static float Seeker(Aircraft me, Aircraft t)
         {
             Vector3 to = t.Position - me.Position;
-            if (Cfg.Now.LockNew) return Foresight.InCone(SimMath.Angle(me.Forward, to)) * Foresight.LockNew(SimMath.Angle(me.Forward, t.Forward), to.Length());
             float x = 1f - SimMath.Angle(me.Forward, to) * SimMath.Rad2Deg / 20f;
             if (x <= 0f) return 0f;
             float r = 1f - SimMath.Angle(t.Forward, to) / MathF.PI;
@@ -424,8 +423,7 @@ namespace AllTheCircles.Gens.P12
                 float d = Math.Max(to.Length(), 1f);
                 Vector3 nose = m.Nose;
                 if (d < 1500f) v += _k.Gun * Gun(m, foe, nose, d, c);
-                float o = Quick.Acos(Vector3.Dot(nose, to) / d);
-                v += _k.Lock * (c.LockNew ? InCone(o) * LockNew(Quick.Acos(Vector3.Dot(nose, foe.Nose)), d) : Lock(o, Quick.Acos(-Vector3.Dot(foe.Nose, to) / d)));
+                v += _k.Lock * Lock(Quick.Acos(Vector3.Dot(nose, to) / d), Quick.Acos(-Vector3.Dot(foe.Nose, to) / d));
             }
             return v * Help;
         }
@@ -443,8 +441,7 @@ namespace AllTheCircles.Gens.P12
                 float a = Quick.Acos(Vector3.Dot(mine, dir)), b = Quick.Acos(-Vector3.Dot(theirs, dir));
                 v -= c.TeamWary * _k.Angle * (1f - b / MathF.PI) / (1f + d / c.PlanNear);
                 if (d < 1500f) v += c.TeamPrey * _k.Gun * Gun(me, o, mine, d, c) - c.TeamGunned * _k.Threat * Gun(o, me, theirs, d, c);
-                if (c.LockNew) { float n = LockNew(Quick.Acos(Vector3.Dot(mine, theirs)), d); v += c.TeamPrey * _k.Lock * InCone(a) * n - c.TeamLocked * _k.Locked * InCone(b) * n; }
-                else v += c.TeamPrey * _k.Lock * Lock(a, b) - 0.2f * c.TeamLocked * _k.Threat * Lock(b, a);
+                v += c.TeamPrey * _k.Lock * Lock(a, b) - 0.2f * c.TeamLocked * _k.Threat * Lock(b, a);
             }
             return v;
         }

@@ -326,13 +326,7 @@ namespace AllTheCircles.Gens.P12
             if (_k.Mute > 0f) ours = Vector256.ConditionalSelect(Vector256.LessThan(b, E.C(_k.Mute)), V.Zero, ours);
             if (_k.FoeMute > 0f) other = Vector256.ConditionalSelect(Vector256.LessThan(a, E.C(_k.FoeMute)), V.Zero, other);
             v += ours - other;
-            if (c.LockNew)
-            {
-                var k = WeaponDefs.Lock; V n = E.Clamp01(one - E.Acos(V3.Dot(mine, theirs)) * E.C(SimMath.Rad2Deg / k.NoAspect)) * (one - E.C(1f - k.BuildFar) * E.Clamp01((d - E.C(k.BuildNear)) * E.C(1f / (k.TopFar - k.BuildNear))));
-                V cone = E.C((k.Cone + 3f) / 6f), by = E.C(SimMath.Rad2Deg / 6f);
-                v += n * (E.C(_k.Lock) * E.Clamp01(cone - a * by) - E.C(_k.Locked) * E.Clamp01(cone - b * by));
-            }
-            else v += E.C(_k.Lock) * Lock8(a, b) - E.C(_k.Locked) * Lock8(b, a);
+            v += E.C(_k.Lock) * Lock8(a, b) - E.C(_k.Locked) * Lock8(b, a);
             if (_k.Zone != 0f || _k.Past != 0f)
             {
                 V behind = E.Clamp01(b * E.C(2f / MathF.PI) - one), away = (d - E.C(c.ZoneAt)) * E.C(1f / c.ZoneWide);

@@ -178,8 +178,6 @@ namespace AllTheCircles.Gens.P12
         public float BotAdvanceMid = 4000f;
         public float BotAdvanceHigh = 9000f;
 
-        public bool LockNew = false;      // the look ahead, the seeker's choice and the flares before a launch go by the lock rule since 2027-01-02: a flat 35 deg cone, the angle between the noses; off: the old one (20 deg, best right on the nose and dead astern)
-
         // Looking ahead (Foresight)
         public float PlanRange = 5000f;   // m: inside this it flies the best of its moves
         public float PlanEvery = 0.2f;    // s between thinking it over
