@@ -27,6 +27,34 @@ namespace AllTheCircles.Gens.P12
     {
         private int _supFoe = -1, _revFoe = -1; private float _supUntil = -1f, _revUntil = -1f; private bool _weaves; private Aircraft _mate;
 
+        private float _earlyUntil = -1f; private int _earlyFoe = -1;
+        /// <summary>
+        /// The break before the launch: the bar on the HUD shows an enemy near with this much lock on us (Arms.EarlyLock), and its missile will be here in two seconds, so the turn across its
+        /// line begins now: into it, so that nothing more builds from 135 deg between the noses, or (EarlyInto below 0) the way the wings lie. Our own shot first.
+        /// </summary>
+        private bool EarlyBreak(World w, Aircraft me, Aircraft target, out Vector3 way)
+        {
+            var my = My(me); way = me.Forward; Aircraft foe = null;
+            if (w.Time < _earlyUntil) foe = See(w, _earlyFoe);
+            else if (me.LockOnMe >= my.EarlyLock && !OwnShot(me, target, my.EarlyGive))
+            {
+                float near = my.EarlyRange;
+                foreach (var id in me.KnownContacts)
+                {
+                    var e = See(w, id); if (e == null || !e.Alive) continue;
+                    Vector3 to = me.Position - e.Position; float de = to.Length();
+                    if (de < near && SimMath.Angle(e.Forward, to) < WeaponDefs.Lock.Cone * SimMath.Deg2Rad) { near = de; foe = e; }
+                }
+                if (foe != null) { _earlyFoe = foe.Id; _earlyUntil = w.Time + 0.6f; }
+            }
+            if (foe == null || !foe.Alive || SimMath.Angle(me.Forward, foe.Forward) > (WeaponDefs.Lock.NoAspect + 5f) * SimMath.Deg2Rad) { _earlyUntil = -1f; return false; }
+            Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward), sight = SimMath.SafeNormalize(foe.Position - me.Position, f);
+            Vector3 into = sight - f * Vector3.Dot(sight, f);
+            Vector3 pull = my.EarlyInto < 0f || into.Length() < 0.15f ? me.Up - f * Vector3.Dot(me.Up, f) : into;
+            way = SimMath.SafeNormalize(f * 0.3f + SimMath.SafeNormalize(pull, me.Up) + new Vector3(0f, my.EarlyUp, 0f), f);
+            return true;
+        }
+
         private static Aircraft NearMate(World w, Aircraft me)
         {
             Aircraft best = null; float near = float.MaxValue;

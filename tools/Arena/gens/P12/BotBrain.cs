@@ -288,6 +288,7 @@ namespace AllTheCircles.Gens.P12
             if (target != null) WatchFlares(w, me, target);
             if (me.Incoming == null) { _reactingTo = -1; _preHeld = Style.Defend && me.Flares > 0 && PreFlare(w, me); if (_preHeld) input.Flares = true; }
             if (Style.Defend && me.Incoming != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
+            else if (Style.Defend && My(me).EarlyLock > 0f && me.Incoming == null && EarlyBreak(w, me, target, out Vector3 early)) { desired = early; speed = me.BestTurnSpeed * My(me).BreakSpeed; maxG = 9f; _evading = true; if (me.Speed > me.BestTurnSpeed * My(me).FlareOverSpeed && My(me).EarlyOver > 0f) _over = true; }
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
             else if (_team && w.Airfield == null && Leaves(w, me, target, out Vector3 toHelp)) { desired = toHelp; speed = 1000f; burner = true; maxG = 7f; }
             else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
