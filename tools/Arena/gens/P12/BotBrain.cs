@@ -98,7 +98,7 @@ namespace AllTheCircles.Gens.P12
         // Pilot quality: how hard they pull, how steady they aim, how quickly they see a missile.
         private readonly float _skill;
         private float Skill => Level.Skill ?? _skill;
-        private float _passAt = -100f, _passSide = 1f, _passTurn; // the last way in to a head-on pass, and the side it went
+        private float _passAt = -100f, _passSide = 1f, _passTurn, _passDraw = -1f; // the last way in to a head-on pass, and the side it went
         private float _wideAt = -100f;                // when the enemy was last seen going wide of a head-on pass
 
         /// <summary>Whether the pass is one to come in wide on: the enemy's nose near us, or with PassMin only once it holds that nose off us itself.</summary>
@@ -264,7 +264,9 @@ namespace AllTheCircles.Gens.P12
             }
             Cfg.Now = _against ?? Cfg;
             bool fast = Cfg.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
-            if (Cfg.Now.Tail != null && (OnTail(me, target) || Cfg.Now.TailAny > 0f && _team && AnyOnTail(w, me))) Cfg.Now = Cfg.Now.Tail;
+            if (Cfg.Now.Bare != null && me.Missiles <= 0 && target != null) Cfg.Now = Cfg.Now.Bare;
+            else if (Cfg.Now.Tail != null && (OnTail(me, target) || Cfg.Now.TailAny > 0f && _team && AnyOnTail(w, me))) Cfg.Now = Cfg.Now.Tail;
+            else if (_team && Cfg.Now.Open != null && OpenFoe(w, me, target, Cfg.Now)) Cfg.Now = Cfg.Now.Open;
             else if (_team && (Cfg.Now.Pin != null || Cfg.Now.Free != null) && Paired(w, me, target) is int part && part != 0 && (part > 0 ? Cfg.Now.Pin : Cfg.Now.Free) is Cfg mine) Cfg.Now = mine;
             else if (Cfg.Now.Ahead != null && !(Cfg.Now.AheadUntil > 0f && w.Time > Cfg.Now.AheadUntil) && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead;
             else if (fast) Cfg.Now = Cfg.Now.Fast;
@@ -648,6 +650,7 @@ namespace AllTheCircles.Gens.P12
             float d = Vector3.Distance(me.Position, t.Position);
             if (me.Missiles <= Cfg.Now.EndCount && w.Time - _lastShot < Cfg.Now.EndLate) return LastShot(w, me, t, d);
             if (d < Cfg.Now.FireNear || SimMath.Angle(me.Forward, t.Position - me.Position) > Cfg.Now.FireNose * SimMath.Deg2Rad || t.Speed > t.BestTurnSpeed * Cfg.Now.FireFast) return false;
+            if (Cfg.Now.FirePull > 0f && World.FlarePull(t) > Cfg.Now.FirePull) return false;
             if (Cfg.Now.FireTime > 0f)
             {
                 float vcc = Vector3.Dot(me.Velocity - t.Velocity, t.Position - me.Position) / Math.Max(d, 1f), flies = (-vcc + MathF.Sqrt(Math.Max(vcc * vcc + 2f * MotorPush * d, 0f))) / MotorPush;
@@ -903,7 +906,8 @@ namespace AllTheCircles.Gens.P12
                 Vector3 path = SimMath.SafeNormalize(me.Velocity, me.Forward);
                 return pulls ? SimMath.SafeNormalize(turn + path * 0.3f, turn) : turn;
             }
-            if (Cfg.Now.PassAngle > 0f && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && (Cfg.Now.PassToTime > 0f ? d > closing * Cfg.Now.PassToTime : d > Cfg.Now.PassTo) && Wide(w, SimMath.Angle(target.Forward, -dir)))
+            if (Cfg.Now.PassShare < 1f && _passDraw < 0f) _passDraw = _rng.Value(); // wide or straight in, drawn once a fight
+            if (Cfg.Now.PassAngle > 0f && _passDraw < Cfg.Now.PassShare && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && (Cfg.Now.PassToTime > 0f ? d > closing * Cfg.Now.PassToTime : d > Cfg.Now.PassTo) && Wide(w, SimMath.Angle(target.Forward, -dir)))
             {
                 if (Cfg.Now.PassSpeed > 0f) { speed = best * Cfg.Now.PassSpeed; burner = me.Speed < speed; }
                 maxG = me.Body.Fbw.MaxG;

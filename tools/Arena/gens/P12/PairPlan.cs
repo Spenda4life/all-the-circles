@@ -10,6 +10,8 @@ namespace AllTheCircles.Gens.P12
         /// <summary>The numbers of a jet short of flares (Low.x): this set with those on top, at LowAt flares or fewer; null: the same as ever.</summary>
         public Cfg Low;
         public float LowAt = 40f;
+        /// <summary>The numbers of a jet out of missiles (Bare.x), alone too: only the gun is left, and sitting slow behind an enemy that still has missiles loses; null: the same as ever.</summary>
+        public Cfg Bare;
         /// <summary>The numbers of the wingman (Two.x), the one of a pair with the higher number, while the other lives: two jets with two jobs.</summary>
         public Cfg Two;
         public float OwnStepRate = 0f, OwnTrail2Rate = 0f; // m: the way in: the second rate jet this much higher, and this far behind the first (lead and trail: who turns on the first has the second behind it)
@@ -26,6 +28,7 @@ namespace AllTheCircles.Gens.P12
         // The weave (Thach): an enemy within WeaveFar m behind one of us, and the two turn hard at each other: its chaser flies into the other's nose. 0: never
         public float WeaveFar = 0f, WeaveMate = 5000f, WeaveMin = 500f; // m: the teammate no farther and no nearer than this
         public float WeaveLast = 8f;      // s
+        public float FirePull = 0f;       // no missile at one turning harder than this share of its full turn: a hard turn makes its flares count for more; 0: never mind
         public float PassToTime = 0f;     // s: the wide pass (BotBrain.cs) ends this long before the pass at the speed it closes, not at PassTo m; 0: at PassTo
         public float PassOut = 0f;        // the side of the wide pass in teams: 1: the one away from the nearest other enemy, -1: toward it, 0: the one it drifts to
         // Shoot and leave: for LeaveFor s after our missile at it, while it defends: out of the turn on dry power, LeaveOut of the way straight from it. Not with our gun near, or its nose within LeaveNose deg.

@@ -19,6 +19,14 @@ namespace AllTheCircles.Gens.P12
         // Missiles by plan. VictimSeek: the seeker goes to the enemy with the fewest flares left, when it is within 20 deg, by this much (0 to 1) over the one we fight; VictimLock: x the lock a shot at any other needs.
         // CoverSeek: the same for an enemy with its nose on our teammate, inside CoverFar m of it; CoverLock: the lock at which that one is shot at, to make it defend (0: by the usual rules).
         public float VictimSeek = 0f, VictimLock = 1f, CoverSeek = 0f, CoverFar = 2500f, CoverLock = 0f;
+        /// <summary>The numbers while an enemy is open (Open.x): one we are not fighting, inside OpenRange m, that no teammate is on: this set with those on top; null: the same as ever.</summary>
+        public Cfg Open;
+        public float OpenRange = 4000f, OpenNose = 180f; // m; deg: its nose no farther off us than this
+        // At the pass: of two enemies one behind the other by PassGap m or more, the one in front is worth this much (below 1: both of us on it, above 1: both on the one behind), until PassFor s after the first is inside 1,500 m of any of us. Above the sharing out.
+        public float PassLead = 1f, PassGap = 1200f, PassFor = 15f;
+        // In the look ahead: what a missile now would do. It starts with its shooter's speed, so a fast jet near a slow one kills (the shotat drill, 2027-01-02: shooter 220 and target 130 m/s, 19 of 100; the other way
+        // round 7). WShotAt: the one we fight shooting at us; TeamShotAt: the others at us; WShoot: us at it.
+        public float WShotAt = 0f, TeamShotAt = 0f, WShoot = 0f;
         // Fighting wing: the one of us with the higher number keeps WingBack m behind and WingOut m beside the other until an enemy is inside WingFree m of it, or has its nose on either of us. 0: never
         public float WingBack = 0f, WingOut = 300f, WingFree = 2500f;
     }
@@ -53,6 +61,37 @@ namespace AllTheCircles.Gens.P12
             Vector3 pull = my.EarlyInto < 0f || into.Length() < 0.15f ? me.Up - f * Vector3.Dot(me.Up, f) : into;
             way = SimMath.SafeNormalize(f * 0.3f + SimMath.SafeNormalize(pull, me.Up) + new Vector3(0f, my.EarlyUp, 0f), f);
             return true;
+        }
+
+        private bool OpenFoe(World w, Aircraft me, Aircraft target, Cfg c)
+        {
+            var mate = NearMate(w, me); if (mate == null || target == null) return false;
+            int his = LooksOn(w, mate)?.Id ?? -1;
+            foreach (var id in me.KnownContacts)
+            {
+                if (id == target.Id || id == his) continue;
+                var e = See(w, id); if (e == null || !e.Alive) continue;
+                Vector3 to = me.Position - e.Position;
+                if (to.Length() < c.OpenRange && SimMath.Angle(e.Forward, to) <= c.OpenNose * SimMath.Deg2Rad) return true;
+            }
+            return false;
+        }
+
+        private float _passMet = -1f; private int _passFront = -1;
+        private float LeadWorth(World w, Aircraft me, Aircraft t, Cfg c)
+        {
+            var mate = NearMate(w, me); if (mate == null || _passMet >= 0f && w.Time - _passMet > c.PassFor) return 1f;
+            Vector3 mid = (me.Position + mate.Position) * 0.5f; float a = float.MaxValue, b = float.MaxValue; int front = -1, n = 0;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = See(w, id); if (e == null || !e.Alive) continue;
+                n++; float d = Vector3.Distance(e.Position, mid);
+                if (d < a) { b = a; a = d; front = id; } else if (d < b) b = d;
+                if (_passMet < 0f && Math.Min(Vector3.Distance(e.Position, me.Position), Vector3.Distance(e.Position, mate.Position)) < 1500f) _passMet = w.Time;
+            }
+            if (n < 2) return 1f;
+            if (_passMet < 0f) _passFront = b - a >= c.PassGap ? front : -1;
+            return _passFront < 0 ? 1f : t.Id == _passFront ? c.PassLead : 1f;
         }
 
         private static Aircraft NearMate(World w, Aircraft me)
@@ -130,5 +169,15 @@ namespace AllTheCircles.Gens.P12
             way = SimMath.SafeNormalize(at + m.Velocity * 3f, f); speed = Math.Max(m.Speed + Vector3.Dot(at, f) * 0.15f, me.BestTurnSpeed * 0.8f);
             return true;
         }
+    }
+}
+
+namespace AllTheCircles.Gens.P12
+{
+    public sealed partial class Foresight
+    {
+        /// <summary>0 to 1: how deadly a missile from one jet at the other would be now: in the cone and with an aspect that builds lock, near, and the faster the shooter is than its target.</summary>
+        private static float ShotKills(in Ghost by, in Ghost at, float off, float d) =>
+            LockSoft(off) * NoseShare(by.Nose, at.Nose) * SimMath.Clamp01(2f - d / 700f) * SimMath.Clamp01(0.5f + (by.Speed - at.Speed) / 150f);
     }
 }
