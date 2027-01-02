@@ -1,0 +1,78 @@
+gen P12
+start tools/Arena/circle/night/radius-g13.txt
+against P12@tools/Arena/circle/night/rate-g7.txt P12@tools/Arena/circle/night/rule-trx-3.txt P12@tools/Arena/circle/night/rate-g3.txt
+jets X
+size 2
+step 0.25
+x TXR.Ahead.SpeedWant 0.391683 3.52515 log
+x TXR.Ahead.WAngle 2.37336 21.3602 log
+x TXR.Ahead.WEnergy 0.44342 3.99078 log
+x TXR.Ahead.WGun 4.72197 42.4977 log
+x TXR.Ahead.WSpeed 0.992887 8.93598 log
+x TXR.Ahead.WThreat 0.501783 4.51605 log
+x TXR.Ahead.WZone 0.190581 1.71523 log
+x TXR.BurnAt 0.31601 2.84409 log
+x TXR.BurnBelow 0.6243 5.6187 log
+x TXR.CashAngle 3.76817 33.9135 log
+x TXR.CashRange 139.297 1253.67 log
+x TXR.CloseTime 0.263034 2.36731 log
+x TXR.DefAngle 1.99753 17.9778 log
+x TXR.DefAt 0.0891767 0.80259 log
+x TXR.DefEnergy 0.0905033 0.81453 log
+x TXR.DefGun 0.310107 2.79096 log
+x TXR.DefRange 0.647797 5.83017 log
+x TXR.DefSpeed 0.303875 2.73488 log
+x TXR.DefThreat 1.34361 12.0925 log
+x TXR.GunClose 1.61947 14.5753 log
+x TXR.GunFade 477.04 4293.36 log
+x TXR.GunFar 526.653 4739.88 log
+x TXR.GunWide 7.57267 68.154 log
+x TXR.OffAngle 1.11699 10.0529 log
+x TXR.OffAt 0.092267 0.830403 log
+x TXR.OffEnergy 0.34326 3.08934 log
+x TXR.OffGun 1.17609 10.5848 log
+x TXR.OffRange 0.086194 0.775746 log
+x TXR.OffSpeed 0.432553 3.89298 log
+x TXR.OffThreat 0.772277 6.95049 log
+x TXR.PlanAhead 3.55353 31.9818 log
+x TXR.PlanFade 2.84193 25.5773 log
+x TXR.PlanShot 4.7096 42.3864 log
+x TXR.PlanWary 0.0302338 0.272105 log
+x TXR.Radius.BreakNose -1.28239 0.71761
+x TXR.Radius.BreakRange 1632.68 14694.2 log
+x TXR.Radius.BreakSpeed 0.51486 4.63374 log
+x TXR.Radius.BreakTime 1.80306 16.2275 log
+x TXR.Radius.BreakUp -0.818665 1.18134
+x TXR.Radius.ColdCone 13.1009 117.908 log
+x TXR.Radius.ColdLock 57.697 519.273 log
+x TXR.Radius.ColdRange 2804.15 25237.3 log
+x TXR.Radius.DefendTime 0.422567 3.8031 log
+x TXR.Radius.DrawNose 1.73777 15.6399 log
+x TXR.Radius.FightOn 0.309243 2.78319 log
+x TXR.Radius.FireAspect 87.8083 790.275 log
+x TXR.Radius.FireFar 1148.94 10340.5 log
+x TXR.Radius.FireLock 18.0104 162.094 log
+x TXR.Radius.FlareFirst 0.145846 1.31262 log
+x TXR.Radius.FlareHold 2488.98 22400.8 log
+x TXR.Radius.FlareMargin 0.906697 8.16027 log
+x TXR.Radius.PointBlank 299.556 2696 log
+x TXR.Radius.PointLock 2.80314 25.2283 log
+x TXR.Radius.PreKeep 1.43076 12.8769 log
+x TXR.Radius.PreLock 128.984 1160.86 log
+x TXR.Radius.PreRange 346.837 3121.53 log
+x TXR.Radius.SureReact 0.162847 1.46562 log
+x TXR.Radius.SureShare 0.40873 3.67857 log
+x TXR.SpeedWant 0.240181 2.16163 log
+x TXR.WAngle 1.39841 12.5857 log
+x TXR.WCircle -0.561476 0.438524
+x TXR.WEnergy 0.67622 6.08598 log
+x TXR.WGun 2.14513 19.3062 log
+x TXR.WLock 0.57445 5.17005 log
+x TXR.WLocked 0.394437 3.54993 log
+x TXR.WRange -0.381128 0.618872
+x TXR.WSpeed 4.52147 40.6932 log
+x TXR.WStay -0.498278 0.501722
+x TXR.WThreat 0.658803 5.92923 log
+x TXR.WZone 3.64287 32.7858 log
+x TXR.TeamSee 1407.83 12670.4 log
+x TXR.PlanFirst 1.31388 11.825 log
