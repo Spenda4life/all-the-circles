@@ -91,7 +91,7 @@ namespace AllTheCircles.Sim
         public float NavConstant = 4f;     // proportional navigation gain
         public float MaxAge = 30f;         // s, self-destruct
         public float MinSpeed = 160f;      // m/s: slower than this after the motor is out, it falls away
-        public float ArmTime = 0.6f;       // s before the fuse is live
+        public float ArmTime = 0.6f;       // s before the fuse is live: nearer than it flies in that, it does nothing
         public float RetardArea = 0f;      // m², drag coefficient and all: a tail that opens to brake it, 0 for none...
         public float RetardTime = 0f;      // ...s after it is let go
 
@@ -250,7 +250,7 @@ namespace AllTheCircles.Sim
 
     public static class WeaponDefs
     {
-        public static readonly MissileDef Missile = new MissileDef { LaunchG = 30f, LaunchTime = 1f };
+        public static readonly MissileDef Missile = new MissileDef { LaunchG = 30f, LaunchTime = 1f, ArmTime = 1.75f }; // the late fuse is a trial: docs/decisions.md
         /// <summary>A SAM site's: the same seeker and warhead, bigger, with a motor that carries it to any jet that runs.</summary>
         public static readonly MissileDef Sam = new MissileDef
         {

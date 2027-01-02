@@ -3295,3 +3295,13 @@ Protocol 91, replay version 71.
 - **Each jet has its own line of bots, by letter:** Rate Gen A and Radius Gen A first. Rate 22 and Radius 21, the Hard bots in the game, are the last with shared numbers.
 
 **Agent's calls.** The circle bars are the 1v1 figures; the 2v2 ones stay in `balance.json`. The balance is a data file, not flown by the script, since the count takes far longer than the picture. Chrome draws it, so Chrome and Pillow are needed to run it, not to build or play the game.
+
+## 2027-01-02: Trial, a missile's fuse goes live 1.75 s after launch (not on main)
+
+**Why.** In bot fights the rate jet won 2v2 with missiles fired from about 400 m that hit after about 1.6 s, before flares can work (measured with rate-g1 v radius-t3).
+
+**Trial.** A jet's own missile does nothing for its first 1.75 s (0.6 before). SAM sites and bombs keep 0.6. On F1, Missile page, "Fuse live after (s)".
+
+**Measured.** Radius-g5 v four rate sets, 120 2v2s each, rate jet's wins of 100: 68 on average at 0.6, 60 at 1.5, 53 at 1.75, 42 at 2. In 1v1 26, 26, not run for all four at 1.75, and 25. Bots not trained on it.
+
+**The owner decides after flying it.** Protocol 92, replay version 72.
