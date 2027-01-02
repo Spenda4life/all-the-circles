@@ -5,6 +5,6 @@ C=$(cd "$(dirname "$0")" && pwd); N=$1 F=$2 B=${3:-$C/rate-best.txt} O=${4:-$C/r
 while read -r s; do
   [ -z "$s" ] && continue
   a=$B; [ "$s" != - ] && { [[ $B == *:* ]] && a="$B,$s" || a="$B:$s"; }
-  r=$(dotnet $D vs "P12@$a" "P12@$O" --jets ${J:-R} --size 1 --seeds $N --from $F --threads ${T:-4} 2>&1)
-  echo "$(echo "$r" | grep -oP '1v1:\s+\K.*' || echo "$r" | head -3) | $(echo "$r" | grep -oP 'left out \d+') | gun $(echo "$r" | grep -oP 'kills by gun \K.*?(?= \|)') | behind $(echo "$r" | grep -oP 'from behind \K\S+') | SAM $(echo "$r" | grep -oP 'SAM \K\d+:\d+') ground $(echo "$r" | grep -oP 'ground \K\S+') | $(echo "$r" | grep -oP 'median.*') | o:d $(echo "$r" | grep -oP 'defensive \K\S+') $(echo "$r" | grep -oP 'flown.*') | $s"
+  r=$(dotnet $D vs "P12@$a" "P12@$O" --jets ${J:-R} --size ${SZ:-1} --seeds $N --from $F --threads ${T:-4} 2>&1)
+  echo "$(echo "$r" | grep -oP '[12]v[12]:\s+\K.*' || echo "$r" | head -3) | $(echo "$r" | grep -oP 'left out \d+') | gun $(echo "$r" | grep -oP 'kills by gun \K.*?(?= \|)') | behind $(echo "$r" | grep -oP 'from behind \K\S+') | SAM $(echo "$r" | grep -oP 'SAM \K\d+:\d+') ground $(echo "$r" | grep -oP 'ground \K\S+') | $(echo "$r" | grep -oP 'median.*') | o:d $(echo "$r" | grep -oP 'defensive \K\S+') $(echo "$r" | grep -oP 'flown.*') | $s"
 done
