@@ -1,0 +1,42 @@
+# radius jet 1v1 tactics on radius-g4 v rate-g3, 2027-01-02. 120 to 150 fights a row, +-7; rows of 300 +-4.5. Seeds 106000000 (first block, base 17.5) and 108000000 (base 22.0)
+## block s30 settings
+-
+XR.EndCount=1
+XR.EndCount=1,XR.EndFar=700,XR.EndNose=20
+XR.EndCount=2
+XR.EndCount=1,XR.EndLate=20
+XR.EndCount=4
+XR.FireNear=0
+XR.FireNear=800
+## block s31 settings
+XR.Empty.SpeedWant=0.5
+XR.Empty.SpeedWant=1
+XR.Empty.SpeedWant=1.3
+XR.Empty.SpeedWant=1,XR.Empty.WLocked=15,XR.Empty.WThreat=5
+XR.Empty.SpeedWant=0.6,XR.Empty.WLocked=15
+XR.Empty.SpeedWant=0.8,XR.Empty.WGun=20
+XR.Empty.SpeedWant=1,XR.Empty.WEnergy=6
+XR.Empty.SpeedWant=0.8,XR.Empty.WLocked=15,XR.Empty.WGun=20,XR.Empty.WLock=0
+## block s32 settings
+-
+XR.Radius.LooseLock=145,XR.Radius.FireLock=145
+XR.Radius.LooseLock=149,XR.Radius.FireLock=149
+XR.Radius.LooseLock=149,XR.Radius.FireLock=149,XR.EndCount=1,XR.EndNear=400,XR.EndFar=650,XR.EndLock=140,XR.EndNose=8
+XR.Radius.LooseLock=149,XR.Radius.FireLock=149,XR.EndCount=1,XR.EndNear=400,XR.EndFar=650,XR.EndLock=140,XR.EndNose=20
+XR.Radius.LooseLock=149,XR.Radius.FireLock=149,XR.FireNear=550
+XR.Radius.LooseLock=149,XR.Radius.FireLock=149,XR.Radius.PointBlank=0
+## block s33 settings
+XR.Empty.SpeedWant=0.7,XR.Empty.WSpeed=30
+XR.Empty.SpeedWant=1,XR.Empty.WSpeed=30
+XR.Empty.SpeedWant=0.7,XR.Empty.WSpeed=30,XR.Empty.WLocked=15,XR.Empty.WGun=20
+XR.SpeedWant=0.6,XR.WSpeed=20,XR.Fast.SpeedWant=0.6,XR.Fast.WSpeed=20
+XR.SpeedWant=0.7,XR.WSpeed=10,XR.Fast.SpeedWant=0.7,XR.Fast.WSpeed=10
+XR.SpeedWant=0.8,XR.WSpeed=20,XR.Fast.SpeedWant=0.8,XR.Fast.WSpeed=20
+## block s35 settings
+XR.CashRange=700,XR.CashAngle=25
+XR.CashRange=700,XR.CashAngle=25,XR.PlanCash=1
+XR.CashRange=0
+XR.WGun=15,XR.Fast.WGun=8
+XR.WGun=15,XR.Fast.WGun=8,XR.CashRange=700,XR.CashAngle=25,XR.PlanCash=1
+XR.Radius.LooseLock=149,XR.Radius.FireLock=149,XR.Radius.FireFar=700
+XR.WRange=4

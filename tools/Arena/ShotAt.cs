@@ -18,9 +18,12 @@ namespace AllTheCircles.Arena
         private static readonly bool Hard = Environment.GetEnvironmentVariable("SHOT_HARD") == "1";
         /// <summary>SHOT_ON=15: the fight goes on this many seconds after the launch, the enemy with two missiles and its gun left: what the save was worth. Share: (1 + we live - it lives) / 2.</summary>
         private static readonly float On = float.TryParse(Environment.GetEnvironmentVariable("SHOT_ON"), out var on) ? on : 0f;
+        private static float Speed(string n) => float.TryParse(Environment.GetEnvironmentVariable(n), out var v) ? v : 0f;
         public sealed class Got { public bool Fired, Lived, Killed; public float Range, Noses, Speed, Lock, Used, Edge, Kept; public string End; }
         public static void Run(Entrant foe, List<Entrant> sets, string jets, int seeds, int from, Terrain terrain)
         {
+            // LOCK_SET=PullG=9,PullDrain=0: the drill under other lock rules
+            foreach (var kv in (Environment.GetEnvironmentVariable("LOCK_SET") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) { var q = kv.Split('='); typeof(LockDef).GetField(q[0]).SetValue(WeaponDefs.Lock, float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture)); }
             var rows = new List<Got[]>();
             foreach (var s in sets)
             {
@@ -40,6 +43,8 @@ namespace AllTheCircles.Arena
             float alt = Math.Max(w.Surface(at), w.Surface(back)) + r.Range(900f, 2200f); at.Y = alt; back.Y = alt + r.Range(-200f, 200f);
             var me = w.Spawn((AircraftType)jet, 0, at, way, 200f, null); var he = w.Spawn((AircraftType)(1 - jet), 1, back, SimMath.SafeNormalize(at - back, nose), 200f, null);
             me.Body.Reset(me.Position, me.Forward, me.BestTurnSpeed * (Hard ? r.Range(0.55f, 1.15f) : r.Range(0.6f, 1.4f))); he.Body.Reset(he.Position, he.Forward, he.BestTurnSpeed * r.Range(0.7f, 1.4f));
+            // SHOT_ME, SHOT_HE: both in m/s instead, the one shot at and the shooter
+            if (Speed("SHOT_ME") is float sm && sm > 0f) me.Body.Reset(me.Position, me.Forward, sm); if (Speed("SHOT_HE") is float sh && sh > 0f) he.Body.Reset(he.Position, he.Forward, sh);
             w.Spawn((AircraftType)jet, 0, at + new Vector3(60000f, 3000f, 0f), way, 200f, null); w.Spawn((AircraftType)(1 - jet), 1, at - new Vector3(60000f, -3000f, 0f), way, 200f, null);
             float want = Hard ? r.Range(80f, 200f) : r.Chance(0.5f) ? r.Range(40f, 90f) : r.Range(90f, 200f), heat = r.Range(1.2f, 3f); int full = (int)(r.Range(40f, 120f) / 2f) * 2;
             foreach (var a in w.Aircraft) { a.UpdateStores(); a.Rounds = On > 0f ? -1 : 0; }
