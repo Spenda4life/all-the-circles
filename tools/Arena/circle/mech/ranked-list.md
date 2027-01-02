@@ -23,6 +23,16 @@ The rate jet's missile kills were fired from about 400 m, at a radius jet doing 
 - One training round of a rate pair on 2 s won back 10 points (50 to 59). Without the rule that pair's starting set won 78.
 - **Cost:** no missile kills up close. Inside that distance it's guns. The missile still launches and pulls hard.
 
+Where missile hits start, in feet, at the speeds each jet typically fired at in one bot count (target flying straight, no flares):
+
+| | From behind, now | 1.75 s | Crossing, now | 1.75 s |
+|---|---|---|---|---|
+| Rate jet, 315 kt at a 160 kt target | 200 | **950** | 500 | **1,300** |
+| Radius jet, 155 kt at a 260 kt target | 100 | **200** | 1,400 | **1,400** |
+| Both at 400 kt | 100 | **500** | 1,750 | **1,750** |
+
+(The radius jet also hits a crossing target inside 300 ft, with either fuse.) A copy to fly is on branch `late-missile-fuse`, with the fuse time on F1's Missile page. All 1,059 tests pass.
+
 ## 2. A burner costs little with a missile on the way (1v1)
 
 A hot jet feeds the lock of a missile flying at it. Feeding it two or three times as fast took 9 to 25 points off the rate jet in 1v1 against the earlier radius jet bots. In 2v2 it ran from 11 points off to 3 points on.
@@ -35,7 +45,11 @@ It outran two radius jets until the SAM sites decided the fight. SAM sites that 
 
 ## Not fixed: two-circle
 
-The goal is 70 or more; counts with different bots gave 41 to 57. Nothing tried tonight clearly raised it. One-circle meets its goal of 30 or less.
+The goal is 70 or more. **The bots seem to matter more here than the rules.** The bots from the start of tonight's training (rate-a1 v radius-a1) reach it in today's game: 72 two-circle and 25 one-circle, with 68 of 100 wins for the rate jet in 1v1. Against the radius jet bots trained since, the same rate jet bots get 13 to 21.
+
+Part of it is how the newer radius jet bots come into the first pass: wide and high, about 35 degrees off. With the old straight pass put back into the newest set, two-circle went from 31 to 49 v rate-g2 and from 14 to 30 v rate-a1, but not v rate-g3 (48 and 41). So the rate jet's bots need an answer to that pass before a rule is blamed.
+
+Tried without a clear gain with both rate sets: cheaper turns or more g for the rate jet, costlier turns or more stall drag for the radius jet, a lower start. A higher start (16,400 ft) cut it, 48 to 27 and 31 to 16. One-circle meets its goal in most pairings, not all.
 
 ## Tried and dropped
 
