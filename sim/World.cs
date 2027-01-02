@@ -426,7 +426,7 @@ namespace AllTheCircles.Sim
             Vector3 sight = SimMath.SafeNormalize(jet.Position - m.Position, m.Direction);
             Vector3 turn = jet.Acceleration - Vector3.Dot(jet.Acceleration, sight) * sight; // your own, as the missile sees it
             needed = Math.Min(needed, k.PullShare * turn.Length() / SimMath.G);
-            float taken = m.Age < m.Def.LaunchTime ? 0f : PullTaken(needed, m.Position.Y); // the launch phase's hard turn is free
+            float taken = MissileFlight.Launching(m.Def, m.Age) ? 0f : PullTaken(needed, m.Position.Y); // the launch phase's hard turn is free
             m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (jet.Heat - 1f) - taken) * dt);
             if (m.Lock <= 0f) BreakLock(m, "shaken off");
         }
@@ -955,7 +955,7 @@ namespace AllTheCircles.Sim
                             remove = true;
                             SpentRounds.Add((b.OwnerId, b.Serial, Ticks));
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
-                            Damage(a, g.Damage * TrialRule.GunAspect(b.Velocity, a.Forward), Get(b.OwnerId), "guns");
+                            Damage(a, g.Damage, Get(b.OwnerId), "guns");
                             break;
                         }
                     }
