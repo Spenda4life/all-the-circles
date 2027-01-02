@@ -146,6 +146,10 @@ namespace AllTheCircles.Arena
             HitShare = Env("ARENA_HITS", 0f);
         // Owner, 2026-12-30: time offensive against defensive counts in training. A fight all offensive is worth this much more, one all defensive as much less.
         private static readonly float PosWorth = Env("ARENA_POS", 0f);
+        // ARENA_GAIN: what the two-circle position gains are worth, ours less theirs over all of them (and 2, so a lone one counts little), for the rate jet's goal there.
+        internal static readonly float GainWorth = Env("ARENA_GAIN", 0f);
+        /// <summary>Two-circle position gains by team, counted only with ARENA_GAIN set.</summary>
+        public int[] TwoCircle = new int[2];
         private static float Env(string name, float or) => float.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : or;
         // Every win counts in full, head-on gun kills too (Michael, 2026-12-30 22:15): HeadOn is only for the reports.
         public int[] HeadOn = new int[2];
@@ -167,6 +171,7 @@ namespace AllTheCircles.Arena
         {
             if (Attacker >= 0) return team == Attacker ? Worth : 1f - Worth;
             float edge = PosWorth > 0f ? PosWorth * Edge(team) : 0f;
+            if (GainWorth > 0f) edge += GainWorth * (TwoCircle[team] - TwoCircle[1 - team]) / (TwoCircle[0] + TwoCircle[1] + 2f);
             if (Stall >= 0f && Size == 1 && (Sams[0] + Sams[1] > 0 || Winner < 0 && Time >= Flier.Longest - 1f)) return Stall; // cut short by ARENA_LONGEST is no draw: half a win for it would pay for keeping away
             if (Winner < 0) return 0.5f + edge;
             float s = Winner == team ? 1f : 0f;
@@ -237,10 +242,17 @@ namespace AllTheCircles.Arena
             var r = new Result();
             var from = new Dictionary<(int, int), float>();
             static float Tail(World w, int me, int t) => SimMath.Angle(w.Get(t).Forward, w.Get(t).Position - w.Get(me).Position);
+            var pairs = Result.GainWorth > 0f ? (from x in w.Aircraft from y in w.Aircraft where x.Team == 0 && y.Team == 1 select (Jets: new[] { x, y }, Gains: new PositionGains())).ToArray() : null;
+            bool passed = false; float before = float.MaxValue; // gains count from the first pass, as in Style
             while (w.State == MatchState.Running && w.Time < Longest)
             {
                 w.Tick(SimConfig.Dt);
                 each?.Invoke(w);
+                if (pairs != null)
+                {
+                    if (!passed) { float d = float.MaxValue; foreach (var p in pairs) if (p.Jets[0].Alive && p.Jets[1].Alive) d = Math.Min(d, System.Numerics.Vector3.Distance(p.Jets[0].Position, p.Jets[1].Position)); passed = before < 1500f && d > before; before = d; }
+                    if (passed) foreach (var p in pairs) if (p.Jets[0].Alive && p.Jets[1].Alive) p.Gains.Tick(w.Time, p.Jets);
+                }
                 if (w.Ticks % Look == 0) Position(w, r);
                 foreach (var e in w.Events)
                 {
@@ -263,6 +275,7 @@ namespace AllTheCircles.Arena
                 if (Result.Clean && r.Sams[0] + r.Sams[1] > 0) break; // counts for nobody from here
                 if (hash && w.Ticks % 60 == 0) foreach (var a in w.Aircraft) r.Hash = (r.Hash ^ BitConverter.SingleToUInt32Bits(a.Position.X) ^ ((ulong)BitConverter.SingleToUInt32Bits(a.Position.Y) << 20)) * 1099511628211UL;
             }
+            if (pairs != null) foreach (var p in pairs) foreach (var g in p.Gains.Gains) if (g.Kind > 0) r.TwoCircle[p.Jets[g.Jet].Team]++;
             r.Winner = w.Winner; r.Time = w.Time; r.Size = b.Size;
             foreach (var a in w.Aircraft) if (a.Alive) r.Left[a.Team]++;
             return r;

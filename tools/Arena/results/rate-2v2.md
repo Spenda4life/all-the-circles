@@ -1,0 +1,32 @@
+# The rate pair in 2v2, attack and defense numbers (branch rate-2v2-train, 2027-01-01)
+
+Tool: `circle/judge.py FROM SEEDS SET...` (each set's rate pair v fixed radius pairs, same seeds; wins and two-circle gains pooled; `FOES` names the foes). Training: `ARENA_GAIN=0.6` counts two-circle gains beside the win.
+
+## On the old pull (BOT_BEST_TURN=3): doesn't carry over
+Six radius pairs (start-xr, R22, G20, G17, G15, G13n), 300 fights a set, seeds 930000000: wins / two-circle gains / one-circle gains.
+- start 82.0 ±4.3 / 52.0 / 32.1. TRX-a1 (Tail, Ahead, TailPick, Cash; 45 min) 89.7 ±3.4 / 65.6 / 34.5. TRX-a2 (plain and team numbers from a1; 46 min) 88.7 / 65.8 / 39.5.
+- TRX-a3 = the average of a1 and a2: 92.0 ±3.1 / 65.2 / 37.9, but it was made and counted on the seeds that showed a2's faults. Never counted on a third set.
+- First set of seeds (920000000): start 83.0 / 51.2, a1 87.3 / 65.9.
+- Against it: fights last longer (median v start-xr 155 -> 207 s, v G15 194 -> 245 s), and the rate jets spent MORE time with an enemy behind them (v start-xr 19 -> 26%, v G15 17 -> 39%). V G15 about a fifth of the start's and a1's kills were SAM sites.
+- A third run (trx3.spec) was stopped in its 58 minutes when the pull changed; nothing kept.
+
+## On the gates of PR 337 (BOT_GATES=1), before the burner fix: short look, to be redone
+Four radius pairs (start + txr-team, start-xr, G20, G15), 200 fights a set, seeds 950000000:
+- start 82.5 ±5.3 / 35.0 / 38.7; start + trx-tail (cold engine) 81.5 ±5.4 / 35.8 / 42.1; TRX-a3 + trx-tail 60.5 ±6.8 / 46.2 / 36.6 (34 of 100 v G20).
+- So the old training loses here, the cold engine shows no gain, and the rate pair's two-circle share is far lower than on the old pull.
+
+## On the gates with the burner fix (BOT_GATES=1)
+Four radius pairs (start-xr, R22, G20, G15), 160 fights a set, seeds 960000000, wins / two-circle / one-circle gains:
+start 86.9 ±5.2 / 56.5 ±3.7 / 39.2; + trx-tail (cold engine) 87.8 ±5.1 / 47.5 / 46.8; + TRX.GateCool 1.3 73.8 ±6.8 / 44.5 / 35.6; GateCool 2 85.6 ±5.4 / 46.1 / 36.3. Neither taken; training starts from start.txt.
+
+TRX-b1 (trx-b1.spec: Tail, Ahead, TailPick and Cash numbers, 57 min, ARENA_GAIN 0.6, ARENA_POS 0.3), six radius pairs, 300 fresh fights a set, seeds 970000000, wins / two-circle / one-circle: start 91.3 ±3.2 / 54.8 ±2.6 / 39.5; TRX-b1 90.3 ±3.3 / 55.1 ±2.5 / 40.9. No gain, not taken: start.txt stays the best rate pair.
+One number at a time on start.txt, 160 fights each, seeds 960000000, four radius pairs (start there 86.9 ±5.2 / 56.5 ±3.7 / 39.2):
+OwnSpeedRate 285 89.4 / 50.6 / 37.8; 380 88.8 / 55.3 / 40.1; OwnHighRate 2000 88.1 / 53.9 / 34.6; TRX.WCircle 1 87.5 / 44.4 / 30.1, 3 86.2 / 38.5 / 32.8; TRX.SpeedWant 1.0 84.4 / 49.2 / 37.8, 1.45 91.9 / 50.6 / 37.7; TRX.WSpeed 5 93.8 ±3.8 / 54.1 / 40.1; TRX.TeamSort 4 88.2 / 50.8 / 38.3; TRX.MergeWant 1 87.5 / 58.1 / 38.7.
+Nothing proven (best of ten, seen once); wanting two circles (WCircle) gives more of them and a smaller share of each.
+
+## Draws and SAM endings left out (ARENA_CLEAN=1), 2027-01-02's new rule, code of ce2359d
+Rate-best-2v2 = start.txt + TRX.WSpeed 5. Wins / two-circle / one-circle, same fresh seeds.
+- Six radius pairs (radius-best, foe-low, R22, G20, G17, G15), seeds 980000000, 300 flown: start 89.4 ±3.6 / 55.0 ±2.9 / 41.6, left out 26; WSpeed 5 92.4 ±3.1 / 57.7 ±2.9 / 42.1, left out 25.
+- Radius-best alone, seeds 985000000, 200 flown: start 83.1 ±5.6 / 56.0 ±3.9 / 45.0, left out 28; WSpeed 5 87.4 ±4.9 / 59.0 ±3.7 / 49.0, left out 26. Lost to the gun from behind 27 -> 8.
+- Both together, wins 87.0 of 446 against 90.4 of 449: +3.4 ±4.2, so likely but not proven. It was picked as the best of ten on other seeds (960000000).
+Then on hold as the radius pair's opponent.
