@@ -327,6 +327,7 @@ namespace AllTheCircles.Gens.P12
             if (_k.FoeMute > 0f) other = Vector256.ConditionalSelect(Vector256.LessThan(a, E.C(_k.FoeMute)), V.Zero, other);
             v += ours - other;
             v += E.C(_k.Lock) * Lock8(a, b) - E.C(_k.Locked) * Lock8(b, a);
+            if (c.WRoom > 0f) v -= E.C(c.WRoom) * E.Clamp01(a * E.C(2f / MathF.PI) - one) * E.Clamp01(one - b * E.C(2f / MathF.PI)) * E.Clamp01(E.C(2f) - d * E.C(2f / c.RoomAt));
             if (_k.Zone != 0f || _k.Past != 0f)
             {
                 V behind = E.Clamp01(b * E.C(2f / MathF.PI) - one), away = (d - E.C(c.ZoneAt)) * E.C(1f / c.ZoneWide);

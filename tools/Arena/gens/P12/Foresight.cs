@@ -416,6 +416,7 @@ namespace AllTheCircles.Gens.P12
                 v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c, true));
             }
             v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
+            if (c.WRoom > 0f) v -= c.WRoom * SimMath.Clamp01(a * (2f / MathF.PI) - 1f) * SimMath.Clamp01(1f - b * (2f / MathF.PI)) * SimMath.Clamp01(2f - 2f * d / c.RoomAt);
             if (_k.Zone != 0f || _k.Past != 0f)
             {
                 float behind = SimMath.Clamp01(b * (2f / MathF.PI) - 1f), away = (d - c.ZoneAt) / c.ZoneWide;
