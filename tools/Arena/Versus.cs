@@ -15,11 +15,14 @@ namespace AllTheCircles.Arena
             var r = Flier.FlyAll(bouts, terrain, threads);
             double Pair(int i) => (r[i].Score(0) + r[i + 1].Score(1)) / 2.0;
             var all = Share.Of(Enumerable.Range(0, r.Length / 2).Select(i => Pair(2 * i)));
+            var kept = Enumerable.Range(0, r.Length).Where(i => !r[i].Void).ToList();
+            if (Result.Clean && kept.Count > 0) all = Share.Of(kept.Select(i => (double)r[i].Score(i % 2)), 1);
             Console.WriteLine($"{a.Name} v {b.Name}, {size}v{size}: {all}% of {all.Fights}");
+            if (Result.Clean) Console.WriteLine($"   left out {r.Length - kept.Count} of {r.Length} (draw or a SAM kill)");
             var cells = new List<(string, Share)>();
             if (size == 1)
             {
-                IEnumerable<double> Cell(Func<Bout, bool, bool> of) => r.Select((x, i) => (x, i)).Where(t => of(bouts[t.i], t.i % 2 == 0)).Select(t => (double)t.x.Score(t.i % 2));
+                IEnumerable<double> Cell(Func<Bout, bool, bool> of) => r.Select((x, i) => (x, i)).Where(t => !t.x.Void && of(bouts[t.i], t.i % 2 == 0)).Select(t => (double)t.x.Score(t.i % 2));
                 foreach (var (name, mine, theirs) in new[] { ("rate v rate", 0, 0), ("radius v radius", 1, 1), ("rate v radius", 0, 1), ("radius v rate", 1, 0) })
                 {
                     var c = Cell((x, first) => (first ? x.J0 : x.J1) == mine && (first ? x.J1 : x.J0) == theirs).ToList();

@@ -114,6 +114,8 @@ switch (a[0])
         }
         break;
     case "style": Style.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 100, from, terrain, args.Contains("--size") ? size : 0); break; // A: the rate jet's share against the radius jet in 2v2 and 1v1, by length of fight, and the energy each spends
+    case "grad": Grad.Run(a[1], seeds > 0 ? seeds : 1000, from, csv ?? "grad.csv", terrain, threads); break; // SPEC: a slope for many numbers at once (Grad.cs, circle/slope.py)
+    case "spend": Spend.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, terrain); break; // A B: radius pair v rate pair: what missiles cost the other side in flares (Spend.cs)
     case "deaths": Deaths.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break; // A B: two rate jets (A) v two radius jets (B): how each side dies (Deaths.cs)
     case "advantage": Advantage.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: time offensive and defensive, and where the gun kills come from
     case "chasedpaths": Chased.Paths(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv, terrain); break; // the same starts: the defences flown best, as paths to draw
