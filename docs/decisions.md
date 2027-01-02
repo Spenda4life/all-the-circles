@@ -3215,14 +3215,60 @@ Protocol 83, replay version 65. The radius jet is unchanged (281).
 
 **Measured** at 13,000 ft on full burner. Rate jet, hardest Override turn: 27.7°/s at 545 kt to 25.6 at 501 kt, circle 1,902 to 1,889 ft. Radius jet: 27.7°/s at 360 kt, as before. Full pulls and held turns: unchanged in both. Override to stall: rate jet 1.47 to 1.49 s, radius jet 1.92 s as before. Out of the stall again after another 2.3 and 2.9 s, as before. Bots, 500 decided fights each with the newest trained bots, the rate jet's wins: 1v1 53 to 50, 2v2 73 to 69, within chance. They were run on these jets in another thread.
 
-## 2027-01-02: One standard picture of the jets and their balance
+## 2027-01-02: Lock by one aspect angle, in a wider cone with no aim penalty
 
-**Owner:** "a standardized way to convey each jet's setup", then "a single unified graphic"; on 2027-01-02 he marked up what is on it.
+**Owner:** "I want to make missile lock build faster from a side profile." Then: "if you're lead or lag turning you won't have the target centered in your nose cone. I don't think we should deduct for that. It should be a binary they are or are not in you're cone. The cone should be pretty large." On the angles: "35 degree cone is good"; "just be a single aspect angle measured from nose to nose"; "just make it a clean equation based on that angle"; "max lock rate at 0, and the slowest at 135".
 
-**Decision (owner).** `tools/StatSheet/sheet.py` makes `overview.png` the same way for any version:
-- **Four balance bars:** 1v1 wins, 2v2 wins, two-circle, one-circle. No goal marks. Each count is 500 decided fights; draws and fights with a SAM kill are flown again.
-- **Under them,** which bots flew and how the circle bars are scored.
-- **The jets side by side:** best sustained rate and radius, Override rate and radius, top speed, g limits, thrust to weight, weight.
-- **Each jet has its own line of bots, by letter:** Rate Gen A and Radius Gen A first. Rate 22 and Radius 21, the Hard bots in the game, are the last with shared numbers.
+**Decision (owner's rule, a trial he has yet to fly).** Each on its own F1 slider (Lock page).
+- **Cone 35° (was 20°), all or nothing.** Flown in the flight model at 13,000 ft, a radius jet on the same circle as its target holds it 7 / 19 / 28 / 40° off the nose at 1,000 / 2,000 / 2,500 / 3,000 ft at its Radius gate, and 2 / 10 / 15 / 21° at the Rate gate. The nose points 10 to 17° inside the flight path in a full pull, so these are lower than plain circle geometry says.
+- **Share = (135 − aspect) / 135**, aspect being the angle between the two noses: 0° nose to tail, 180° nose to nose. Nothing from 135°. It replaces the curve by where you sit round the target.
+- **Nose to nose the lock stops, it is not taken away (agent's call).** Out of the cone it drains as before.
 
-**Agent's calls.** The circle bars are the 1v1 figures; the 2v2 ones stay in `balance.json`. The balance is a data file, not flown by the script, since the count takes far longer than the picture. Chrome draws it, so Chrome and Pillow are needed to run it, not to build or play the game.
+| Inside 1 NM, cold target | Before, on the nose | Before, 15° off | Now, anywhere within 35° |
+| --- | --- | --- | --- |
+| 0°, nose to tail | 0.9 s | 8.0 s | 0.9 s |
+| 45° | 1.9 s | 17.7 s | 1.3 s |
+| 90°, crossing | 5.2 s | 47 s | 2.6 s |
+| 120° | 10.3 s | 94 s | 7.9 s |
+| 135° and up | 13.5 s and up | over 2 min | never |
+
+**Tried first.** 40% at the side and a flat nothing within 70° of the target's nose: the owner wanted one clean equation.
+
+**Front-quarter passes.** Two jets at 400 kt on a collision course from 8 NM: a true head-on pass gives nothing. At 120° the tone comes at 3.5 NM on a cold jet and 3.8 on the hottest; at 130° never on a cold one, 3.5 NM on the hottest; from 135° never.
+
+**The tone is not a promise of a hit.** A missile needs room to turn: no flares, 400 kt, 75 lock, one fired 30° or more off the nose inside 2,000 ft mostly flies past, as does one 20° off from straight behind.
+
+**Not measured.** The bots' fights will change: no lock comes from a head-on pass any more, and crossing and turning shots come much sooner. No bot fights were run: bot work is stopped at the owner's word. SAM missiles get their lock from `SamLock`, so none of this touches them.
+
+Protocol 86, replay version 68.
+
+## 2027-01-02: A missile swings onto its target in a launch phase
+
+**Owner:** "It'd be cool to see it launch and pull hard toward the high aspect jet", and then: "I wonder if we just make it have some initial launch / track situation so we don't have to completely redo how the missile lock works."
+
+**Decision (owner's idea, numbers by the agent, a trial he has yet to fly).** From 0.3 to 1 s after launch the motor's exhaust adds 30 g sideways, as an AIM-9X's does, and the turn costs no lock. After that nothing is changed: 35 g at most, the fins, the lock drain and the flares. Both numbers are on the F1 Missile page. In the picture the missile's nose leads its path in a turn.
+
+- **It aims at the meeting point in that phase.** The plain law steers by how fast it closes; fired at a crossing jet off the nose it closes slowly at first and barely turned (18° in the first second, 53° now).
+- **Flares work from the first moment**, or a close shot could not be beaten.
+- **1 s, not longer.** At 1.5 s and more an Override break at launch no longer saves a jet that was fired at from ahead (15 of 24 hit, for 5 at 1 s, aspect 135°), and turning saves almost nobody.
+
+**Measured** at 13,000 to 18,000 ft, full lock behind, 100 crossing, 45 from ahead, no flares, both jets:
+
+| Hits | Before | Now |
+| --- | --- | --- |
+| From behind, jet already in a steady full pull | 0 of 10 | 7 of 10 |
+| From behind, Override break at launch | 7 of 10 | 8 of 10 |
+| Crossing, flying straight | 18 of 40 | 30 of 40 |
+| Crossing, full pull at launch | 9 of 40 | 30 of 40 |
+| Crossing, Override break at launch | 6 of 40 | 23 of 40 |
+| Aspect 135°, Override break at launch | 0 of 24 | 5 of 24 |
+| Nose to nose, flying straight | 12 of 24 | 24 of 24 |
+| Nose to nose, Override break at launch | 5 of 24 | 8 of 24 |
+
+Crossing shots were at 1,500 to 6,000 ft and 0, 15 and 30° off the nose each way. From 1,500 ft it always flies past: it is too close to come round in time. Flares, best timed: 24 in a full pull beat every shot tried, as before, and 60 flying straight beat all from behind, 83% crossing and 87% nose to nose, as before; but on a crossing shot the time in which to start them fell from 5.6 to 2.4 s with the full pull, and from 3.8 to 1.4 s flying straight.
+
+**Tried first.** Steering with the exhaust for the whole burn and a 60 g limit: the owner's short phase does as much and leaves the lock rules alone.
+
+**Not measured here.** Fights. Nose to nose no lock builds any more, but one built earlier is kept, so a head-on shot is possible and stronger against a jet that flies straight on.
+
+Protocol 91, replay version 71.
