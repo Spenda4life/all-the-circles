@@ -1,0 +1,9 @@
+using System;using System.Numerics;using AllTheCircles.Sim;
+// nearest launch range at which a missile still has a live fuse when it reaches a jet flying straight at constant speed
+static class P{ static void Main(){ const float kt=1.943844f,ft=3.28084f; var d=WeaponDefs.Missile;
+ foreach(var arm in new[]{.6f,1.5f,1.75f,2f}) foreach(var (who,vs,vt) in new[]{("rate shooter 315 kt v target 160 kt",315f,160f),("radius shooter 155 kt v target 260 kt",155f,260f),("both 400 kt",400f,400f)})
+ foreach(var (n,ang) in new[]{("running away",0f),("45 across",45f),("crossing",90f)}){ string o=""; bool last=false; for(float f=100;f<=4000;f+=50){ bool h=Hit(d,arm,f/ft,vs/kt,vt/kt,ang); if(h!=last){ o+=h?$" {f:0}":$"-{f-50:0}"; last=h; } }
+  Console.WriteLine($"fuse {arm}: {who}, {n}: hits at (ft){o}{(last?"+":"")}"); } }
+ static bool Hit(MissileDef d,float arm,float r,float vs,float vt,float ang){ var tp=new Vector3(0,3000,r); var tv=new Vector3(MathF.Sin(ang*MathF.PI/180),0,MathF.Cos(ang*MathF.PI/180))*vt; var p=new Vector3(0,3000,0); var v=new Vector3(0,0,vs); float m=d.LaunchMass,age=0;
+  while(age<12){ var q=p; var tq=tp; MissileFlight.Step(d,ref p,ref v,ref m,age,MissileFlight.Guidance(d,age,p,v,tp,tv),SimConfig.Dt); tp+=tv*SimConfig.Dt; age+=SimConfig.Dt; if(SimMath.ClosestApproach(q,p,tq,tp)<=d.FuseRadius) { if(age>=arm) return true; } }
+  return false; } }

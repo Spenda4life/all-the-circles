@@ -121,6 +121,7 @@ namespace AllTheCircles.Sim
                     if (m.Alive && m.Team == a.Team) a.KnownContacts.UnionWith(m.OwnContacts);
             }
             foreach (var a in all) if (a.Alive) MergeTight(w, all, a); // after every jet has its team's whole picture
+            if (TrialRule.Paired) foreach (var a in all) foreach (var b in all) if (a.Alive && b.Alive && a.Team != b.Team && TrialRule.Apart(w, a, b)) { a.OwnContacts.Remove(b.Id); a.KnownContacts.Remove(b.Id); }
 
             // Radar warning: each jet hears, for itself only, the direction of every enemy radar that has it in its cone.
             foreach (var a in all)
