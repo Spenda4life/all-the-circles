@@ -33,3 +33,9 @@ Start files: `circle/start.txt` (both jets' best untrained), `circle/start-xr.tx
 - One Ahead or Tail number alone switches the Fast set off there: give them a full copy of the Fast numbers first. Keep RX.ThreatFar at 0.
 - `style` and `deaths` are fixed since: until then `style` flew every fight twice (errors 1.4 times as wide) and `deaths` mixed the sides in half the fights.
 - With the burner on a gate no longer eases it: low and fast a full pull can't slow the jet (1,000 ft: rate jet from about 480 kt, radius jet from 385 kt). `GateCool` (off at 0) takes the burner off on a full pull faster than this times the gate's speed; the look ahead knows it. Try it on every set.
+
+## Method since 2027-01-02 (Michael: iterate faster, fewer sims, real radius fighter BFM, leave out draws and SAM endings)
+- One idea at a time, 60 to 100 fights, a few minutes. Drop what shows nothing. Count only the strong ones on 300 fresh fights.
+- `ARENA_CLEAN=1` (scan.sh sets it): fights that end in a draw or in which a SAM site kills a jet are left out of wins, and of the training score in `tune`; every `vs` and every training round prints how many. A rise there is a warning that a bot stalls. Other tools (`style`, `deaths`, `grad`) don't leave them out.
+- No gun changes, no game changes: today's game.
+- Counted that way v R22, 200 (1v1) and 100 (2v2) fights: start.txt 20 and 16 wins of 100, left out 22% and 4%; radius-best.txt 49 and 21, left out 39% and 14%.
