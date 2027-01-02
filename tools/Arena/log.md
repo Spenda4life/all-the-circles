@@ -770,3 +770,17 @@ Same bots, seeds and rules as the recount above, `MATCH_TODAY=0.9.3`. Holding th
 - 1v1 49.8 ±4.4 wins (was 52.8), two-circle 68 ±2 (67), one-circle 18 ±2 (22); 97 replaced (18 draws, 79 SAM; was 31). Median fight 307 s, was 243.
 - 2v2 69.4 ±4.0 wins (was 72.6), two-circle 55 ±2 (60), one-circle 43 ±2 (44); 166 replaced, all SAM (was 149).
 The wins moved within the error; the 2v2 two-circle drop is larger than its stated error. Bots were not trained on these jets.
+
+## The drag: first real 2v2 gain for the radius pair (2027-01-02, 09:40 UTC, branch rate-pair-tactics)
+
+`circle/night/radius-pair-drag.txt` = radius-t3 + `OwnHighVRate=500 OwnTrailVRate=2000 OwnCommit=6000 TXR.DragFor=15 TXR.LockBar=4 TXR.LockOwn=1`. The pair comes in low, the second jet 2 km behind; the first flies straight on for 15 s after the pass (over sooner once nobody chases it), the second shoots who turned after it.
+
+| foe | radius-t3 | drag | fights each |
+|---|---|---|---|
+| rate-g1 | 14.1 | 41.4 | 220, fresh seeds |
+| rate-t3 | 20.7 | 29.3 | 140 |
+| rate-pair-lt (lead and trail) | 10.0 | 56.4 | 140 |
+
+Nothing left out. Distance between the two matters: 1.5 km 25, 2 km 41, 2.5 km 31, 3 km 32. Without the drag at 2 km 30. Bait for 5 to 8 s is too short; climbing, diving, burner off: no better.
+
+No gain: keeping missiles for the last duel (LastKeep, ShotRest, 22 ways). The last radius jet starts that duel with 0.5 missiles against 3.4, but loses as often with 2: the second rate jet is already behind it (tool `after`: what follows a 2v2's first kill).

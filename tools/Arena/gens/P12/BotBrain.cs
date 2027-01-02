@@ -98,7 +98,7 @@ namespace AllTheCircles.Gens.P12
         // Pilot quality: how hard they pull, how steady they aim, how quickly they see a missile.
         private readonly float _skill;
         private float Skill => Level.Skill ?? _skill;
-        private float _passAt = -100f, _passSide = 1f; // the last way in to a head-on pass, and the side it went
+        private float _passAt = -100f, _passSide = 1f, _passTurn; // the last way in to a head-on pass, and the side it went
         private float _wideAt = -100f;                // when the enemy was last seen going wide of a head-on pass
 
         /// <summary>Whether the pass is one to come in wide on: the enemy's nose near us, or with PassMin only once it holds that nose off us itself.</summary>
@@ -908,12 +908,13 @@ namespace AllTheCircles.Gens.P12
                 if (Cfg.Now.PassSpeed > 0f) { speed = best * Cfg.Now.PassSpeed; burner = me.Speed < speed; }
                 maxG = me.Body.Fbw.MaxG;
                 Vector3 side = SimMath.SafeNormalize(Vector3.Cross(Vector3.UnitY, dir), me.Right);
+                if (Cfg.Now.PassVary > 0f && w.Time - _passAt > 5f) _passTurn = _rng.Range(-Cfg.Now.PassVary, Cfg.Now.PassVary); // another angle each pass
                 if (w.Time - _passAt > 5f) _passSide = Vector3.Dot(me.Velocity - target.Velocity, side) >= 0f ? 1f : -1f; // the side it is drifting to already
                 if (Cfg.Now.PassOut != 0f && w.Time - _passAt > 5f && _team && OtherEnemy(w, me, target) is Aircraft second)
                     _passSide = (Vector3.Dot(second.Position - target.Position, side) >= 0f ? -1f : 1f) * MathF.Sign(Cfg.Now.PassOut);
                 _passAt = w.Time;
                 Vector3 off = SimMath.SafeNormalize(side * _passSide + Vector3.UnitY * Cfg.Now.PassUp, side);
-                float a = Cfg.Now.PassAngle * SimMath.Deg2Rad;
+                float a = (Cfg.Now.PassAngle + _passTurn) * SimMath.Deg2Rad;
                 return SimMath.SafeNormalize(dir * MathF.Cos(a) + off * MathF.Sin(a), dir);
             }
             if (Cfg.Now.GunsDPlan > 0f && GunsDefence(w, me, target, d, dir, lead, out Vector3 slip)) { maxG = me.Body.Fbw.MaxG; speed = best; burner = me.Speed < best * 0.8f; return slip; }
