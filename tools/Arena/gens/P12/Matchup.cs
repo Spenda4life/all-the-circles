@@ -28,6 +28,14 @@ namespace AllTheCircles.Gens.P12
             Rate = rate; Tight = tight; Turn = turn; Speed = speed; Slash = slash; Ripple = ripple;
         }
 
+        // MATCH_TODAY=1: judge each jet by the game's own numbers, whatever TRIAL made of it. Its edges are trained on those, and a small step over one
+        // (BotSlashEdge) turns on hit-and-run and a head-on missile: a jump in how it fights that is no part of what the change is worth.
+        private static readonly AllTheCircles.Sim.Flight.FlightBody[] Own = Environment.GetEnvironmentVariable("MATCH_TODAY") == "1" ? new[]
+        {
+            new AllTheCircles.Sim.Flight.FlightBody { Frame = AllTheCircles.Sim.Flight.JetAero.RateJet(), Fbw = AllTheCircles.Sim.Flight.JetAero.RateJetComputer() }, new AllTheCircles.Sim.Flight.FlightBody { Frame = AllTheCircles.Sim.Flight.JetAero.RadiusJet(), Fbw = AllTheCircles.Sim.Flight.JetAero.RadiusJetComputer() },
+        } : null;
+        private static AllTheCircles.Sim.Flight.FlightBody Read(Aircraft a) => Own == null ? a.Body : Own[a.Def.Type == AircraftType.RadiusJet ? 1 : 0];
+
         public static readonly Matchup Even = new Matchup(1f, 1f, false, false);
 
         public static Matchup Of(Aircraft me, Aircraft them)
@@ -48,7 +56,7 @@ namespace AllTheCircles.Gens.P12
         /// </summary>
         public static float TurnLoading(Aircraft a)
         {
-            var b = a.Body;
+            var b = Read(a);
             return b.Frame.EmptyMass * b.Fbw.MaxG / Math.Max(b.Frame.WingArea * b.LiftCoefficient(b.WorkAlpha), 0.01f);
         }
 
@@ -58,7 +66,7 @@ namespace AllTheCircles.Gens.P12
         /// </summary>
         public static float BestRate(Aircraft a)
         {
-            float n = a.Body.Fbw.MaxG;
+            float n = Read(a).Fbw.MaxG;
             return MathF.Sqrt(Math.Max(n * n - 1f, 0f)) / MathF.Sqrt(Math.Max(TurnLoading(a), 0.01f));
         }
 
@@ -68,7 +76,7 @@ namespace AllTheCircles.Gens.P12
         /// </summary>
         public static float SpeedFactor(Aircraft a)
         {
-            var f = a.Body.Frame;
+            var f = Read(a).Frame;
             return f.BurnerThrust / Math.Max(f.WingArea * (f.CD0 + f.WaveDrag), 0.01f);
         }
     }
