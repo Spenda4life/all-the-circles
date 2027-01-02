@@ -23,3 +23,10 @@ TRX-b1 (trx-b1.spec: Tail, Ahead, TailPick and Cash numbers, 57 min, ARENA_GAIN 
 One number at a time on start.txt, 160 fights each, seeds 960000000, four radius pairs (start there 86.9 ±5.2 / 56.5 ±3.7 / 39.2):
 OwnSpeedRate 285 89.4 / 50.6 / 37.8; 380 88.8 / 55.3 / 40.1; OwnHighRate 2000 88.1 / 53.9 / 34.6; TRX.WCircle 1 87.5 / 44.4 / 30.1, 3 86.2 / 38.5 / 32.8; TRX.SpeedWant 1.0 84.4 / 49.2 / 37.8, 1.45 91.9 / 50.6 / 37.7; TRX.WSpeed 5 93.8 ±3.8 / 54.1 / 40.1; TRX.TeamSort 4 88.2 / 50.8 / 38.3; TRX.MergeWant 1 87.5 / 58.1 / 38.7.
 Nothing proven (best of ten, seen once); wanting two circles (WCircle) gives more of them and a smaller share of each.
+
+## Draws and SAM endings left out (ARENA_CLEAN=1), 2027-01-02's new rule, code of ce2359d
+Rate-best-2v2 = start.txt + TRX.WSpeed 5. Wins / two-circle / one-circle, same fresh seeds.
+- Six radius pairs (radius-best, foe-low, R22, G20, G17, G15), seeds 980000000, 300 flown: start 89.4 ±3.6 / 55.0 ±2.9 / 41.6, left out 26; WSpeed 5 92.4 ±3.1 / 57.7 ±2.9 / 42.1, left out 25.
+- Radius-best alone, seeds 985000000, 200 flown: start 83.1 ±5.6 / 56.0 ±3.9 / 45.0, left out 28; WSpeed 5 87.4 ±4.9 / 59.0 ±3.7 / 49.0, left out 26. Lost to the gun from behind 27 -> 8.
+- Both together, wins 87.0 of 446 against 90.4 of 449: +3.4 ±4.2, so likely but not proven. It was picked as the best of ten on other seeds (960000000).
+Then on hold as the radius pair's opponent.
