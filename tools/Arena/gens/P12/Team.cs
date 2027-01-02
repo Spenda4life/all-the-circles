@@ -464,6 +464,7 @@ namespace AllTheCircles.Gens.P12
                 Vector3 dir = to / d, mine = me.Nose, theirs = o.Nose;
                 float a = Quick.Acos(Vector3.Dot(mine, dir)), b = Quick.Acos(-Vector3.Dot(theirs, dir));
                 v -= c.TeamWary * _k.Angle * (1f - b / MathF.PI) / (1f + d / c.PlanNear);
+                if (c.TeamShotAt > 0f) v -= c.TeamShotAt * ShotKills(o, me, b, d);
                 if (c.TeamShot > 0f) v -= c.TeamShot * _k.Threat * SimMath.Clamp01(1.5f - 1.5f * d / c.TeamShotFar) * SimMath.Clamp01(1.5f - b / 0.4f) * NoseShare(mine, theirs);
                 if (d < 1500f) v += c.TeamPrey * _k.Gun * Gun(me, o, mine, d, c) - c.TeamGunned * _k.Threat * Gun(o, me, theirs, d, c);
                 if (c.LockNow > 0f) v += (c.TeamPrey * _k.Lock * LockSoft(a) - 0.2f * c.TeamLocked * _k.Threat * LockSoft(b)) * NoseShare(mine, theirs);

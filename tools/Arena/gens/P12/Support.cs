@@ -24,6 +24,9 @@ namespace AllTheCircles.Gens.P12
         public float OpenRange = 4000f, OpenNose = 180f; // m; deg: its nose no farther off us than this
         // At the pass: of two enemies one behind the other by PassGap m or more, the one in front is worth this much (below 1: both of us on it, above 1: both on the one behind), until PassFor s after the first is inside 1,500 m of any of us. Above the sharing out.
         public float PassLead = 1f, PassGap = 1200f, PassFor = 15f;
+        // In the look ahead: what a missile now would do. It starts with its shooter's speed, so a fast jet near a slow one kills (the shotat drill, 2027-01-02: shooter 220 and target 130 m/s, 19 of 100; the other way
+        // round 7). WShotAt: the one we fight shooting at us; TeamShotAt: the others at us; WShoot: us at it.
+        public float WShotAt = 0f, TeamShotAt = 0f, WShoot = 0f;
         // Fighting wing: the one of us with the higher number keeps WingBack m behind and WingOut m beside the other until an enemy is inside WingFree m of it, or has its nose on either of us. 0: never
         public float WingBack = 0f, WingOut = 300f, WingFree = 2500f;
     }
@@ -166,5 +169,15 @@ namespace AllTheCircles.Gens.P12
             way = SimMath.SafeNormalize(at + m.Velocity * 3f, f); speed = Math.Max(m.Speed + Vector3.Dot(at, f) * 0.15f, me.BestTurnSpeed * 0.8f);
             return true;
         }
+    }
+}
+
+namespace AllTheCircles.Gens.P12
+{
+    public sealed partial class Foresight
+    {
+        /// <summary>0 to 1: how deadly a missile from one jet at the other would be now: in the cone and with an aspect that builds lock, near, and the faster the shooter is than its target.</summary>
+        private static float ShotKills(in Ghost by, in Ghost at, float off, float d) =>
+            LockSoft(off) * NoseShare(by.Nose, at.Nose) * SimMath.Clamp01(2f - d / 700f) * SimMath.Clamp01(0.5f + (by.Speed - at.Speed) / 150f);
     }
 }
