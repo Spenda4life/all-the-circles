@@ -189,22 +189,22 @@ namespace AllTheCircles.Tests
             var pilot = new PlayerPilot();
             var me = T.Jet(w, 0, new Vector3(0, 5000, 0), SimMath.Forward, 230f, pilot);
             var astern = T.Jet(w, 1, new Vector3(-150, 5000, 2500), SimMath.Forward, 230f, new FixedPilot());
-            var headOn = T.Jet(w, 1, new Vector3(150, 5000, 2500), -SimMath.Forward, 230f, new FixedPilot());
+            var beam = T.Jet(w, 1, new Vector3(150, 5000, 2500), SimMath.Right, 230f, new FixedPilot());
             foreach (var a in w.Aircraft) a.Frozen = true;
             T.Run(w, 1f);
             Assert.That(me.LockTargetId, Is.EqualTo(-1), "nothing designated, nothing locked");
             Assert.That(me.Built, Is.Empty);
             Assert.That(w.ShotBlocker(me), Is.EqualTo("NO LOCK"));
 
-            pilot.DesignatedId = headOn.Id;
-            T.Run(w, 2f);
-            Assert.That(me.LockTargetId, Is.EqualTo(headOn.Id), "the pick, from ahead too");
-            Assert.That(me.Built.Keys, Is.EqualTo(new[] { headOn.Id }), "nothing on the other, though it shows its tail");
+            pilot.DesignatedId = beam.Id;
+            T.Run(w, 0.5f);
+            Assert.That(me.LockTargetId, Is.EqualTo(beam.Id), "the pick, from its side too");
+            Assert.That(me.Built.Keys, Is.EqualTo(new[] { beam.Id }), "nothing on the other, though it shows its tail");
 
             pilot.DesignatedId = astern.Id;
             T.Run(w, 1.6f); // the tone: no missile leaves without it
             Assert.That(me.LockTargetId, Is.EqualTo(astern.Id));
-            Assert.That(me.Built.ContainsKey(headOn.Id), Is.False, "the old pick's drained");
+            Assert.That(me.Built.ContainsKey(beam.Id), Is.False, "the old pick's drained");
             pilot.FireMissilePressed = true;
             T.Run(w, SimConfig.Dt);
             Assert.That(w.Missiles.Single().TargetId, Is.EqualTo(astern.Id), "and the missile goes to the pick");
