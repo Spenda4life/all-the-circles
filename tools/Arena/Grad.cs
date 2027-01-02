@@ -47,6 +47,7 @@ namespace AllTheCircles.Arena
                 while (moved.Count < bouts.Count) moved.Add(u);
             }
             var r = Flier.FlyAll(bouts, terrain, threads);
+            bool gain = Result.GainWorth > 0f; // ARENA_GAIN: two-circle gains stand in the gun hits' place, and slope.py reads them so
             using var o = new StreamWriter(csv);
             string F(double v) => v.ToString("0.#####", CultureInfo.InvariantCulture);
             o.WriteLine("foe,win,left,hits,theirs,crash,sam,time," + string.Join(",", axes.Select(x => x.Name)));
@@ -54,7 +55,7 @@ namespace AllTheCircles.Arena
             for (int i = 0; i < r.Length; i++)
             {
                 int me = i % 2;
-                o.WriteLine($"{i / 2 % foes.Count},{(!r[i].Counts ? "nan" : r[i].Winner == me ? "1" : "0")},{F((r[i].Left[me] - r[i].Left[1 - me]) / (double)size)},{r[i].Hits[me]},{r[i].Hits[1 - me]},{r[i].Crashes[me] + r[i].OwnMidAirs[me]},{r[i].Sams[1 - me] - r[i].Sams[me]},{F(r[i].Time)}," + string.Join(",", moved[i].Select(F)));
+                o.WriteLine($"{i / 2 % foes.Count},{(!r[i].Counts ? "nan" : r[i].Winner == me ? "1" : "0")},{F((r[i].Left[me] - r[i].Left[1 - me]) / (double)size)},{(gain ? r[i].TwoCircle : r[i].Hits)[me]},{(gain ? r[i].TwoCircle : r[i].Hits)[1 - me]},{r[i].Crashes[me] + r[i].OwnMidAirs[me]},{r[i].Sams[1 - me] - r[i].Sams[me]},{F(r[i].Time)}," + string.Join(",", moved[i].Select(F)));
             }
         }
     }
