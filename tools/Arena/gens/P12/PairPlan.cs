@@ -26,9 +26,13 @@ namespace AllTheCircles.Gens.P12
         // The weave (Thach): an enemy within WeaveFar m behind one of us, and the two turn hard at each other: its chaser flies into the other's nose. 0: never
         public float WeaveFar = 0f, WeaveMate = 5000f, WeaveMin = 500f; // m: the teammate no farther and no nearer than this
         public float WeaveLast = 8f;      // s
+        public float PassToTime = 0f;     // s: the wide pass (BotBrain.cs) ends this long before the pass at the speed it closes, not at PassTo m; 0: at PassTo
+        public float PassOut = 0f;        // the side of the wide pass in teams: 1: the one away from the nearest other enemy, -1: toward it, 0: the one it drifts to
         // Shoot and leave: for LeaveFor s after our missile at it, while it defends: out of the turn on dry power, LeaveOut of the way straight from it. Not with our gun near, or its nose within LeaveNose deg.
         public float LeaveFor = 0f, LeaveOut = 0.5f, LeaveNose = 60f;
         public float TeamGap = 0f;        // s: no missile at one a teammate's went at less than this ago (a burst of flares serves for all that come together)
+        public float LastKeep = 0f, LastLock = 300f; // the last this many missiles are kept while two enemies fly, unless the lock is this much
+        public float ShotRest = 0f;       // s between any two of this jet's own missiles, whoever they are for
         public float TeamGuard = 1f;      // in who to go for: of one with its nose on a teammate that is out of flares, less with more left
     }
 
@@ -39,6 +43,14 @@ namespace AllTheCircles.Gens.P12
             Aircraft best = null; float near = float.MaxValue;
             foreach (var a in w.Aircraft)
                 if (a.Alive && a.Team == me.Team && a != me && Vector3.Distance(a.Position, me.Position) is float d && d < near) { near = d; best = a; }
+            return best;
+        }
+
+        private Aircraft OtherEnemy(World w, Aircraft me, Aircraft target)
+        {
+            Aircraft best = null; float near = float.MaxValue;
+            foreach (var id in me.KnownContacts)
+                if (See(w, id) is Aircraft e && e.Alive && e != target && e.Id != target.Id && Vector3.Distance(e.Position, me.Position) is float d && d < near) { near = d; best = e; }
             return best;
         }
 
@@ -129,8 +141,18 @@ namespace AllTheCircles.Gens.P12
             return false;
         }
 
-        private static bool MateJustShot(World w, Aircraft me, Aircraft t)
+        /// <summary>The last LastKeep missiles stay on the wings while two enemies still fly (without them the last duel was lost 107 of 119), unless the lock is LastLock; and ShotRest s go by between any two of ours.</summary>
+        private bool HeldBack(World w, Aircraft me)
         {
+            var c = Cfg.Now; if (c.ShotRest > 0f && _lastShot > 0f && w.Time - _lastShot < c.ShotRest) return true;
+            if (!_team || c.LastKeep <= 0f || me.Missiles > c.LastKeep || me.Lock >= c.LastLock) return false;
+            int foes = 0; foreach (var a in w.Aircraft) if (a.Alive && a.Team != me.Team) foes++;
+            return foes > 1;
+        }
+
+        private bool MateJustShot(World w, Aircraft me, Aircraft t)
+        {
+            if (HeldBack(w, me)) return true;
             if (Cfg.Now.TeamGap > 0f) foreach (var m in w.Missiles) if (m.Alive && m.Team == me.Team && m.ShooterId != me.Id && m.Age < Cfg.Now.TeamGap && m.Homing(t.Id)) return true;
             return false;
         }

@@ -1,0 +1,194 @@
+gen P12
+start tools/Arena/circle/night/rx-6.txt
+against P12@tools/Arena/circle/night/radius-64.txt P12@tools/Arena/circle/night/radius-1v1-3b.txt
+jets R
+size 1
+step 0.12
+x RX.Ahead.CashAngle 2.50492 22.5443 log
+x RX.Ahead.CashFloor 0.0102137 0.091923 log
+x RX.Ahead.CashRange 356.927 3212.34 log
+x RX.Ahead.CloseTime 0.922343 8.30109 log
+x RX.Ahead.DarkMost 0.08779 0.79011 log
+x RX.Ahead.GunClose 1.74059 15.6653 log
+x RX.Ahead.GunFade 203.938 1835.44 log
+x RX.Ahead.GunFar 295.014 2655.12 log
+x RX.Ahead.GunWide 3.3139 29.8251 log
+x RX.Ahead.PlanAhead 1.3957 12.5613 log
+x RX.Ahead.PlanBrake 0.400503 3.60453 log
+x RX.Ahead.PlanFade 1.57308 14.1577 log
+x RX.Ahead.PlanTrail 0.0645793 0.581214 log
+x RX.Ahead.PlanWary 0.245559 2.21003 log
+x RX.Ahead.SpeedWant 0.401237 3.61113 log
+x RX.Ahead.WAngle 1.53984 13.8586 log
+x RX.Ahead.WCircle -1.26083 0
+x RX.Ahead.WEnergy 2.22217 19.9996 log
+x RX.Ahead.WGun 3.72073 33.4866 log
+x RX.Ahead.WLock 1.6892 15.2028 log
+x RX.Ahead.WLocked 0.565683 5.09115 log
+x RX.Ahead.WPast 0.0976187 0.878568 log
+x RX.Ahead.WSpeed 0.216334 1.94701 log
+x RX.Ahead.WStay -0.568905 0.431095
+x RX.Ahead.WThreat 16.9389 152.45 log
+x RX.Ahead.WZone 0.843497 7.59147 log
+x RX.Ahead.ZoneAt 167.646 1508.81 log
+x RX.Ahead.ZoneWide 137.691 1239.22 log
+x RX.AheadAt 0.0853587 0.768228 log
+x RX.AheadRange 232.26 2090.34 log
+x RX.BotAimAhead 0.237536 2.13782 log
+x RX.BotBreakTime 1.00774 9.06966 log
+x RX.BotCircleHold 15.3749 138.374 log
+x RX.BotCircleSwitchNose 40.7397 366.657 log
+x RX.BotPatience 18.7543 168.788 log
+x RX.BotRateArrive 0.222638 2.00374 log
+x RX.BotRateEase 0.247176 2.22458 log
+x RX.BotRateZoom 0.267069 2.40362 log
+x RX.BotShotCone 10.6596 95.9364 log
+x RX.BotShotSlow 0.0721533 0.64938 log
+x RX.BotShotSlowCone 13.7586 123.827 log
+x RX.BurnAt 0.220514 1.98463 log
+x RX.BurnBelow 0.46573 4.19157 log
+x RX.CashAngle 1.4371 12.9339 log
+x RX.CashRange 193.726 1743.54 log
+x RX.CloseSlow 0.238376 2.14538 log
+x RX.CloseTime 0.653697 5.88327 log
+x RX.DarkMost 0.114579 1.03121 log
+x RX.DeepCone 0.32482 2.92338 log
+x RX.DeepFloor 0.188639 1.69775 log
+x RX.DefAngle 0.61912 5.57208 log
+x RX.DefAt 0.100475 0.904272 log
+x RX.DefEnergy 0.225852 2.03267 log
+x RX.DefGun 0.126608 1.13947 log
+x RX.DefRange 0.300781 2.70703 log
+x RX.DefSpeed 1.64023 14.7621 log
+x RX.DefThreat 1.01341 9.12069 log
+x RX.DodgeEarly 0.0347343 0.312609 log
+x RX.GunClose 1.50314 13.5283 log
+x RX.GunFade 132.561 1193.05 log
+x RX.GunFar 147.948 1331.54 log
+x RX.GunWide 4.81837 43.3653 log
+x RX.LagTime 0.62553 5.62977 log
+x RX.Level.GunCone 1.0252 9.22683 log
+x RX.Level.PressOn 7.09063 63.8157 log
+x RX.ManShot 11.119 100.071 log
+x RX.MergeAfter 7.8827 70.9443 log
+x RX.MergeAhead 6.09067 54.816 log
+x RX.MergeAngle 14.8289 133.46 log
+x RX.MergeBehind 15.9885 143.897 log
+x RX.MergeChase 0.78828 7.09452 log
+x RX.MergeEdge 10.8696 97.8267 log
+x RX.MergeEnergy 0.44717 4.02453 log
+x RX.MergeFrom 1872.21 16849.9 log
+x RX.MergeGun 0.104841 0.943569 log
+x RX.MergeLead 0.69088 6.21792 log
+x RX.MergeNear 342.17 3079.53 log
+x RX.MergeOnto 24.9626 224.663 log
+x RX.MergeRange 2491.53 22423.8 log
+x RX.MergeSoft 0.109225 0.983025 log
+x RX.MergeSpeed 0.264578 2.3812 log
+x RX.MergeThreat 4.85 43.65 log
+x RX.MergeWant 0.459327 4.13394 log
+x RX.MergeWary 0.105926 0.953337 log
+x RX.OffAngle 0.55 4.95 log
+x RX.OffAt 0.151715 1.36544 log
+x RX.OffEnergy 0.0934817 0.841335 log
+x RX.OffGun 0.210654 1.89589 log
+x RX.OffRange 0.374457 3.37011 log
+x RX.OffSpeed 0.784393 7.05954 log
+x RX.OffThreat 0.245721 2.21149 log
+x RX.OverRoom 32.8558 295.702 log
+x RX.PlanAhead 2.61394 23.5255 log
+x RX.PlanBrake 0.370007 3.33006 log
+x RX.PlanDeep 5.72757 51.5481 log
+x RX.PlanEdge -3.72876 0
+x RX.PlanFade 1.6544 14.8896 log
+x RX.PlanFast 0.122708 1.10437 log
+x RX.PlanFirst 0.90609 8.15481 log
+x RX.PlanKeep 0.00143647 0.0129282 log
+x RX.PlanNear 591.04 5319.36 log
+x RX.PlanRange 1935.5 17419.5 log
+x RX.PlanReserve 143.342 1290.08 log
+x RX.PlanShot 7.91087 71.1978 log
+x RX.PlanWary 0.224375 2.01938 log
+x RX.PullDef 0.197918 1.78126 log
+x RX.PullEven 0.319676 2.87708 log
+x RX.PullOff 0.320531 2.88478 log
+x RX.PursueDef -1.31427 0.685732
+x RX.PursueEven -1.15174 0.848259
+x RX.PursueOff -0.880267 1.11973
+x RX.Rate.AlertLock 24.4058 219.652 log
+x RX.Rate.BreakNose -0.707221 1.29278
+x RX.Rate.BreakRange 1262.64 11363.7 log
+x RX.Rate.BreakSpeed 0.326933 2.9424 log
+x RX.Rate.BreakTime 2.52887 22.7599 log
+x RX.Rate.BreakUp -0.338322 1.66168
+x RX.Rate.ColdCone 1.55975 14.0377 log
+x RX.Rate.ColdLock 60.032 540.288 log
+x RX.Rate.ColdRange 448.233 4034.1 log
+x RX.Rate.DefendTime 0.719263 6.47337 log
+x RX.Rate.DrawNose 4.72763 42.5487 log
+x RX.Rate.FightOn 0.170045 1.5304 log
+x RX.Rate.FireAspect 37.631 338.679 log
+x RX.Rate.FireFar 2002.14 18019.3 log
+x RX.Rate.FireLock 9.16473 82.4826 log
+x RX.Rate.FlareFirst 0.537143 4.83429 log
+x RX.Rate.FlareHold 2691.15 24220.4 log
+x RX.Rate.FlareMargin 1.04821 9.43386 log
+x RX.Rate.LateNose 0.389693 3.50724 log
+x RX.Rate.LateTime 0.44921 4.04289 log
+x RX.Rate.LooseAfter 195.284 1757.55 log
+x RX.Rate.PointBlank 241.052 2169.47 log
+x RX.Rate.PointLock 3.9236 35.3124 log
+x RX.Rate.PreKeep 1.2747 11.4723 log
+x RX.Rate.PreLock 61.711 555.399 log
+x RX.Rate.PreRange 223.326 2009.93 log
+x RX.Rate.SnapCone 0.75509 6.79581 log
+x RX.Rate.SureReact 0.232743 2.09468 log
+x RX.Rate.SureShare 0.23299 2.09691 log
+x RX.RollGain 0.459483 4.13535 log
+x RX.RoomTime 2.31204 20.8084 log
+x RX.ShotAhead 0.120385 1.08347 log
+x RX.ShotBank 0.395947 3.56352 log
+x RX.ShotBankTime 0.185623 1.67061 log
+x RX.ShotGain 1.08123 9.73104 log
+x RX.ShotRange 545.883 4912.95 log
+x RX.ShotRoll 0.758227 6.82404 log
+x RX.ShotRollFrom 0.53474 4.81266 log
+x RX.ShotRollFull 1.04392 9.39528 log
+x RX.SlowClimbShare 0.127564 1.14808 log
+x RX.SlowLevelShare 0.121945 1.09751 log
+x RX.SlowSink 0.121879 1.09691 log
+x RX.SlowUnloadAlpha 0.12354 1.11186 log
+x RX.SlowUnloadShare 0.111935 1.00741 log
+x RX.SnapRange 143.723 1293.51 log
+x RX.SpeedDef 0.24304 2.18736 log
+x RX.SpeedEven 0.4683 4.2147 log
+x RX.SpeedOff 0.457783 4.12005 log
+x RX.SpeedWant 0.189868 1.70881 log
+x RX.TurnGain 0.692273 6.23046 log
+x RX.UnloadBelow 0.126844 1.14159 log
+x RX.UnloadNose 35.2913 317.622 log
+x RX.UpDef -1.2612 0.738803
+x RX.UpEven -1.33571 0.664289
+x RX.UpFastDef -1.20507 0.794935
+x RX.UpFastEven -0.185968 1.81403
+x RX.UpFastOff -0.68983 1.31017
+x RX.UpOff -1.1463 0.853697
+x RX.WAngle 8.13733 73.236 log
+x RX.WCircle -0.044449 0.955551
+x RX.WEnergy 1.91353 17.2218 log
+x RX.WGun 3.39233 30.531 log
+x RX.WLock 0.76909 6.92181 log
+x RX.WLocked 0.601137 5.41023 log
+x RX.WRange -0.46315 0.53685
+x RX.WSpeed 0.549237 4.94313 log
+x RX.WStay -0.216109 0.783891
+x RX.WThreat 6.58197 59.2377 log
+x RX.WZone 0.90656 8.15904 log
+x RX.YoYo 0.249599 2.24639 log
+x RX.ZoneAt 220.753 1986.77 log
+x RX.ZoneWide 219.432 1974.88 log
+x RX.HotRange 626.273 5636.46 log
+x RX.HotSpeed 0.48856 4.39704 log
+x RX.FireTime 0.790177 7.11159 log
+x RX.WBar 10.6702 96.0321 log
+x RX.WBarred 12.5974 113.376 log
