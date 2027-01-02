@@ -58,7 +58,7 @@ static class Program
 
     private static object Turn(float v, float rate, float g) => new { kt = v * Kt, rate = rate * Deg, ft = v / rate * Ft, g };
 
-    private static (object Fastest, object Tightest, List<float[]> Curve) Held(Jet j, float power)
+    private static (object Fastest, object Tightest, float Fast, float Tight, List<float[]> Curve) Held(Jet j, float power)
     {
         var b = j.Body(power);
         (float V, float Rate, float G) fast = default, tight = default;
@@ -71,7 +71,7 @@ static class Program
             if (tight.V == 0f || rate / v > tight.Rate / tight.V) tight = (v, rate, g);
             if (v % 5f == 0f) curve.Add(new[] { v * Kt, rate * Deg });
         }
-        return (Turn(fast.V, fast.Rate, fast.G), Turn(tight.V, tight.Rate, tight.G), curve);
+        return (Turn(fast.V, fast.Rate, fast.G), Turn(tight.V, tight.Rate, tight.G), fast.V, tight.V, curve);
     }
 
     /// <summary>A level turn flown on the flight model: full stick, the height held by the bank.</summary>
@@ -114,10 +114,10 @@ static class Program
         }
     }
 
-    /// <summary>What a full pull settles at, held for a minute and a half.</summary>
-    private static object Settles(Jet j, float throttle)
+    /// <summary>What a full pull settles at, held for a minute and a half from this speed (m/s): which gate catches it depends on the speed. 1.3 x the tightest turn is near the Radius gate; much slower without the burner the radius jet does not get up to it.</summary>
+    private static object Settles(Jet j, float throttle, float from)
     {
-        var f = new Flown(j, 350f / Kt, throttle, false);
+        var f = new Flown(j, from, throttle, false);
         f.Mean(90f);
         var (v, rate, g) = f.Mean(20f);
         return Turn(v, rate, g);
@@ -181,7 +181,8 @@ static class Program
             dryThrust = f.DryThrust / 4.448222f, burnerThrust = f.BurnerThrust / 4.448222f, dryRatio = f.DryThrust / n, burnerRatio = f.BurnerThrust / n,
             gOn = c.MaxG, gOff = c.MaxG * c.OverG, critical = f.Lift.CriticalAngle * Deg, pull = c.PullShare * f.Lift.CriticalAngle * Deg, edge = c.MaxAlpha * Deg, stall = f.BreakAngle * Deg,
             held = new { fastest = held.Fastest, tightest = held.Tightest }, heldDry = new { fastest = dry.Fastest, tightest = dry.Tightest },
-            settles = Settles(j, 1f), settlesDry = Settles(j, FullDry), on = on.Best, off = off.Best,
+            settles = new { rate = Settles(j, 1f, held.Fast), radius = Settles(j, 1f, 1.3f * held.Tight) },
+            settlesDry = new { rate = Settles(j, FullDry, dry.Fast), radius = Settles(j, FullDry, 1.3f * dry.Tight) }, on = on.Best, off = off.Best,
             top = TopSpeed(j), climb = Climb(At(d, 0f), 2f), climbDry = Climb(At(d, 0f), 1f),
             speedUp = SpeedUp(j, 2f, 250f, 400f), speedUpDry = SpeedUp(j, 1f, 250f, 400f), roll = Roll(j, 350f),
             heights = new[] { 0f, 15000f, 30000f }.Select(ft => { var h = At(d, ft / Ft); var t = Held(h, 2f); return new { ft, fastest = t.Fastest, tightest = t.Tightest, top = TopSpeed(h) }; }).ToArray(),

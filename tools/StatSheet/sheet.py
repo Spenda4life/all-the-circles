@@ -62,8 +62,10 @@ ROWS = [
     ('Turning', '13,000 ft, full burner, circles by radius', [
         ('Best held turn', lambda j: turn(j['held']['fastest'])),
         ('Tightest held circle', lambda j: circle(j['held']['tightest'])),
-        ('Full pull settles at', lambda j: turn(j['settles']) if 'settles' in j else DASH),
-        ('Full pull settles at, no burner', lambda j: turn(j['settlesDry']) if 'settlesDry' in j else DASH),
+        ('Full pull, Rate gate', lambda j: turn(j['settles']['rate']) if 'settles' in j else DASH),
+        ('Full pull, Radius gate', lambda j: circle(j['settles']['radius']) if 'settles' in j else DASH),
+        ('Rate gate, no burner', lambda j: turn(j['settlesDry']['rate']) if 'settlesDry' in j else DASH),
+        ('Radius gate, no burner', lambda j: circle(j['settlesDry']['radius']) if 'settlesDry' in j else DASH),
         ('Hardest turn, limiter on', lambda j: turn(j['on'])),
         ('Hardest turn, limiter off', lambda j: turn(j['off']) if over(j) else NONE),
     ]),
@@ -207,7 +209,7 @@ def shoot(path, body):
     print(path)
 
 
-HOW = ('Speeds are true airspeed. Held: full burner, no speed or height lost. A slow jet\'s full pull eases off by itself to win speed back. Limiter off: stick eased to stay just short of the stall. Thrust to weight is the sea level rating. Measured on the game\'s own flight code.')
+HOW = ('Speeds are true airspeed. Held: full burner, no speed or height lost. Gates: what a full pull settles at, started near its speed. Full pull line: the first moments of a pull begun at that speed, so it jumps where the gate changes. Limiter off: stick eased to stay just short of the stall. Thrust to weight is the sea level rating. Measured on the game\'s own flight code.')
 REAL_NOTE = ' Real jet: our flight model set to wind tunnel, NASA and Navy figures, 60% fuel, four missiles, so its turns and speeds are estimates.'
 
 
