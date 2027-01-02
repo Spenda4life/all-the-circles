@@ -41,13 +41,13 @@ namespace AllTheCircles.Game
             _flashAge = 0f;
             _flashSize = size;
             float last = Mathf.Sqrt(size); // a bigger one hangs longer
-            for (int i = 0; i < 70; i++)
+            for (int i = 0; i < 70; i += Graphics.Simple ? 3 : 1)
                 _bits.Add(new Bit
                 {
                     Pos = at + Way() * 2f * size, Vel = drift * _rng.RandfRange(0.1f, 0.5f) + Way() * _rng.RandfRange(5f, 55f) * size, Drag = 4f / last,
                     Life = _rng.RandfRange(0.7f, 1.6f) * last, Size0 = _rng.RandfRange(3f, 6f) * size, Size1 = _rng.RandfRange(9f, 17f) * size, Spin = _rng.RandfRange(0f, Mathf.Tau), Hot = 0.6f * last,
                 });
-            for (int i = 0; i < 45; i++)
+            for (int i = 0; i < 45; i += Graphics.Simple ? 2 : 1)
                 _bits.Add(new Bit
                 {
                     Pos = at, Vel = drift * _rng.RandfRange(0.4f, 0.9f) + Way() * _rng.RandfRange(25f, 110f) * last, Drag = 0.6f, Fall = SimMath.G,

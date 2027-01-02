@@ -707,3 +707,58 @@ Gun reach as a game change, same fights, both jets, the bots' GunRange raised wi
 | 1,200 m | 65.5 / 45 / 41 | 58.8 / 27 / 24 | 87:65 |
 
 It moves the wins and leaves the circles. Untrained bots on both sides.
+
+## The radius pair in 2v2: BFM ideas, one at a time (branch train-txr, 2027-01-02)
+
+Michael: fewer fights, more ideas, real BFM, draws and SAM losses left out. All v R22's rate pair, ARENA_CLEAN=1, 80 to 100 fights a try (about ±8), each batch beside its own starting point on the same seeds.
+Starting point: circle/radius-fast.txt = radius-best.txt with XR.Fast copied to TXR.Fast (26.3 v 21.1 of 300 in the old count, the same seeds).
+
+| idea | wins | starting point there |
+| --- | --- | --- |
+| both on one jet (TeamFocus 0.4, TeamSort 1) | 8 | 20 |
+| one ties it up in one circle, the other shoots (Pin., Free.) | 6 | 20 |
+| one circle at the pass, limiter off (MergeOne, MergeOver) | 14 | 20 |
+| turning against them all along (WCircle -5) | 15 | 20 |
+| bracket, 5,000 m apart | 17 | 20 |
+| drag a chaser past the teammate (TeamHome) | 19 | 20 |
+| scissors: brake and barrel rolls with one behind (Tail.TailMoves 2, SpeedWant 0.5, PlanBrake 0.5) | 27, 22 | 20, 18 |
+| cut across inside its turn (CutFrom 628), and with the limiter off | 14, 8 | 18 |
+| guns defence from 1,300 m | 20 | 18 |
+| break turn into the fast jet (BreakTurn.cs), seven ways | 10 to 17 | 22 |
+| keep speed until the shot (SpeedWant 1.3) | 20 | 11 |
+| go for the one on the teammate's tail (TeamSave 0.4, 0.15) | 18, 20 | 11 |
+| with one left, one holds outside where it would leave (HoldOut 1,200, 2,000 m) | 22, 23 | 26 |
+
+Kept: speed + scissors + covering the teammate = circle/txr-bfm.txt. Fresh seeds 9600000 and 9700000, 300 fights each before leaving out: 23.5 ±5.2 of 251 that count; radius-fast 17.0 ±4.7 of 250; start.txt 17.3 ±4.4 of 287.
+It had 49 fights left out and start.txt 13: its fights run longer, so more reach the SAM sites. The chosen set was the best of three in an earlier 200. WSpeed 12 on top: 22.2, nothing.
+
+Why (`died`, 40 radius jets shot from behind): for 8 s before, the rate jet comes in at about 530 kt on a 300 to 340 kt jet, closing at 75 to 180 m/s, known to it all the time. A break turn only shows it the side of the jet (kills from behind 79 to 37, from the side 32 to 83) and leaves it at about 200 kt.
+
+Trained round 1 (txr-v1.spec, 20 minutes, 18 numbers for speed and defence, half v R22 and half v rate-best-2v2.txt), from circle/txr-bfm2.txt (txr-bfm with r2's 1v1 numbers):
+txr-v1.txt 25.7 v R22 and 23.4 v rate-best-2v2, 226 fights each; txr-bfm2 20.6 of 226 and 17.8 of 246. Together 24.6 ±4.0 v 19.2 ±3.6, seeds 9900000 and 9910000, ARENA_CLEAN=1; 148 and 128 of 600 left out.
+
+## 2027-01-02, radius jet: real BFM, one idea at a time (draws and SAM endings left out)
+Michael: fewer sims, real radius fighter BFM, leave out draws and fights lost to SAMs. Everything v the best trained rate jet unless it says R22; 60 to 100 fights an idea (about +-9), 300 to count.
+- **1v1, settled about even.** r2 (29 numbers, 45 min from r1) won 66 v b3; b4 is the rate jet's answer. On 028733b the rate jet wins 51.6 +-5.8, two-circle 68, one-circle 26.
+- **2v2.** start.txt 16, txr-bfm 22, txr-v1 25, with p1 (numbers for a tail already won) 27.5 v 22.8 on the same 560 fights.
+- Lost or gave nothing in 2v2 here: Override at the pass (NoseOn.cs), turning early to face every attacker (FaceUp.cs), a wagon wheel (Wheel.cs: 1 to 20), SideRange breaks, one enemy each (TeamAssign), seeing the second enemy in the look ahead (TeamSee), missiles sooner, later, together, all on the one short of flares, 1v1 numbers while the second enemy is far (SoloFar), the way in higher or wider, Off*/Def* trained 34 min (23.5 v 24.8), missiles and who to go for trained 17 min.
+- **The first kill decides it** (thread train-txr): ours first 42 times, won 39; theirs first 78, won 0. Two thirds of the losses are to the rate jet we weren't fighting. Hence `ARENA_FIRST=1`.
+- Behind a rate jet: 35 s a fight at 600 to 900 m, just outside the gun, closing at -29 m/s; 388 of 480 chases lost.
+- A missile at a rate jet with under 20 flares left kills 58%, under 40 31%, above that about 2%; a shot costs it 26 flares.
+- **The jets or the pilots:** both pairs in one airframe (TRIAL both=rate, both=radius) the radius pilots win 94 and 97 of 100. Their rate jet rivals trained for their own jet, and a changed jet can flip Matchup to other rules (MATCH_TODAY=1 holds it), so read it as a direction.
+- Jet changes, 100 fights each, WITHOUT MATCH_TODAY, so probably too kind: radius pair's wins 17 today; rate burner -15% 37, rate CD0 +50% 42, radius burner +20% 35, radius lift +15% 51, rate MaxG 8 59, rate lift -15% 43.
+- **First kill round (f1), four machines, 32 min each, about 40,000 fights, mean of four answers:** 26 v 28 for its start over 240 fights. Four machines ended far apart on most numbers: the ground is flat there. Six rounds without a gain in 2v2: leveled off.
+- **Pooled count, best v best, jets of 9837296 (or 028733b), rate jet's share:** 2v2 76.6 wins (466 fights) / 60 / 47; 1v1 55.2 (567) / 68 / 25.
+- **Jet changes again with MATCH_TODAY=1** (120 a size, drag 300), 2v2 wins / two / one, then 1v1 wins: rate CD0 +50% 56 / 50 / 40, 44; rate burner -15% 64 / 54 / 43, 28; radius burner +20% 64 / 53 / 42, 22; radius lift +15% 68 / 55 / 42, 45; rate MaxG 8 63 / 51 / 36, 12. Both in the rate jet 21, both in the radius jet 6 (earlier 6 and 3 without MATCH_TODAY). None opens the circles in 2v2.
+
+## 2027-01-02 04:25 UTC, balance recount for the picture: 500 decided fights a size on release 0.9.3
+Michael: fights that end in a draw or a SAM kill are flown again until 500 count. `ARENA_TARGET=500 ARENA_CLEAN=1 BOT_GATES=1 style P12@circle/rate-best.txt P12@circle/radius-best.txt`, main 0327f95 merged, fresh seeds from 31000000 (1v1) and 32000000 (2v2). Rate jet's share:
+- 1v1 52.8 ±4.4 wins, two-circle 67 ±2 (1716 gains), one-circle 22 ±3 (833); 31 replaced (14 draws, 17 SAM).
+- 2v2 72.6 ±3.9 wins, two-circle 60 ±2 (1633), one-circle 44 ±2 (1682); 149 replaced (1 draw, 148 SAM).
+Both sets grew from tuned/R22.txt (Rate 22 and Radius 21, main's Hard bots) by way of circle/start.txt. All bot work is stopped (Michael, 03:50 UTC); this count was the one exception he asked for.
+
+## 2027-01-02 05:10 UTC, the same count on the new jets: branch rate-jet-lift-curve e2d4650 (rate jet's new lift curve, softer stall, Override at 12 g)
+Same bots, seeds and rules as the recount above, `MATCH_TODAY=0.9.3`. Holding the matchup changed nothing (20 2v2 fights came out the same to the byte with and without it: the lift at the pull limit is unchanged). Rate jet's share:
+- 1v1 49.8 ±4.4 wins (was 52.8), two-circle 68 ±2 (67), one-circle 18 ±2 (22); 97 replaced (18 draws, 79 SAM; was 31). Median fight 307 s, was 243.
+- 2v2 69.4 ±4.0 wins (was 72.6), two-circle 55 ±2 (60), one-circle 43 ±2 (44); 166 replaced, all SAM (was 149).
+The wins moved within the error; the 2v2 two-circle drop is larger than its stated error. Bots were not trained on these jets.

@@ -18,6 +18,8 @@ namespace AllTheCircles.Game
         {
             foreach (string a in OS.GetCmdlineUserArgs())
                 if (a.StartsWith("--jetstyle=")) Name = a.Substring(11);
+            Graphics.Start();
+            if (Graphics.Simple) Name = "classic";
         }
 
         /// <summary>

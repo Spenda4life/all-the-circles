@@ -60,6 +60,7 @@ namespace AllTheCircles.Sim.Flight
         /// </summary>
         public float BreakAngle = 0.61f, ReattachAngle = 0.21f; // rad
         public float BreakTime = 0.2f;          // s
+        public const float ReattachFrom = 0.5236f; // rad (30°): on the way back down the flow starts to return here, so the lift eases back onto the plot
         public float RecoverSpeed = 1.3f;       // enough to fly, not to fight
         public float StallMinTime = 1.2f;       // s
         public float LongestHang = 3f;          // s: nose up on its burner a jet would otherwise hang for many, too slow to count as flying

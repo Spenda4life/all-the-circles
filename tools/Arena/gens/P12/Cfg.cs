@@ -19,6 +19,9 @@ namespace AllTheCircles.Gens.P12
         public float TailAt = 0.45f, TailOut = 0.25f, TailRange = 2500f; // in from this far behind in angles (as DefAt) inside this range (m), out again at TailOut
         /// <summary>The same for the other way about, with us behind them (Ahead.x): attack, flown and evolved by itself.</summary>
         public Cfg Ahead;
+        /// <summary>Two of us on one enemy: the one it is turning on ties it up (Pin.x), the other comes in for the shot (Free.x). As Ahead; null: the same as ever.</summary>
+        public Cfg Pin, Free;
+        public float PinRange = 5000f; // m: both of us this near it
         public float AheadAt = 0.45f, AheadOut = 0.25f, AheadRange = 2500f; // as TailAt, TailOut and TailRange
         public float AheadUntil = 0f; // s into the match: later, never (the SAM sites come in, and speed is worth more than a position); 0: always
         /// <summary>In teams: another enemy behind us, nearer than this (m), becomes the one we fight (0: never), unless our nose is within TailGive deg of the one we have.</summary>
@@ -44,6 +47,7 @@ namespace AllTheCircles.Gens.P12
         public bool PlanCash = false;     // the look ahead knows of that: a chase inside CashRange and CashAngle pulls with the limiter off there too
         /// <summary>In a team match with one enemy left: fly the 1v1 numbers 0 never, 1 when this jet is alone too, 2 also with a teammate alive.</summary>
         public float SoloLast = 0f;
+        public float SoloFar = 0f, SoloAhead = 3f; // m: in teams, the 1v1 numbers too while every other enemy is farther than this, now and (at 0.6 of it) SoloAhead s from now; 0: never
         public float MergeRange = 8000f;
         public float FireNear = 0f, FireNose = 180f, FireFast = 99f; // no missile from nearer than this (m), with our nose farther than this off them (deg), or at a jet flying faster than this x its best turn speed: those only waste it
         public float TurnShare = 0f;      // no missile with less lock than this share of what their turn would take off it on the way (0: don't ask): a jet at 8 g beats one in a second
@@ -348,7 +352,7 @@ namespace AllTheCircles.Gens.P12
         }
 
         // Numbers for a situation: an enemy on the tail, us on theirs, and an enemy that kept its speed.
-        private const string TailKey = "Tail.", AheadKey = "Ahead.", FastKey = "Fast.";
+        private const string TailKey = "Tail.", AheadKey = "Ahead.", FastKey = "Fast.", PinKey = "Pin.", FreeKey = "Free.";
         private static bool Situation(string k) => k.StartsWith(TailKey, System.StringComparison.Ordinal) || k.StartsWith(AheadKey, System.StringComparison.Ordinal);
         private static AllTheCircles.Arena.Settings Pick(AllTheCircles.Arena.Settings s, System.Func<string, bool> which, int cut = 0)
         {
@@ -369,12 +373,12 @@ namespace AllTheCircles.Gens.P12
         }
         private static Cfg With(AllTheCircles.Arena.Settings s, Cfg under, AllTheCircles.Arena.Settings when)
         {
-            under = under.Copy(); under.Tail = under.Ahead = under.Fast = null;
+            under = under.Copy(); under.Tail = under.Ahead = under.Fast = under.Pin = under.Free = null;
             when = Both(when, When(s));
-            var c = Pick(s, k => !Situation(k) && !k.StartsWith(FastKey, System.StringComparison.Ordinal)).Fill(under);
+            var c = Pick(s, k => !Situation(k) && !k.StartsWith(FastKey, System.StringComparison.Ordinal) && !k.StartsWith(PinKey, System.StringComparison.Ordinal) && !k.StartsWith(FreeKey, System.StringComparison.Ordinal)).Fill(under);
             var plain = c.Copy();
             Cfg On(string key, AllTheCircles.Arena.Settings of) { var n = Under(of, key); return n.Values.Count > 0 ? n.Fill(plain.Copy()) : null; }
-            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when); c.Fast = On(FastKey, s);
+            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when); c.Fast = On(FastKey, s); c.Pin = On(PinKey, s); c.Free = On(FreeKey, s);
             return c;
         }
     }

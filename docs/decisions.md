@@ -3169,3 +3169,60 @@ Protocol 80, replay version 62. Bots are untouched.
 **Also (agent):** the limiter off gave the throttle back to the pilot, so with the trigger left alone a full pull dropped from full dry to cruise power (about a third) the moment Override was pressed. It now keeps full dry. Found in review.
 
 Protocol 81, replay version 63. Bots are untouched unless `BOT_GATES=1`.
+
+## 2027-01-02: A jet too slow for its gate always wins the speed back
+
+**Fault.** The owner's rule is that under Best Radius a full pull slowly wins its speed back. It didn't always: the pull never went under the g of the centred stick, which holds the height at the bank flown, and only put half the thrust left over at that g into speed. Slow, that turn's drag was all the thrust, so nothing was left and the jet stayed there. At 13,000 ft without the burner the radius jet from about 165 kt or less ended at 132 kt and 4.5°/s. The same at 26,000 ft in both jets, and there in the radius jet on the burner too.
+
+**Decision (agent).** Too slow, the pull leaves at least 1 m/s² (2 kt a second) for speed, and may ease to 0.8 g for it. 0.6 was too slow (the rate jet at 26,000 ft still wasn't back after 90 s); 1.5 sank the radius jet 430 ft there. The throttle is as before: never the burner, and never the pilot's taken.
+
+**What moved.** Level full pulls started at 72 mixes of jet, height, power and speed: the 48 started at or above their gate fly as before to 0.01 kt after 10, 20 and 60 s. Of the 24 started 7 to 10% under it three moved, all the radius jet without the burner: it is up to 11 kt faster after 10 to 20 s, having turned up to 8° less.
+
+Protocol 82, replay version 64. Bots are untouched unless `BOT_GATES=1`.
+
+## 2027-01-02: The rate jet rolls at 300°/s, as a real F-16 does
+
+**Owner:** "We need to reduce the roll rate down to 300 degrees per second to match a real F16." It was 365 (his +30% of 2026-12-26).
+
+**Decision (agent).** Only the roll the flight computer asks for changes (`RollRate` 6.37 to 5.24). The rudder power that came with the faster roll stays, since slow and in a hard pull it is what lets the jet roll at all.
+
+**Measured** at 13,000 ft, peak roll at 350 kt: 365 to 300°/s with no pull, 259 to 195 in a full pull. Half a roll takes 0.84 s (was 0.75), in a full pull 1.32 (was 1.22). In a full pull at 214 kt and slower nothing changes: there the rudder is the limit, not the computer.
+
+Protocol 83, replay version 65. The radius jet is unchanged (281).
+
+## 2027-01-02: One simple graphics choice, for PCs without a graphics card
+
+**Owner:** "We need a super simple graphics settings for older pcs with no graphics cards".
+
+**Decision (agent's calls).** Graphics: Normal or Simple, one button on the Settings page. What it changes is in docs/design.md.
+- **It replaces "Scenery: full / simpler"**, which was for slow PCs too; whoever had that on gets Simple.
+- **Everything at once, from the next launch.** The renderer can only be chosen before the engine starts, and it is what matters most: old built-in graphics may have no Vulkan, and Normal's shaders are made for it. One restart also keeps the jets and the land from having to rebuild themselves in flight.
+- **A PC without Vulkan gets Simple by itself.** A setting inside a game that runs at one frame a second is no use. A PC with slow built-in graphics that does have Vulkan starts on Normal: newer built-in graphics may manage it, and the game can't tell beforehand.
+- **Smoke, vapour and flares stay**, because they are part of the fight: smoke gives a missile away, vapour shows who is pulling. Asked "can smoke and flares be drawn very basically?", they became flat dots of one colour.
+- **No clouds (owner):** "you can just remove clouds for simple, that's probably better than solid clouds (that seems like a disadvantage)". The agent's first version had solid ones. Online, a Simple player now sees a jet that a cloud hides from a Normal player; nothing in the rules uses clouds.
+
+**Alternatives.** A page of separate settings (he asked for super simple). Lowering the resolution alone: the land's shader and the see-through clouds would still be most of the work.
+
+## 2027-01-02: A real-looking lift curve and stall loop, and the rate jet's Override at 12 g
+
+**Owner (by voice).** Of the rate jet's lift curve, which peaked at 24°, dropped and ran flat: "No aircraft has a lift curve that shape." Of the stall: "these hysteresis curves below at post stall need to be fixed too." And: "let's limit the rate jet to 12 Gs. In the override."
+
+**Decision (numbers by the agent).**
+- **The rate jet's curve rounds over and falls smoothly**: the same up to 20°, peak 1.38 at 26°, 1.16 at 35° (was 1.37 at 24°, 1.01). The normal pull stays at 18° (`PullShare` 75% of 24° is now 69% of 26°).
+- **Not the real F-16's curve**, which climbs to 1.9 at 35° (NASA TP-1538): its computer, not its wing, stops it at 25°. With it both jets would peak at the same angle, and the owner wants the radius jet to have the higher one (2026-12-26).
+- **A stalled wing keeps most of its lift**: 73% in the rate jet, 62% in the radius jet. It kept under a third, while its drag was already a flat plate's; now the lift is the same plate's. On the way down it meets the plot again at 12° instead of jumping to it. The pilot's cues (shake, horn, vapour) still last until the jet flies again.
+- **The rate jet's Override is 12 g** (`OverG` 12 / 9.5). A 12 g pull now blacks out as fast as 14.25 g did, because the blackout goes by the jet's own Override limit.
+
+**Measured** at 13,000 ft on full burner. Rate jet, hardest Override turn: 27.7°/s at 545 kt to 25.6 at 501 kt, circle 1,902 to 1,889 ft. Radius jet: 27.7°/s at 360 kt, as before. Full pulls and held turns: unchanged in both. Override to stall: rate jet 1.47 to 1.49 s, radius jet 1.92 s as before. Out of the stall again after another 2.3 and 2.9 s, as before. Bots, 500 decided fights each with the newest trained bots, the rate jet's wins: 1v1 53 to 50, 2v2 73 to 69, within chance. They were run on these jets in another thread.
+
+## 2027-01-02: One standard picture of the jets and their balance
+
+**Owner:** "a standardized way to convey each jet's setup", then "a single unified graphic"; on 2027-01-02 he marked up what is on it.
+
+**Decision (owner).** `tools/StatSheet/sheet.py` makes `overview.png` the same way for any version:
+- **Four balance bars:** 1v1 wins, 2v2 wins, two-circle, one-circle. No goal marks. Each count is 500 decided fights; draws and fights with a SAM kill are flown again.
+- **Under them,** which bots flew and how the circle bars are scored.
+- **The jets side by side:** best sustained rate and radius, Override rate and radius, top speed, g limits, thrust to weight, weight.
+- **Each jet has its own line of bots, by letter:** Rate Gen A and Radius Gen A first. Rate 22 and Radius 21, the Hard bots in the game, are the last with shared numbers.
+
+**Agent's calls.** The circle bars are the 1v1 figures; the 2v2 ones stay in `balance.json`. The balance is a data file, not flown by the script, since the count takes far longer than the picture. Chrome draws it, so Chrome and Pillow are needed to run it, not to build or play the game.

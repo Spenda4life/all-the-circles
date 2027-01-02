@@ -16,12 +16,11 @@ namespace AllTheCircles.Game
         /// <summary>The sky, light and haze (the debrief's top-down view turns the haze off: it looks down through kilometres of it).</summary>
         public Godot.Environment Env;
         /// <summary>Off while the debrief looks straight down: they hide the jets under them.</summary>
-        public bool CloudsVisible { get => _clouds.Visible; set => _clouds.Visible = value; }
+        public bool CloudsVisible { get => _clouds is { Visible: true }; set { if (_clouds != null) _clouds.Visible = value; } }
         private Node3D _clouds;
         public static readonly Vector3 SunDirection = new Vector3(-0.50f, 0.52f, -0.69f).Normalized(); // towards the sun
 
         private MeshInstance3D _ground;
-        private readonly System.Collections.Generic.List<MultiMeshInstance3D> _trees = new System.Collections.Generic.List<MultiMeshInstance3D>();
         private ShaderMaterial _streakMaterial, _groundMaterial, _cloudMaterial;
         private readonly System.Collections.Generic.List<ShaderMaterial> _land = new System.Collections.Generic.List<ShaderMaterial>(); // the ground's and the trees'
 
@@ -31,7 +30,7 @@ namespace AllTheCircles.Game
         {
             BuildSky();
             BuildGround();
-            BuildClouds();
+            if (!Graphics.Simple) BuildClouds(); // the simple look has none (owner, 2027-01-02)
             BuildStreaks();
         }
 
@@ -111,12 +110,10 @@ namespace AllTheCircles.Game
         public void Follow(Camera3D cam, Vector3 air)
         {
             TakeMaps();
-            foreach (var t in _trees) t.Visible = !PlayerSettings.SimpleScenery;
-            _groundMaterial.SetShaderParameter("mirror", !PlayerSettings.SimpleScenery);
             Vector3 p = cam.GlobalPosition;
             Set("eye", p);
             Set("haze", Env.FogEnabled ? 1f : 0f);
-            _cloudMaterial.SetShaderParameter("haze", Env.FogEnabled ? 1f : 0f);
+            _cloudMaterial?.SetShaderParameter("haze", Env.FogEnabled ? 1f : 0f);
             _streakMaterial.SetShaderParameter("air", air);
         }
 
@@ -126,6 +123,7 @@ namespace AllTheCircles.Game
         {
             var sky = new ShaderMaterial { Shader = new Shader { Code = GroundShader.Sky } };
             sky.SetShaderParameter("sun_dir", SunDirection);
+            if (Graphics.Simple) { sky.SetShaderParameter("glare", 3500f); sky.SetShaderParameter("gain", 1.25f); } // as GroundShader.Gain
             var env = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Sky,
@@ -167,6 +165,17 @@ namespace AllTheCircles.Game
                 env.GlowIntensity = 0.7f;
                 env.GlowBloom = 0.04f;
             }
+            if (Graphics.Simple)
+            {
+                // No glow, curves or reflections: each is another pass over the screen. The simple shaders bring their own colours.
+                env.TonemapMode = Godot.Environment.ToneMapper.Linear;
+                env.GlowEnabled = env.AdjustmentEnabled = false;
+                env.AmbientLightSource = Godot.Environment.AmbientSource.Color;
+                env.AmbientLightColor = new Color(0.62f, 0.72f, 0.86f);
+                env.AmbientLightEnergy = 0.55f;
+                env.ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled;
+                env.Sky.RadianceSize = Sky.RadianceSizeEnum.Size32;
+            }
             Env = env;
             AddChild(new WorldEnvironment { Name = "Env", Environment = env });
 
@@ -174,8 +183,8 @@ namespace AllTheCircles.Game
             {
                 Name = "Sun",
                 LightColor = new Color(1f, 0.95f, 0.87f),
-                LightEnergy = 1.5f,
-                ShadowEnabled = true,
+                LightEnergy = Graphics.Simple ? 0.95f : 1.5f,
+                ShadowEnabled = !Graphics.Simple,
                 DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits,
                 DirectionalShadowMaxDistance = 220f,
                 ShadowBlur = 1.5f,
@@ -187,9 +196,8 @@ namespace AllTheCircles.Game
         // ------------------------------------------------------------------ ground
 
         private const int Rings = 7;
-        private const int RingCells = 128;    // squares from the middle of a ring to its edge
-        private const float FinestCell = 12.5f; // m
-        private const float GridReach = RingCells * FinestCell * (1 << (Rings - 1)); // 102 km: past the haze
+        private static int RingCells => Graphics.Simple ? 64 : 128;    // squares from the middle of a ring to its edge
+        private static float FinestCell => Graphics.Simple ? 25f : 12.5f; // m: either way the rings reach 102 km, past the haze
 
         /// <summary>
         /// Seven rings of squares round the camera, each twice as coarse as the one inside it. The corners stay put over the land
@@ -198,7 +206,7 @@ namespace AllTheCircles.Game
         private void BuildGround()
         {
             Terrain ??= new Terrain();
-            const int n = RingCells * 2 + 1;
+            int n = RingCells * 2 + 1;
             var verts = new System.Collections.Generic.List<Vector3>();
             var uvs = new System.Collections.Generic.List<Vector2>();
             var idx = new System.Collections.Generic.List<int>();
@@ -226,17 +234,20 @@ namespace AllTheCircles.Game
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
             mesh.CustomAabb = new Aabb(new Vector3(-1e6f, -500f, -1e6f), new Vector3(2e6f, 6000f, 2e6f));
 
-            var mat = new ShaderMaterial { Shader = new Shader { Code = GroundShader.Ground } };
+            var mat = new ShaderMaterial { Shader = new Shader { Code = Graphics.Simple ? GroundShader.SimpleGround : GroundShader.Ground } };
             mat.SetShaderParameter("ring", (float)RingCells);
             mat.SetShaderParameter("runway", new Vector2(AirfieldDef.RunwayLength, AirfieldDef.RunwayWidth) / 2f);
-            mat.SetShaderParameter("waves", Noise(512, 0.02f, 4, true, 6f));
-            foreach (string name in new[] { "rock", "forest", "open", "scree", "foam" }) mat.SetShaderParameter(name + "_map", GD.Load<Texture2D>($"res://game/textures/{name}.png"));
+            if (!Graphics.Simple) mat.SetShaderParameter("waves", Noise(512, 0.02f, 4, true, 6f));
+            if (!Graphics.Simple) foreach (string name in new[] { "rock", "forest", "open", "scree", "foam" }) mat.SetShaderParameter(name + "_map", GD.Load<Texture2D>($"res://game/textures/{name}.png"));
             _groundMaterial = mat;
             _land.Add(mat);
             _ground = new MeshInstance3D { Name = "Ground", Mesh = mesh, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(_ground);
-            Trees(9f, 0f, 650f, 6, 3);
-            Trees(17f, 640f, 2100f, 4, 1);
+            if (!Graphics.Simple)
+            {
+                Trees(9f, 0f, 650f, 6, 3);
+                Trees(17f, 640f, 2100f, 4, 1);
+            }
 
             Set("tile", Terrain.Tile);
             Set("cell", Terrain.Cell);
@@ -286,7 +297,6 @@ namespace AllTheCircles.Game
             mat.SetShaderParameter("to", to);
             _land.Add(mat);
             var trees = new MultiMeshInstance3D { Name = "Trees", Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-            _trees.Add(trees);
             AddChild(trees);
         }
 
